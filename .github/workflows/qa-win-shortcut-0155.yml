@@ -103,12 +103,13 @@ jobs:
           const walk = (d) => { for (const e of fs.readdirSync(d, { withFileTypes: true })) { if (e.name === 'node_modules') continue; const p = path.join(d, e.name); if (e.isDirectory()) walk(p); else if (/\.(c?js)$/.test(e.name)) files.push(p); } };
           walk(root);
           console.log(`script files (no node_modules): ${files.length}`);
-          for (const pat of ['Ctrl+Alt+U', 'Control+Alt+U', 'CommandOrControl+U', '⌘U', '⌘', 'Cmd+', 'Ctrl+U']) {
+          // The bundles write ⌘ ⌃ ⌥ as \u2318 \u2303 \u2325 escapes, so those are searched as text too.
+          for (const pat of ['Ctrl+Alt+U', 'Control+Alt+U', 'Control+U', 'CommandOrControl+U', '⌘', '\\u2318', '\\u2303', '\\u2325', 'Cmd+', 'Ctrl+U']) {
             console.log(`== ${pat}`);
             for (const f of files) {
               const s = fs.readFileSync(f, 'utf8');
               let i = s.indexOf(pat), k = 0;
-              while (i !== -1 && k < 12) { console.log(`  ${path.relative(root, f)}@${i}: ${s.slice(Math.max(0, i - 90), i + pat.length + 60).replace(/\s+/g, ' ')}`); i = s.indexOf(pat, i + 1); k++; }
+              while (i !== -1 && k < 60) { console.log(`  ${path.relative(root, f)}@${i}: ${s.slice(Math.max(0, i - 90), i + pat.length + 60).replace(/\s+/g, ' ')}`); i = s.indexOf(pat, i + 1); k++; }
             }
           }
           '@

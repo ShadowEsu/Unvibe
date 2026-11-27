@@ -39,7 +39,7 @@ async function shot(page, label) {
 // Every key-looking string a window shows: visible text, aria-label and title attributes, and key caps.
 const BAD = /⌘|⌃|⌥|\bCmd\b|\bCommand\b|CommandOrControl|Control\+U|\bControl U\b/;
 async function scan(page, surface) {
-  if (page.isClosed()) return { hits: [], bad: [], caps: [] };
+  if (page.isClosed()) return { hits: [], bad: [], caps: [], full: '' };
   const found = await page.evaluate(() => {
     const strings = [];
     const push = (kind, s) => { if (s && s.trim()) strings.push({ kind, s: s.replace(/\s+/g, ' ').trim() }); };
@@ -64,17 +64,20 @@ async function scan(page, surface) {
     }
   }
   const caps = [...new Set(found.caps.filter(Boolean))];
+  // Expectations are matched on the whole strings: a sentence can straddle two of the excerpts above.
+  const full = [...found.strings.map((x) => x.s), ...caps].join(' | ');
   labels.push({ surface, window, hits, caps });
   for (const c of caps) if (BAD.test(c)) bad.push({ window, kind: 'kbd', text: c });
-  return { hits, bad, caps };
+  return { hits, bad, caps, full };
 }
 async function checkSurface(page, surface, expect) {
   const file = await shot(page, surface);
   try {
-    const { hits, bad, caps } = await scan(page, surface);
-    const shown = [...hits.map((h) => h.text), ...caps].join(' | ');
-    const ok = expect.every((re) => re.test(shown)) && bad.length === 0;
-    log(ok, `label ${surface}`, `${file}; expect ${expect.map(String).join(' ')}; ${bad.length ? `BAD: ${bad.map((b) => `${b.kind} "${b.text}"`).join('; ')}` : 'no Mac key names'}; seen: ${shown.slice(0, 300) || 'none'}`);
+    const { hits, bad, caps, full } = await scan(page, surface);
+    const shown = [...new Set([...hits.map((h) => h.text), ...caps])].join(' | ');
+    const missing = expect.filter((re) => !re.test(full));
+    const ok = missing.length === 0 && bad.length === 0;
+    log(ok, `label ${surface}`, `${file}; ${missing.length ? `MISSING ${missing.map(String).join(' ')}; ` : expect.length ? `found ${expect.map(String).join(' ')}; ` : ''}${bad.length ? `BAD: ${bad.map((b) => `${b.kind} "${b.text}"`).join('; ')}` : 'no Mac key names'}; key strings: ${shown.slice(0, 400) || 'none'}`);
     return ok;
   } catch (e) { log(false, `label ${surface}`, `${file}; ${short(e)}`); return false; }
 }
@@ -83,9 +86,15 @@ if (process.env.QA_AI_OK !== '1') throw new Error('QA_AI_OK is not 1; this run n
 report.push(`NOTE  install id ${readStore(userData).installId}`);
 const appEnv = { ...process.env, UNVIBE_USER_DATA: userData };
 delete appEnv.UNVIBE_QA_FLAG_TOKEN;
-const app = await launchApp({ exe, userData, env: appEnv, timeout: 90000 });
+// --enable-logging: Chromium/Electron log lines on stderr, kept in main-process.log (0.1.55 writes no log file of its own).
+const app = await launchApp({ exe, userData, args: ['--enable-logging'], env: appEnv, timeout: 90000 });
 const errors = [];
-app.onWindow((p) => { p.on('pageerror', (e) => errors.push(`${p.url().split('/').pop()}: ${e.message}`)); });
+const consoleLines = [];
+app.onWindow((p) => {
+  const where = () => p.url().split('/').pop();
+  p.on('pageerror', (e) => errors.push(`${where()}: ${e.message}`));
+  p.on('console', (m) => consoleLines.push(`${new Date().toISOString()} ${where()} ${m.type()}: ${m.text()}`));
+});
 const companion = await app.windowWith('companion.html', 60000);
 if (!companion) throw new Error('companion window did not open');
 await companion.waitForLoadState('domcontentloaded');
@@ -147,6 +156,12 @@ try {
     await companion.locator('.mbody h2').filter({ hasText: tab }).waitFor();
     await sleep(400);
     await checkSurface(companion, `settings-${tab.toLowerCase()}`, expect);
+    if (tab === 'General') {
+      // The Windows permission row sits below the fold: scrolled into view so the screenshot shows it.
+      await companion.getByText('Nothing to allow on Windows', { exact: false }).first().scrollIntoViewIfNeeded();
+      await sleep(400);
+      await checkSurface(companion, 'settings-general-permission-row', [/Nothing to allow on Windows\. Ctrl\+Alt\+U copies/]);
+    }
   }
   await companion.getByRole('button', { name: 'Close settings', exact: true }).click();
 } catch (e) { log(false, 'settings', short(e)); await shot(companion, 'settings-stuck'); }
@@ -158,7 +173,8 @@ try {
   await checkSurface(companion, 'login-screen', [/Press Ctrl\+Alt\+U for a focused explanation/]);
   const back = companion.locator('.login__local');
   if (await back.count()) await back.first().click();
-  await companion.locator('.topbar__title').filter({ hasText: 'Today' }).waitFor({ timeout: 15000 });
+  await companion.locator('.login').waitFor({ state: 'detached', timeout: 15000 });
+  await companion.locator('.topbar__title').waitFor({ timeout: 15000 });
 } catch (e) { log(false, 'login screen', short(e)); await shot(companion, 'login-stuck'); }
 
 // The Island (bar.html): its tool button's title/aria-label carry the shortcut; the hint row shows when expanded.
@@ -321,6 +337,25 @@ else {
     const file2 = desktopShot('shortcut-panel-explanation');
     log(text.length > 80, `Ctrl+Alt+U (${method}) in Notepad explains code`, `${file1}, ${file2}; ${text.length} chars: ${text.slice(0, 140).replace(/\s+/g, ' ')}`);
     await checkSurface(panel, 'panel-with-explanation', []);
+    // After the first own-code explanation Unvibe asks (native dialog) whether to open at login; answer No so the last
+    // desktop shot shows Notepad's selection next to the panel's explanation.
+    try {
+      const dialogScript = path.join(tmpdir(), 'unvibe-answer-dialog.ps1');
+      writeFileSync(dialogScript, [
+        'Add-Type -AssemblyName UIAutomationClient,UIAutomationTypes',
+        '$A = [Windows.Automation.AutomationElement]; $S = [Windows.Automation.TreeScope]',
+        "$dlgs = $A::RootElement.FindAll($S::Children, (New-Object Windows.Automation.PropertyCondition($A::ClassNameProperty, '#32770')))",
+        'foreach ($d in $dlgs) {',
+        '  $t = $d.FindAll($S::Descendants, [Windows.Automation.Condition]::TrueCondition) | ForEach-Object { $_.Current.Name } | Where-Object { $_ }',
+        "  $no = $d.FindFirst($S::Descendants, (New-Object Windows.Automation.PropertyCondition($A::NameProperty, 'No')))",
+        "  if ($no) { $no.GetCurrentPattern([Windows.Automation.InvokePattern]::Pattern).Invoke(); 'answered No: ' + ($t -join ' / ') }",
+        '}',
+      ].join('\r\n'));
+      const said = execFileSync('powershell', ['-NoProfile', '-ExecutionPolicy', 'Bypass', '-File', dialogScript], { encoding: 'utf8' });
+      report.push(`NOTE  native dialog: ${said.trim() || 'none open'}`);
+      await sleep(1000);
+      desktopShot('shortcut-panel-explanation-after-dialog');
+    } catch (e) { report.push(`NOTE  native dialog: not answered (${short(e)})`); }
   } catch (e) {
     await shot(panel, 'shortcut-panel-failed');
     desktopShot('shortcut-panel-failed');
@@ -335,6 +370,7 @@ if (ctrlU.length) report.push(`NOTE  Ctrl+U (the VS Code / Cursor bridge key, no
 report.push(`NOTE  page errors: ${errors.length ? errors.join(' | ') : 'none'}`);
 writeFileSync(path.join(out, 'labels.json'), JSON.stringify(labels, null, 2));
 writeFileSync(path.join(out, 'main-process.log'), app.output.join(''));
+writeFileSync(path.join(out, 'renderer-console.log'), consoleLines.join('\n'));
 writeFileSync(path.join(out, 'report.txt'), `Unvibe ${info.version} Windows shortcut proof\n\n${report.join('\n')}\n`);
 await app.close().catch(() => {});
 process.exit(report.some((l) => l.startsWith('FAIL')) ? 1 : 0);
