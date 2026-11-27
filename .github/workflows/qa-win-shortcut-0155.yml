@@ -1,0 +1,161 @@
+name: QA Windows shortcut proof (0.1.55)
+
+# QA only, branch qa/win-shortcut-0155 (never merged): public v0.1.55 installed the way users do (irm install.ps1 | iex),
+# its first window, every shortcut label on Windows (Ctrl+Alt+U, never ⌘ / Cmd), and Ctrl+Alt+U from Notepad ending in an
+# explanation in the panel. Every install id is qa- and flagged before anything installs, and again at the end.
+on:
+  push:
+    branches: [qa/win-shortcut-0155]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: qa-win-shortcut-0155
+  cancel-in-progress: false
+
+# One hosted explanation per row (the Notepad selection), asked for by this proof; nothing else sends.
+env:
+  QA_AI_OK: "1"
+
+jobs:
+  row:
+    strategy:
+      fail-fast: false
+      matrix:
+        runner: [windows-2025, windows-2022]
+    runs-on: ${{ matrix.runner }}
+    timeout-minutes: 30
+    env:
+      INSTALL_ID: qa-winsc-${{ github.run_id }}-${{ github.run_attempt }}-${{ matrix.runner }}
+    steps:
+      - name: Flag this id as QA before anything installs
+        shell: bash
+        env:
+          UNVIBE_QA_FLAG_TOKEN: ${{ secrets.UNVIBE_QA_FLAG_TOKEN }}
+        run: |
+          [ -n "$UNVIBE_QA_FLAG_TOKEN" ] || { echo "::error::UNVIBE_QA_FLAG_TOKEN is not set. Nothing was installed."; exit 1; }
+          answer=$(printf 'authorization: Bearer %s\n' "$UNVIBE_QA_FLAG_TOKEN" | curl -s -m 30 -w '\n%{http_code}' \
+            -X POST https://api.unvibe.site/api/v1/admin/qa-install -H @- -H 'content-type: application/json' --data "{\"installId\":\"$INSTALL_ID\"}")
+          code=$(printf '%s' "$answer" | tail -n 1); echo "QA pre-flag $INSTALL_ID: $code $(printf '%s' "$answer" | head -n 1)"; [ "$code" = 200 ]
+
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+        with:
+          sparse-checkout: |
+            .github
+            app/e2e
+
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4.4.0
+        with:
+          node-version: "20"
+
+      - name: Playwright (CDP client only)
+        shell: bash
+        run: |
+          mkdir -p "$RUNNER_TEMP/pw" && cd "$RUNNER_TEMP/pw"
+          npm init -y >/dev/null && npm install playwright@1.48.2 @electron/asar@3.2.17 >/dev/null
+          cp "$GITHUB_WORKSPACE/app/e2e/cdp-launch.mjs" "$GITHUB_WORKSPACE/.github/qa/win-shortcut.mjs" .
+
+      - name: install.ps1 as a user pastes it, then its first window
+        shell: powershell
+        run: |
+          $out = "$env:RUNNER_TEMP\shots"; New-Item -ItemType Directory -Force $out | Out-Null
+          # The default profile install.ps1's own launch uses, seeded with this run's qa- id (no BOM).
+          $store = Join-Path $env:APPDATA 'Unvibe\unvibe-store.json'
+          New-Item -ItemType Directory -Force (Split-Path $store) | Out-Null
+          [IO.File]::WriteAllText($store, "{`"installId`":`"$env:INSTALL_ID`"}")
+          # ?notrack=1: the same script, left out of the site's install-script fetch count.
+          $script = Invoke-RestMethod 'https://unvibe.site/install.ps1?notrack=1'
+          Set-Content "$out\install.ps1.txt" $script
+          if ($script -notmatch '"v0\.1\.55"') { throw 'install.ps1 does not pin v0.1.55' }
+          Start-Transcript "$out\install-transcript.txt" | Out-Null
+          $script | Invoke-Expression
+          Stop-Transcript | Out-Null
+          $exe = Join-Path $env:LOCALAPPDATA 'Programs\Unvibe\Unvibe.exe'
+          "installed: $exe version $((Get-Item $exe).VersionInfo.ProductVersion)"
+          $win = $null
+          for ($i = 0; $i -lt 45 -and -not $win; $i++) { Start-Sleep 2; $win = Get-Process Unvibe -ErrorAction SilentlyContinue | Where-Object { $_.MainWindowHandle -ne 0 } | Select-Object -First 1 }
+          if (-not $win) { throw 'install.ps1 started Unvibe but no window showed in 90 s' }
+          "first window: '$($win.MainWindowTitle)' pid $($win.Id) from $($win.Path)"
+          Start-Sleep 6
+          Add-Type -AssemblyName System.Windows.Forms,System.Drawing
+          $b = [System.Windows.Forms.SystemInformation]::VirtualScreen
+          $bmp = New-Object System.Drawing.Bitmap $b.Width, $b.Height
+          [System.Drawing.Graphics]::FromImage($bmp).CopyFromScreen($b.Left, $b.Top, 0, 0, $bmp.Size)
+          $bmp.Save("$out\00-desktop-install-ps1-first-window.png")
+          $id = (Get-Content $store -Raw | ConvertFrom-Json).installId
+          "store install id after first launch: $id"
+          if ($id -ne $env:INSTALL_ID) { throw 'the first launch replaced the seeded qa- install id' }
+          Get-Process Unvibe -ErrorAction SilentlyContinue | Stop-Process -Force; Start-Sleep 3
+          "UNVIBE_EXE=$exe" | Out-File -FilePath $env:GITHUB_ENV -Append -Encoding utf8
+
+      - name: Shortcut strings in the installed app.asar
+        shell: pwsh
+        run: |
+          $asar = Join-Path $env:LOCALAPPDATA 'Programs\Unvibe\resources\app.asar'
+          $out = "$env:RUNNER_TEMP\shots\static-bundle.txt"
+          "app.asar sha256 $((Get-FileHash $asar -Algorithm SHA256).Hash)" | Set-Content $out
+          Push-Location "$env:RUNNER_TEMP\pw"; npx asar extract $asar "$env:RUNNER_TEMP\asar"; Pop-Location
+          $scan = @'
+          const fs = require('fs'), path = require('path');
+          const root = process.argv[2];
+          const files = [];
+          const walk = (d) => { for (const e of fs.readdirSync(d, { withFileTypes: true })) { if (e.name === 'node_modules') continue; const p = path.join(d, e.name); if (e.isDirectory()) walk(p); else if (/\.(c?js)$/.test(e.name)) files.push(p); } };
+          walk(root);
+          console.log(`script files (no node_modules): ${files.length}`);
+          for (const pat of ['Ctrl+Alt+U', 'Control+Alt+U', 'CommandOrControl+U', '⌘U', '⌘', 'Cmd+', 'Ctrl+U']) {
+            console.log(`== ${pat}`);
+            for (const f of files) {
+              const s = fs.readFileSync(f, 'utf8');
+              let i = s.indexOf(pat), k = 0;
+              while (i !== -1 && k < 12) { console.log(`  ${path.relative(root, f)}@${i}: ${s.slice(Math.max(0, i - 90), i + pat.length + 60).replace(/\s+/g, ' ')}`); i = s.indexOf(pat, i + 1); k++; }
+            }
+          }
+          '@
+          Set-Content "$env:RUNNER_TEMP\scan.cjs" $scan -Encoding utf8
+          node "$env:RUNNER_TEMP\scan.cjs" "$env:RUNNER_TEMP\asar" | Add-Content $out -Encoding utf8
+          Get-Content $out -Encoding utf8
+
+      - name: Labels, then Ctrl+Alt+U from Notepad
+        shell: bash
+        env:
+          SHOTS_DIR: ${{ runner.temp }}/shots
+          NODE_PATH: ${{ runner.temp }}/pw/node_modules
+        run: |
+          export UNVIBE_PROFILE="$APPDATA\\Unvibe"
+          s=0; cd "$RUNNER_TEMP/pw" && node win-shortcut.mjs || s=$?
+          cat "$SHOTS_DIR/report.txt" || true
+          exit $s
+
+      - name: App logs
+        if: always()
+        shell: powershell
+        run: |
+          Get-Process Unvibe -ErrorAction SilentlyContinue | Stop-Process -Force
+          $p = Join-Path $env:APPDATA 'Unvibe'; $dst = "$env:RUNNER_TEMP\shots\app-logs"; New-Item -ItemType Directory -Force $dst | Out-Null
+          Get-ChildItem $p -Recurse -ErrorAction SilentlyContinue | Select-Object FullName, Length, LastWriteTime | Out-String -Width 300 | Set-Content "$dst\profile-listing.txt"
+          Get-ChildItem $p -Recurse -Include *.log -ErrorAction SilentlyContinue | ForEach-Object { Copy-Item $_.FullName (Join-Path $dst $_.Name) }
+          Get-ChildItem $dst | Format-Table Name, Length
+
+      - name: Flag again (whatever happened)
+        if: always()
+        shell: bash
+        env:
+          UNVIBE_QA_FLAG_TOKEN: ${{ secrets.UNVIBE_QA_FLAG_TOKEN }}
+        run: |
+          taskkill //IM Unvibe.exe //F > /dev/null 2>&1 || true
+          ids="$INSTALL_ID"
+          s="$APPDATA/Unvibe/unvibe-store.json"
+          [ -f "$s" ] && ids="$ids $(grep -o '"installId":"[^"]*"' "$s" | cut -d'"' -f4)"
+          for x in $(echo $ids | tr ' ' '\n' | sort -u); do
+            printf 'authorization: Bearer %s\n' "$UNVIBE_QA_FLAG_TOKEN" | curl -s -w " %{http_code} $x\n" \
+              -X POST https://api.unvibe.site/api/v1/admin/qa-install -H @- -H 'content-type: application/json' --data "{\"installId\":\"$x\"}"
+          done
+
+      - name: Upload
+        if: always()
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+        with:
+          name: winsc-${{ matrix.runner }}
+          path: ${{ runner.temp }}/shots
+          retention-days: 14
