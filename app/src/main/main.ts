@@ -24,7 +24,7 @@ import {
 import { execFile } from 'node:child_process';
 import { readFileSync, writeFileSync } from 'node:fs';
 import { randomUUID } from 'node:crypto';
-import { readFile } from 'node:fs/promises';
+import { readFile, stat } from 'node:fs/promises';
 import path from 'node:path';
 import { homedir, userInfo } from 'node:os';
 import {
@@ -1278,7 +1278,9 @@ app.whenReady().then(() => {
   ipcMain.handle('library:openFolder', async () => {
     const folder = settings().all().libraryFolder;
     if (!folder) return { ok: false, error: 'No folder is chosen.' };
-    const error = await shell.openPath(folder);
+    // Some desktops report success for a path that's gone, so check first.
+    const there = await stat(folder).then((info) => info.isDirectory(), () => false);
+    const error = there ? await shell.openPath(folder) : 'gone';
     return error ? { ok: false, error: 'That folder is gone. Choose a folder again.' } : { ok: true };
   });
 

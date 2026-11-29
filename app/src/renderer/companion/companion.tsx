@@ -1207,23 +1207,23 @@ function LibraryFolderRows({ folder, onChanged }: { folder: string | undefined; 
           <div className="sd">
             {folder
               ? 'On. Each lesson is a Markdown file with its code, the explanation, your Test me result and your note, updated when the lesson changes. Turning this off leaves the files where they are.'
-              : 'One Markdown file per lesson, with its code, the explanation, your Test me result and your note, in a folder you choose. Point any AI assistant or notes app at it. Unvibe sends nothing; a folder that iCloud, OneDrive or Dropbox syncs uploads them like any other file.'}
-            {error && !folder ? <> {error}</> : null}
+              : 'One Markdown file per lesson, with its code, the explanation, your Test me result and your note, in a folder you choose. Point any AI assistant or notes app at it. Unvibe sends nothing. If iCloud, OneDrive or Dropbox syncs that folder, it uploads the files like any other.'}
           </div>
+          {error && !folder ? <div className="field-err" role="alert">{error}</div> : null}
         </div>
         <Toggle label="Markdown copy of your Library" on={Boolean(folder)} onClick={() => void (folder ? stop() : choose())} />
       </div>
       {folder ? (
         <div className="setrow">
-          <div><div className="sl">Library folder</div><div className="sd">{folder}{error ? <> {error}</> : null}</div></div>
-          <div className="danger-row"><button className="act" onClick={() => void open()}>Open</button><button className="act" onClick={() => void choose()}>Change…</button></div>
+          <div><div className="sl">Library folder</div><div className="sd" style={{ overflowWrap: 'anywhere' }}>{folder}</div>{error ? <div className="field-err" role="alert">{error}</div> : null}</div>
+          <div className="danger-row"><button className="act" onClick={() => void open()}>{isMac ? 'Show in Finder' : isWindows ? 'Show in File Explorer' : 'Open'}</button><button className="act" onClick={() => void choose()}>Change…</button></div>
         </div>
       ) : null}
     </>
   );
 }
 
-function AccountPanel({ account, onChange, onDeleted, onNotice }: { account: Account; onChange: () => void; onDeleted: (message?: string) => void; onNotice: (message: string) => void }) {
+function AccountPanel({ account, libraryFolder, onChange, onDeleted, onNotice }: { account: Account; libraryFolder?: string; onChange: () => void; onDeleted: (message?: string) => void; onNotice: (message: string) => void }) {
   const [confirming, setConfirming] = useState(false);
   const [phrase, setPhrase] = useState('');
   const [busy, setBusy] = useState(false);
@@ -1245,7 +1245,7 @@ function AccountPanel({ account, onChange, onDeleted, onNotice }: { account: Acc
         </div>
         <div className="setrow setrow--stack">
           <div className="sl">Erase learning on this {deviceName}</div>
-          <div className="sd" style={{ marginBottom: 12 }}>Removes every saved explanation on this {deviceName}. This cannot be undone.</div>
+          <div className="sd" style={{ marginBottom: 12 }}>Removes every saved explanation on this {deviceName}. This cannot be undone.{libraryFolder ? ' Markdown files in your Library folder stay; delete them like any other file.' : null}</div>
           {!confirming ? <button className="act danger" onClick={() => setConfirming(true)}>Erase everything…</button> : (
             <div className="danger-row">
               <input className="field delete-confirm" aria-label="Type DELETE to confirm" value={phrase} placeholder="Type DELETE to confirm" onChange={(e) => setPhrase(e.target.value)} />
@@ -1691,7 +1691,7 @@ function Settings({ info, account, settings, onAccountChange, onSettings, onClos
             </>
           )}
 
-          {tab === 'Account & Plan' && <AccountPanel account={account} onChange={onAccountChange} onDeleted={onAccountDeleted} onNotice={onNotice} />}
+          {tab === 'Account & Plan' && <AccountPanel account={account} libraryFolder={settings.libraryFolder} onChange={onAccountChange} onDeleted={onAccountDeleted} onNotice={onNotice} />}
           {tab === 'About' && <><div className="settings-about-mark"><Buddy mood="happy" size={48} label="Vibe" /></div><div className="setrow"><div><div className="sl">Unvibe for {isWindows ? 'Windows' : 'macOS'}</div><div className="sd">Version {info.version}. A private learning layer for understanding AI-generated code.</div></div></div><div className="setrow"><div><div className="sl">Need help?</div><div className="sd">{SUPPORT_EMAIL}</div></div><button className="act" onClick={() => void window.open(`mailto:${SUPPORT_EMAIL}`)}>Email →</button></div><div className="setrow"><div><div className="sl">Credits</div><div className="sd">Inter, © 2016 The Inter Project Authors; Instrument Serif, © 2022 The Instrument Serif Project Authors; Bricolage Grotesque, © 2022 The Bricolage Grotesque Project Authors; JetBrains Mono, © 2020 The JetBrains Mono Project Authors: all SIL Open Font License 1.1. ascii-sharks, © 2026 drewdi, MIT License. Background photo: Tim Marshall (Unsplash), CC0, recoloured.</div></div></div></>}
         </div>
       </div>

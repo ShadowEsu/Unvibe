@@ -43,6 +43,59 @@ function oneLine(text: string): string {
   return text.replace(/\s+/g, ' ').trim();
 }
 
+/** Images and raw HTML in one stretch of prose (no code in it) as plain text. */
+function inertProse(text: string): string {
+  return text
+    // ![alt](url "title") → alt (url)
+    .replace(/!\[([^\]\n]*)\]\(\s*<?([^\s)>]*)>?(?:\s+(?:"[^"\n]*"|'[^'\n]*'|\([^)\n]*\)))?\s*\)/g, (_m, alt: string, url: string) => `${alt} (${url})`)
+    // ![alt][ref] and ![alt] → alt [ref]
+    .replace(/!\[([^\]\n]*)\](\[[^\]\n]*\])?/g, (_m, alt: string, ref: string | undefined) => (ref ? `${alt} ${ref}` : alt))
+    // [ref]: url (a reference definition) → shown as text
+    .replace(/^( {0,3})\[([^\]\n]+)\]:/gm, '$1\\[$2\\]:')
+    .replace(/</g, '&lt;');
+}
+
+const INLINE_CODE = /(?<!`)(`+)(?!`)[\s\S]*?(?<!`)\1(?!`)/g;
+
+/**
+ * Model-written text (the explanation, a quiz's concept name) made inert before it is written: an
+ * image would load its URL the moment the file is previewed in Obsidian, VS Code or Typora, and raw
+ * HTML could do the same (Security MUST-398a). Images become "alt (url)", reference definitions and
+ * HTML show as text. Fenced code blocks and inline code are left byte for byte.
+ */
+export function inertMarkdown(text: string): string {
+  const out: string[] = [];
+  let prose: string[] = [];
+  let open: { char: string; length: number } | null = null;
+  const flush = () => {
+    if (!prose.length) return;
+    // Inline code counts only when a run of the same length closes it, as in Markdown; an unclosed
+    // run is plain text there, so what follows it is made inert too.
+    const block = prose.join('\n');
+    let done = '';
+    let from = 0;
+    for (const span of block.matchAll(INLINE_CODE)) {
+      done += inertProse(block.slice(from, span.index)) + span[0];
+      from = span.index + span[0].length;
+    }
+    out.push(done + inertProse(block.slice(from)));
+    prose = [];
+  };
+  for (const line of text.split('\n')) {
+    const marks = /^ {0,3}(`{3,}|~{3,})/.exec(line)?.[1];
+    if (open) {
+      out.push(line);
+      if (marks && marks[0] === open.char && marks.length >= open.length && line.trim() === marks) open = null;
+    } else if (marks) {
+      flush();
+      out.push(line);
+      open = { char: marks[0]!, length: marks.length };
+    } else prose.push(line);
+  }
+  flush();
+  return out.join('\n');
+}
+
 /** A fence longer than any backtick run in the code, so the code can't end the block early. */
 function fence(code: string): string {
   const longest = Math.max(0, ...(code.match(/`+/g) ?? []).map((run) => run.length));
@@ -55,7 +108,7 @@ function testMeLine(event: LocalEvent): string {
 }
 
 export function lessonMarkdown(event: LocalEvent): string {
-  const lines = [`# ${oneLine(lessonTitle(event))}`, ''];
+  const lines = [`# ${inertMarkdown(oneLine(lessonTitle(event)))}`, ''];
   lines.push(`- Saved: ${lessonDate(event)}`);
   lines.push(`- Status: ${OUTCOME_LABEL[event.outcome] ?? OUTCOME_LABEL.reviewed}`);
   lines.push(`- Test me: ${testMeLine(event)}`);
@@ -70,7 +123,7 @@ export function lessonMarkdown(event: LocalEvent): string {
     lines.push('', '## Code', '', `${marks}${language}`, code, marks);
   }
   const explanation = event.explanation?.trim();
-  if (explanation) lines.push('', '## Explanation', '', explanation);
+  if (explanation) lines.push('', '## Explanation', '', inertMarkdown(explanation));
   const note = event.note?.trim();
   if (note) lines.push('', '## Your note', '', note);
   lines.push('', '---', '', 'Saved by Unvibe. Unvibe rewrites this file when the lesson changes.', '');
