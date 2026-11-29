@@ -701,10 +701,10 @@ export const languages: Language[] = [
     id: "python-nonetype",
     name: "Python NoneType error",
     categories: ["scripting", "backend"],
-    blurb: "What Python prints when code uses None as if it were a real value: the call chain, carets under the None, and a TypeError or AttributeError naming what was tried.",
+    blurb: "What Python prints when code uses None as if it were a real value: the call chain, ~ and ^ marks under the failing code, and a TypeError or AttributeError naming what was tried.",
     concepts: ["the message", "where None came from", "the fix that worked", "no match"],
     frameworks: ["Python", "re", "csv", "Django"],
-    learningPath: ["Find the value under the carets", "Trace where it was set", "Look for a missing return", "Handle the no-match case"],
+    learningPath: ["Find the value under the marks", "Trace where it was set", "Look for a missing return", "Handle the no-match case"],
     sample: `TypeError: 'NoneType' object is not subscriptable`,
   },
   {

@@ -3672,7 +3672,7 @@ https://react.dev/link/hydration-mismatch
     lead: "Paste a Python NoneType error, such as 'NoneType' object is not subscriptable, and Vibe explains it in plain English: which value was None, where the None came from and how to get the real value back.",
     description:
       "Paste a Python 'NoneType' object is not subscriptable or has no attribute error and get it explained in plain English. The sample is a missing return.",
-    sampleSummary: "What Python 3.14 printed when an order report looked up prices in what load_prices returned, and load_prices had no return line: each call from main down to the lookup, carets under the None, and the error. Nothing is left out.",
+    sampleSummary: "What Python 3.14 printed when an order report looked up prices in what load_prices returned, and load_prices had no return line: each call from main down to the lookup, `~` and `^` marks under the failing code, and the error. Nothing is left out.",
     sample: `$ python3 report.py
 Traceback (most recent call last):
   File "/home/dev/shop-report/report.py", line 21, in <module>
@@ -3690,7 +3690,7 @@ TypeError: 'NoneType' object is not subscriptable`,
     shows: [
       {
         concept: "the message",
-        text: "`TypeError: 'NoneType' object is not subscriptable` means code used square brackets on None, Python's value for nothing. In the last frame the carets sit under `prices`, so prices was None. Python names the None, not the reason; the reason is wherever prices came from.",
+        text: "`TypeError: 'NoneType' object is not subscriptable` means code used square brackets on None, Python's value for nothing. In the last frame the `~` marks sit under `prices` and the `^` marks under the lookup, so prices was None. Python names the None, not the reason; the reason is wherever prices came from.",
       },
       {
         concept: "where None came from",
@@ -3803,7 +3803,7 @@ error: syntax error at or near "user"
       },
       {
         concept: "where it runs",
-        text: "A `console.log` in the same component printed `Cart is rendering, window is undefined` in the next dev terminal, not in the browser: that render ran on the server. \"use client\" means the component also runs in the browser, not that it runs only there.",
+        text: "A `console.log` in the same component printed `Cart is rendering, window is undefined` in the next dev terminal: that render ran on the server. \"use client\" means the component also runs in the browser, not that it runs only there.",
       },
       {
         concept: "the fix that worked",
