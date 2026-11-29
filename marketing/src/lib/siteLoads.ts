@@ -186,8 +186,24 @@ export function siteLoadPage(pathname: string): string {
 const BOT_UA =
   /(?<!cu)bot|crawl|spider|slurp|preview|facebookexternalhit|embedly|whatsapp|mastodon|headless|lighthouse|pagespeed|gtmetrix|pingdom|uptime|monitor|curl|wget|python|node-fetch|axios|go-http|java\/|okhttp|httpclient|playwright|puppeteer|selenium|phantom/i;
 
+/**
+ * Browser versions two or more years old (iOS 16 shipped Sep 2022, Firefox 120 Nov 2023, Chrome 130 Oct 2024).
+ * People's browsers update themselves past these; scanners keep sending the old strings. On 22-28 Nov 2026 they
+ * were 45 % of browser-looking page GETs, 443 of them one "iPhone OS 13_2_3" string. Edge, Opera and Samsung
+ * Internet carry a Chrome/ token too, and iOS 26 Safari still says 18_x, so current versions of all of them pass.
+ */
+const STALE_UA: ReadonlyArray<readonly [RegExp, number]> = [
+  [/(?:Chrome|Chromium|CriOS)\/(\d+)/, 130],
+  [/(?:iPhone|CPU) OS (\d+)_/, 16],
+  [/Firefox\/(\d+)/, 120],
+];
+
 export function isBotUserAgent(ua: string): boolean {
-  return BOT_UA.test(ua);
+  if (BOT_UA.test(ua)) return true;
+  return STALE_UA.some(([version, oldest]) => {
+    const m = version.exec(ua);
+    return m !== null && Number(m[1]) < oldest;
+  });
 }
 
 export interface DocumentRequest {
