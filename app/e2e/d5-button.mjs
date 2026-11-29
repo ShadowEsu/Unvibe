@@ -2941,6 +2941,19 @@ if (os === 'windows') writeFileSync(uiaScript, [
   '  [DllImport("user32.dll")] public static extern bool ShowWindow(IntPtr h, int c);',
   '  [DllImport("user32.dll")] public static extern bool MoveWindow(IntPtr h, int x, int y, int w, int ht, bool repaint);',
   '  [DllImport("user32.dll")] public static extern void keybd_event(byte vk, byte scan, uint flags, IntPtr extra); }',
+  '// A classic Win32 Edit control (Notepad on Windows Server), through its own messages: its text, a character\'s place',
+  '// on the screen and the selection. Run 46235502656: UI Automation found no text pattern match in Server 2025\'s Notepad.',
+  'public struct QaPt { public int X; public int Y; }',
+  'public class QaEdit {',
+  '  [DllImport("user32.dll", CharSet = CharSet.Unicode)] static extern IntPtr FindWindowEx(IntPtr p, IntPtr a, string cls, string name);',
+  '  [DllImport("user32.dll", CharSet = CharSet.Unicode)] static extern IntPtr SendMessage(IntPtr h, int m, IntPtr w, IntPtr l);',
+  '  [DllImport("user32.dll", CharSet = CharSet.Unicode)] static extern IntPtr SendMessage(IntPtr h, int m, IntPtr w, System.Text.StringBuilder l);',
+  '  [DllImport("user32.dll")] static extern bool ClientToScreen(IntPtr h, ref QaPt p);',
+  '  public static IntPtr Find(IntPtr top) { return FindWindowEx(top, IntPtr.Zero, "Edit", null); }',
+  '  public static string Text(IntPtr e) { int n = (int)SendMessage(e, 0x000E, IntPtr.Zero, IntPtr.Zero); var sb = new System.Text.StringBuilder(n + 1); SendMessage(e, 0x000D, (IntPtr)(n + 1), sb); return sb.ToString(); }',
+  '  public static QaPt At(IntPtr e, int i) { long v = (long)SendMessage(e, 0x00D6, (IntPtr)i, IntPtr.Zero); var p = new QaPt(); if (v == -1) { p.X = -1; p.Y = -1; return p; } p.X = (short)(v & 0xFFFF); p.Y = (short)((v >> 16) & 0xFFFF); ClientToScreen(e, ref p); return p; }',
+  '  public static int[] Sel(IntPtr e) { long v = (long)SendMessage(e, 0x00B0, IntPtr.Zero, IntPtr.Zero); return new int[] { (int)(v & 0xFFFF), (int)((v >> 16) & 0xFFFF) }; }',
+  '}',
   '"@',
   '[void][QaWin]::SetProcessDPIAware()',
   '$AE = [System.Windows.Automation.AutomationElement]',
@@ -2954,6 +2967,7 @@ if (os === 'windows') writeFileSync(uiaScript, [
   "  $o = @{ role = $f.Current.ControlType.ProgrammaticName; len = 0; text = '' }",
   '  $p = $null',
   '  if ($f.TryGetCurrentPattern($TP::Pattern, [ref]$p)) { $s = $p.GetSelection(); if ($s.Count -gt 0) { $t = $s[0].GetText(400); $o.len = $t.Length; $o.text = $t } }',
+  "  elseif ($f.Current.ClassName -eq 'Edit' -and $f.Current.NativeWindowHandle) { $e = [IntPtr]$f.Current.NativeWindowHandle; $ab = [QaEdit]::Sel($e); $t = [QaEdit]::Text($e); if ($ab[1] -gt $ab[0] -and $ab[1] -le $t.Length) { $o.text = $t.Substring($ab[0], [Math]::Min(400, $ab[1] - $ab[0])); $o.len = $ab[1] - $ab[0] }; $o.role = 'Edit (no text pattern; Win32 messages)' }",
   '  $o | ConvertTo-Json -Compress; exit 0',
   '}',
   '$win = $null',
@@ -3002,15 +3016,31 @@ if (os === 'windows') writeFileSync(uiaScript, [
   '}',
   '$needle = [IO.File]::ReadAllText($NeedleFile)',
   '$cond = New-Object System.Windows.Automation.PropertyCondition($AE::IsTextPatternAvailableProperty, $true)',
-  'foreach ($e in @($win.FindAll($TS::Subtree, $cond))) {',
+  '$withTp = @($win.FindAll($TS::Subtree, $cond))',
+  'foreach ($e in $withTp) {',
   '  $r = $e.GetCurrentPattern($TP::Pattern).DocumentRange.FindText($needle, $false, $false)',
   '  if ($r) {',
   '    $a = $r.Clone(); [void]$a.MoveEndpointByRange($EP::End, $a, $EP::Start); [void]$a.MoveEndpointByUnit($EP::End, $TU::Character, 1)',
   '    $z = $r.Clone(); [void]$z.MoveEndpointByRange($EP::Start, $z, $EP::End); [void]$z.MoveEndpointByUnit($EP::Start, $TU::Character, -1)',
-  '    @{ a = (Box $a); b = (Box $z); role = $e.Current.ControlType.ProgrammaticName } | ConvertTo-Json -Compress -Depth 4; exit 0',
+  '    $ba = Box $a; $bz = Box $z',
+  '    if ($ba -and $bz) { @{ a = $ba; b = $bz; role = $e.Current.ControlType.ProgrammaticName } | ConvertTo-Json -Compress -Depth 4; exit 0 }',
   '  }',
   '}',
-  "'{\"error\":\"not found\"}'",
+  '# No text pattern match: a classic Win32 Edit control, by its own messages (the boxes: a character\'s top-left, its',
+  '# width from the next one, the line height from the next line).',
+  '$ed = [QaEdit]::Find($hw)',
+  'if ($ed -ne [IntPtr]::Zero) {',
+  '  $txt = [QaEdit]::Text($ed); $i = $txt.IndexOf($needle)',
+  '  if ($i -ge 0) {',
+  '    $j = $i + $needle.Length - 1',
+  '    $pa = [QaEdit]::At($ed, $i); $pa2 = [QaEdit]::At($ed, $i + 1); $pb = [QaEdit]::At($ed, $j)',
+  '    $lh = 16; $nl = $txt.IndexOf("`n", $j)',
+  '    if ($nl -ge 0) { $q = [QaEdit]::At($ed, $nl + 1); if ($q.Y -gt $pb.Y) { $lh = $q.Y - $pb.Y } }',
+  '    $cw = if ($pa2.X -gt $pa.X) { $pa2.X - $pa.X } else { 8 }',
+  "    if ($pa.X -ge 0 -and $pb.X -ge 0) { @{ a = @{ x = $pa.X; y = $pa.Y; w = $cw; h = $lh }; b = @{ x = $pb.X; y = $pb.Y; w = $cw; h = $lh }; role = 'Edit (Win32 messages)' } | ConvertTo-Json -Compress -Depth 4; exit 0 }",
+  '  }',
+  '}',
+  "@{ error = 'not found'; win = $win.Current.Name; cls = $win.Current.ClassName; textPatterns = $withTp.Count; win32Edit = ($ed -ne [IntPtr]::Zero) } | ConvertTo-Json -Compress",
 ].join('\r\n'));
 function uia(cmd, who, needle, ...xywh) {
   const nf = path.join(TMP, 'unvibe-d5-needle.txt');
@@ -3046,8 +3076,15 @@ const macApp = (proc, pid, extra = {}) => ({
   close: () => { try { execFileSync('pkill', ['-x', proc]); } catch { /* gone */ } },
   ...extra,
 });
+/** The last Windows find that came back empty: what the script said (its window, class, text patterns) or threw. */
+let winFindSaid = '';
 function winBoxes(who, needle) {
-  try { const r = uia('find', who, needle); return r.a && r.b ? { a: r.a, b: r.b } : null; } catch { return null; }
+  try {
+    const r = uia('find', who, needle);
+    if (r.a && r.b) return { a: r.a, b: r.b, role: r.role };
+    winFindSaid = JSON.stringify(r);
+  } catch (e) { winFindSaid = short(e); }
+  return null;
 }
 const winApp = (who, extra = {}) => ({
   find: (n) => winBoxes(who, n),
@@ -3281,9 +3318,12 @@ async function runZ(app, companion) {
       log(st.length === 0 && clipChanges(c0).ev.length === 0, `Z11 Chrome: ${os === 'mac' ? '⌘Tab' : 'Alt+Tab'} 250 ms after the mouse-up (before the 700 ms settle): nothing starts`,
         `the switch ${r.key - r.up} ms after the mouse-up; ${st.length} start(s); clipboard changes ${clipChanges(c0).ev.length}`);
     }
-    // The native apps: their code row first (the control), then their sentence.
+    // The native apps: their code row first (the control), then their sentence. The Windows console runs only when
+    // d5_rows names it: each hosted run that drove it lost its runner ("The hosted runner lost communication with the
+    // server", runs 46231146476 and 46235507616), taking every row of the run with it.
     for (const nat of NATIVE.filter((n) => zWant('native') || zWant(n.key))) {
       const label = (s) => `Z${nat.term ? '9' : '1/Z2'} ${nat.name}: ${s}`;
+      if (os === 'windows' && nat.key === 'console' && !ZROWS.includes('console')) { untestable(label('code and a sentence'), 'not run on a hosted runner: both runs that drove the console lost their runner ("The hosted runner lost communication with the server", runs 46231146476 and 46235507616); a real-PC row (d5_rows=console runs it)'); continue; }
       let h = null;
       progress(`.. ${nat.name}: opening`);
       try { h = await nat.open(`${nativeCode(nat.key)}\n\n${nativeProse(nat.word)}`); } catch (e) { untestable(label('code and a sentence'), `${nat.name} not set up: ${short(e)}`); desktop(`z-${nat.key}-setup`); nat.kill(); continue; }
@@ -3294,7 +3334,7 @@ async function runZ(app, companion) {
         const start = h.find(codeLines[0]);
         const end = h.find(codeLines.at(-1) === '}' ? codeLines.at(-2) : codeLines.at(-1));
         const prose = h.find(nativeProse(nat.word));
-        if (!start || !end || !prose) { untestable(label('code and a sentence'), `the harness found the text on screen through ${os === 'mac' ? 'Accessibility' : 'UI Automation'}: code ${Boolean(start && end)}, sentence ${Boolean(prose)}`); desktop(`z-${nat.key}-find`); continue; }
+        if (!start || !end || !prose) { untestable(label('code and a sentence'), `the harness found the text on screen through ${os === 'mac' ? 'Accessibility' : 'UI Automation'}: code ${Boolean(start && end)}, sentence ${Boolean(prose)}${os === 'windows' ? `; the last find said ${winFindSaid}` : ''}`); desktop(`z-${nat.key}-find`); continue; }
         const aliveBefore = nat.term ? h.alive() : null;
         progress(`.. ${nat.name}: the code row`);
         // A click below the text first, as a person puts the app's window in focus before selecting.
@@ -3432,7 +3472,7 @@ async function runAv(ctx) {
     const start = h.find(codeLines[0]);
     const end = h.find(codeLines.at(-1) === '}' ? codeLines.at(-2) : codeLines.at(-1));
     const prose = h.find(nativeProse(nat.word));
-    if (!start || !end || !prose) throw new Error(`its text not found through UI Automation: code ${Boolean(start && end)}, sentence ${Boolean(prose)}`);
+    if (!start || !end || !prose) throw new Error(`its text not found through UI Automation: code ${Boolean(start && end)}, sentence ${Boolean(prose)}; the last find said ${winFindSaid}`);
     pointer.click(prose.a.x + 4, prose.a.y + prose.a.h * 2.5);
     await sleep(600);
     await pass('Notepad', async (i) => {
