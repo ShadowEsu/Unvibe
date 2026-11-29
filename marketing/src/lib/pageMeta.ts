@@ -107,7 +107,7 @@ export const EXPLAIN_CARD_FILES: Readonly<Record<string, string>> = {
   "node-esm-require": "/og/og-explain-node-esm-require-63207fca.png",
   "node-module-not-found": "/og/og-explain-node-module-not-found-f6e0322d.png",
   "node-eaddrinuse": "/og/og-explain-node-eaddrinuse-4ec5b7fe.png",
-  "python-unboundlocalerror": "/og/og-explain-python-unboundlocalerror-21a211e3.png",
+  "python-unboundlocalerror": "/og/og-explain-python-unboundlocalerror-db57a8c0.png",
   "python-unpacking-error": "/og/og-explain-python-unpacking-error-3be7a078.png",
   "pip-error": "/og/og-explain-pip-error-32264f92.png",
   "java-stack-trace": "/og/og-explain-java-stack-trace-69279ef8.png",
