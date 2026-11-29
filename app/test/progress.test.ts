@@ -64,6 +64,16 @@ test('a window that is hidden or gone by the time the wait ends is not a shown w
   assert.equal(install.local.windowShown, false);
 });
 
+test('a window minimized within 3 s is counted once the person restores it, and overlapping shows send once', async () => {
+  const install = fakeInstall();
+  await noteWindowShown(shown(false), install.deps, now);
+  assert.deepEqual(install.posts, []);
+  const restored = shown(true);
+  await Promise.all([noteWindowShown(restored, install.deps, now), noteWindowShown(restored, install.deps, now)]);
+  assert.deepEqual(install.posts, ['window_shown']);
+  assert.equal(install.persisted.window_shown, true);
+});
+
 test('window_shown never leaves a dev or founder build', async () => {
   const install = fakeInstall({ trialBuild: false });
   await noteWindowShown(shown(true), install.deps, now);
