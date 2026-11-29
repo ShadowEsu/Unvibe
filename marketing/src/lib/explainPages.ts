@@ -4405,7 +4405,7 @@ volumes:
     notes: [
       "`version: \"3.8\"` does nothing in current Compose. Compose v5.0.2 warned \"the attribute `version` is obsolete, it will be ignored\" and read the rest of the file.",
       "With the `volumes:` block at the bottom taken out, Compose refused the file: `service \"db\" refers to undefined volume pgdata: invalid compose project`.",
-      "With a tab in front of `db:` on line 12, Compose stopped with `yaml: line 11: found a tab character that violates indentation` and exit code 1, one line above the tab. Compose files are YAML, so spaces set the nesting.",
+      "With a tab in front of `db:` on line 12, Compose stopped with exit code 1 and `yaml: line 11: found a tab character that violates indentation`, naming the line above the tab. Compose files are YAML, so spaces set the nesting.",
       "Checked with `docker compose config` in Docker Compose v5.0.2 on Linux, which reads and resolves the file without starting containers. It doesn't check that the image exists or that the app starts.",
     ],
     watchOut:
