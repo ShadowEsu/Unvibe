@@ -4193,7 +4193,7 @@ _dmarc  IN  TXT   "v=DMARC1; p=quarantine; rua=mailto:dmarc@notes-app.example"
     heading: "JavaScript TypeErrors",
     title: "TypeError: Cannot read properties of undefined",
     related: ["javascript", "json", "python-traceback", "npm-error"],
-    lead: "Paste a JavaScript TypeError, such as `Cannot read properties of undefined (reading 'cost')`, and Vibe explains it in plain English: which value was undefined, which line of your code tried to read it and which calls led there.",
+    lead: "Paste a JavaScript TypeError, such as \"Cannot read properties of undefined\", and Vibe explains it in plain English: which value was undefined, which line of your code tried to read it and which calls led there.",
     description:
       "Paste a JavaScript TypeError like Cannot read properties of undefined and get it explained in plain English, free online. The sample is a Node.js crash.",
     sampleSummary: "What Node.js 25.7.0 printed when a short script that totals shop orders from a saved API reply met an order with no `shipping` object: one good line of output, then the failing line with a `^` under it, the error and the stack.",
@@ -4242,7 +4242,7 @@ Node.js v25.7.0`,
     heading: "pip install errors",
     title: "pip install subprocess-exited-with-error explained",
     related: ["requirements-txt", "python-traceback", "npm-error", "pyproject-toml"],
-    lead: "Paste the output of a failed `pip install` and Vibe explains it in plain English: which requirement in your file failed, why pip tried to build it from source, which line in a long build log holds the cause and what `No matching distribution found` means.",
+    lead: "Paste the output of a failed `pip install` and Vibe explains it in plain English: which requirement in your file failed, why pip tried to build it from source, which line in a long build log holds the cause and what \"No matching distribution found\" means.",
     description:
       "Paste pip install errors and get them explained in plain English, free online. The sample is a psycopg2 build that stops at pg_config on Python 3.14.",
     sampleSummary: "`pip install -r requirements.txt` in a fresh venv with Python 3.14, where line 2 pins `psycopg2==2.9.9`. pip downloads the source archive, tries to build it and stops because pg_config is missing. Left out of the box, counting blank lines: 18 lines of a setuptools warning and egg_info steps before the error, 5 lines on pointing the build at pg_config by hand and 4 lines linking to the install docs.",
