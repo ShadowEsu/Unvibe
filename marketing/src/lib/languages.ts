@@ -579,7 +579,7 @@ export const languages: Language[] = [
   },
   {
     id: "python-modulenotfound",
-    name: "ModuleNotFoundError",
+    name: "Python import error",
     categories: ["backend", "data", "scripting"],
     blurb: "What Python prints when an import names a package that the Python running the script can't find: the file, the import line and the module name.",
     concepts: ["the message", "which Python ran", "a virtual environment", "the venv not in use"],
