@@ -52,7 +52,8 @@ function folder(): string {
 }
 test.after(() => { for (const dir of made) rmSync(dir, { recursive: true, force: true }); });
 
-const sync = (dir: string, events: LocalEvent[], forgottenIds: string[] = []) => syncWith(() => ({ folder: dir, events, forgottenIds }));
+const sync = (dir: string, events: LocalEvent[], forgottenIds: string[] = [], stillChosen = () => true) =>
+  syncWith(() => ({ folder: dir, events, forgottenIds, stillChosen }));
 
 test('writes each lesson once, rewrites only what changed, and never creates a missing folder', async () => {
   const dir = folder();
@@ -104,6 +105,16 @@ test('passes run one at a time; calls that arrive meanwhile share one more pass 
   assert.equal(second, third, 'one queued pass, shared');
   assert.equal((await third).written, 1);
   assert.match(readFileSync(path.join(dir, '2026-11-28-debounce-ts-3f2a9c1e77b0.md'), 'utf8'), /newest/);
+});
+
+test('a pass stops writing as soon as the folder is no longer chosen (Off or Erase during a slow pass)', async () => {
+  const dir = folder();
+  let chosen = true;
+  const lessons = [lesson(), lesson({ id: 'b0b0b0b0-0000-4000-8000-000000000000', file: 'app.py' }), lesson({ id: 'c0c0c0c0-0000-4000-8000-000000000000', file: 'c.go' })];
+  let asked = 0;
+  const result = await sync(dir, lessons, [], () => { asked += 1; if (asked === 2) chosen = false; return chosen; });
+  assert.equal(result.written, 1, 'only the file written before Off');
+  assert.equal(readdirSync(dir).length, 1);
 });
 
 test('a forgotten lesson loses only its own file; other files in the folder are never touched', async () => {

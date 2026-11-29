@@ -59,7 +59,7 @@ async function writeWhole(file: string, text: string): Promise<void> {
   }
 }
 
-async function syncOnce(folder: string, events: readonly LocalEvent[], forgottenIds: readonly string[]): Promise<LibraryFolderResult> {
+async function syncOnce({ folder, events, forgottenIds, stillChosen }: ReturnType<LibraryRead>): Promise<LibraryFolderResult> {
   const result: LibraryFolderResult = { found: false, written: 0, removed: 0, failed: 0 };
   result.found = await stat(folder).then((info) => info.isDirectory(), () => false);
   if (!result.found || cacheFolder !== folder) forgetWritten();
@@ -69,6 +69,8 @@ async function syncOnce(folder: string, events: readonly LocalEvent[], forgotten
   for (const event of events) {
     if (!hasLessonFile(event)) continue;
     kept.add(lessonFileId(event.id));
+    // Off, Erase everything or another folder while a slow pass runs: stop writing at once.
+    if (!stillChosen()) return result;
     const name = lessonFileName(event);
     const file = path.join(folder, name);
     const text = lessonMarkdown(event);
@@ -93,6 +95,7 @@ async function syncOnce(folder: string, events: readonly LocalEvent[], forgotten
   }
   let clean = true;
   for (const name of names) {
+    if (!stillChosen()) return result;
     const id = LESSON_FILE_NAME.exec(name)?.[1];
     if (!id || !forgotten.has(id)) continue;
     const file = path.join(folder, name);
@@ -110,15 +113,14 @@ async function syncOnce(folder: string, events: readonly LocalEvent[], forgotten
   return result;
 }
 
-type LibraryRead = () => { folder: string; events: readonly LocalEvent[]; forgottenIds: readonly string[] };
+type LibraryRead = () => { folder: string; events: readonly LocalEvent[]; forgottenIds: readonly string[]; stillChosen: () => boolean };
 
 let running: Promise<LibraryFolderResult> | null = null;
 /** At most one pass waits behind the running one; every caller that arrives meanwhile shares it. */
 let queued: { promise: Promise<LibraryFolderResult>; resolve: (result: LibraryFolderResult) => void; read: LibraryRead } | null = null;
 
 function start(read: LibraryRead): Promise<LibraryFolderResult> {
-  const { folder, events, forgottenIds } = read();
-  running = syncOnce(folder, events, forgottenIds)
+  running = syncOnce(read())
     .catch(() => ({ found: false, written: 0, removed: 0, failed: 0 }))
     .finally(() => {
       running = null;

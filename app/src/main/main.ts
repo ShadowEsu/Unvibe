@@ -462,7 +462,10 @@ onLearningChanged(() => {
 // (libraryFolder.ts).
 let librarySyncTimer: NodeJS.Timeout | undefined;
 function syncLibraryNow(): Promise<LibraryFolderResult> {
-  return syncLibraryFolder(() => ({ folder: settings().all().libraryFolder ?? '', events: store().events(), forgottenIds: store().forgottenIds() }));
+  return syncLibraryFolder(() => {
+    const folder = settings().all().libraryFolder ?? '';
+    return { folder, events: store().events(), forgottenIds: store().forgottenIds(), stillChosen: () => settings().all().libraryFolder === folder };
+  });
 }
 function scheduleLibrarySync(): void {
   if (!settings().all().libraryFolder) return;
