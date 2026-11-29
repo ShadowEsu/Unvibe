@@ -27,7 +27,7 @@ const EXPLAIN_FAQ = [
   },
   {
     question: "Do I need an account?",
-    answer: "No. Paste your code, tick the 2 boxes (send it to Anthropic's Claude API, and you're 18 or older), pick a depth and press Explain it.",
+    answer: "No. Paste your code, tick the 2 boxes (send it to Anthropic's Claude API, and you're 18 or older), pick a depth and press \"Explain it\".",
   },
   {
     question: "How much code can I paste?",

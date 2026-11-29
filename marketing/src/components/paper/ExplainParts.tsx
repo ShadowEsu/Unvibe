@@ -37,6 +37,7 @@ export function ExplainDownload({ subject = "code", surface = "explain", forAiCo
 /**
  * Links to every language page, for the pages Google already crawls (sol-seo rank audit 1129, fix 7). "pills" is the
  * look of the /explain/<page> link rows (explain.css); "plain" is for the photo pages (/faq), which don't load explain.css.
+ * "All explain pages" starts its own row so it doesn't read as one more language (Design NIT-436a).
  */
 export function ExplainByLanguage({ look = "pills" }: { look?: "pills" | "plain" }) {
   return (
@@ -46,7 +47,7 @@ export function ExplainByLanguage({ look = "pills" }: { look?: "pills" | "plain"
         {explainLanguagePages.map((page) => (
           <li key={page.id}><Link href={`/explain/${page.id}`}>{explainLanguage(page).name}</Link></li>
         ))}
-        <li><Link href="/explain">All explain pages</Link></li>
+        <li className="langs-all"><Link href="/explain">All explain pages</Link></li>
       </ul>
     </nav>
   );

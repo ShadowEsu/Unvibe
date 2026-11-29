@@ -187,6 +187,11 @@
   list-style: none;
 }
 
+/* "All explain pages" after the language pills: on a row of its own (ExplainByLanguage). */
+.explain-more .langs-all {
+  flex-basis: 100%;
+}
+
 .explain-more a {
   display: inline-flex;
   align-items: center;
