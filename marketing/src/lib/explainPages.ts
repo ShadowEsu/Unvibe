@@ -4235,6 +4235,165 @@ Node.js v25.7.0`,
       "`?.` stops the crash, not the problem. Adding `order.shipping?.cost` to the item total printed `A2 NaN` and then `revenue NaN`, with exit code 0. `order.shipping?.cost ?? 0` printed `A2 18.00` and `revenue 72.00` without a word, leaving out A2's `\"shipping_cost\": 6`. A check that skips and reports the order printed `skipped A2: no shipping object in the reply` and `revenue 54.00`.",
   },
   {
+    id: "json-parse-error",
+    fileName: "fetch-error.txt",
+    sampleIsOutput: true,
+    published: "2026-11-28",
+    heading: "JSON parse errors",
+    title: "Unexpected token '<' in JSON: why fetch got HTML",
+    related: ["json", "js-typeerror", "http-headers", "javascript"],
+    lead: "Paste a JSON parse error, such as \"Unexpected token '<'\", and Vibe explains it in plain English: what text the parser was given, why it isn't JSON and what to check in the request that fetched it.",
+    description:
+      "Paste a JSON parse error like Unexpected token '<' is not valid JSON and get it explained in plain English, free online. The sample is a fetch that got HTML.",
+    sampleSummary: "What Node.js 25.7.0 printed when a short script asked a local test server for its orders at an address that didn't exist and passed the HTML error page that came back to `res.json()`: the start of the reply with a `^` under it, the error and the stack.",
+    sample: `$ node report.js
+<anonymous_script>:1
+<!DOCTYPE HTML>
+^
+
+SyntaxError: Unexpected token '<', "<!DOCTYPE "... is not valid JSON
+    at JSON.parse (<anonymous>)
+    at parseJSONFromBytes (node:internal/deps/undici/undici:4255:19)
+    at successSteps (node:internal/deps/undici/undici:6902:27)
+    at readAllBytes (node:internal/deps/undici/undici:5825:13)
+    at process.processTicksAndRejections (node:internal/process/task_queues:104:5)
+
+Node.js v25.7.0`,
+    shows: [
+      {
+        concept: "the message",
+        text: "`SyntaxError: Unexpected token '<', \"<!DOCTYPE \"... is not valid JSON` means the parser was given text that starts with `<`, and it quotes the first 10 characters before the `...`. `<!DOCTYPE` is how an HTML page starts, so the reply was a web page, not JSON. The first 3 lines, `<anonymous_script>:1`, the reply's first line and a `^` under the `<`, point into that reply, not into a file of yours. The run ended with exit code 1.",
+      },
+      {
+        concept: "the reply",
+        text: "The script asked for `/api/orders`. `curl -i` on the same address showed `HTTP/1.0 404 File not found` and `Content-Type: text/html;charset=utf-8`: the test server had `/api/orders.json`, not `/api/orders`, and answered with its HTML error page. `res.json()` read that page anyway. With the address changed to `/api/orders.json`, the script printed `3 orders, revenue 90.25`.",
+      },
+      {
+        concept: "the stack",
+        text: "The `at` lines are all inside Node.js: `JSON.parse`, 3 lines from `node:internal/deps/undici`, the code behind `fetch`, and one from Node's task queue. None names report.js, so the stack won't take you to the line. Look for the `.json()` call on a fetch reply instead; here it is line 2, `const orders = await res.json();`.",
+      },
+      {
+        concept: "other parse errors",
+        text: "Other replies fail on the same line with other words. With an empty orders.json, the error was `SyntaxError: Unexpected end of JSON input`: there was nothing to parse. With a comma after the last order, it was `Unexpected token ']'`, quoting the end of the file, `42.75 },` and the `]` after it: JSON allows no comma before a closing bracket.",
+      },
+    ],
+    notes: [
+      "Run with Node.js 25.7.0 on Linux, against Python 3.14.7's `http.server` on port 8000, serving a test folder mounted at /home/dev/shop. A real API or dev server sends its own error page, so the quoted text can differ.",
+      "In Chromium 156, the same fetch from a web page put `Failed to load resource: the server responded with a status of 404 (File not found)` in the console before the same `Unexpected token '<'` error. That 404 line is the reply's status, the first thing to check.",
+    ],
+    watchOut:
+      "A `catch` that falls back to an empty list hides the problem. With `orders = []` in the catch, the script printed `0 orders, revenue 0.00` with exit code 0, for an address that didn't exist. Checking `res.ok` before `res.json()` stopped it with `Error: GET /api/orders answered 404 File not found`, which names the real problem.",
+  },
+  {
+    id: "node-esm-require",
+    fileName: "require-error.txt",
+    sampleIsOutput: true,
+    published: "2026-11-28",
+    heading: "ES module require errors",
+    title: "require is not defined in ES module scope explained",
+    related: ["node-module-not-found", "npm-scripts", "javascript", "js-typeerror"],
+    lead: "Paste a Node.js \"require is not defined in ES module scope\" error, and Vibe explains it in plain English: why Node.js treated the file as an ES module, and what changes if you switch to import or rename the file.",
+    description:
+      "Paste ReferenceError: require is not defined in ES module scope and get it explained in plain English, free online. The sample is a Node.js script crash.",
+    sampleSummary: "What Node.js 25.7.0 printed when a short script that counts notes, written with `require`, ran in a folder whose package.json says `\"type\": \"module\"`: the failing line with a `^` under it, the error, why Node.js treated the file as an ES module, and the stack.",
+    sample: `$ node count-notes.js
+file:///home/dev/notes/count-notes.js:1
+const fs = require('node:fs');
+           ^
+
+ReferenceError: require is not defined in ES module scope, you can use import instead
+This file is being treated as an ES module because it has a '.js' file extension and '/home/dev/notes/package.json' contains "type": "module". To treat it as a CommonJS script, rename it to use the '.cjs' file extension.
+    at file:///home/dev/notes/count-notes.js:1:12
+    at ModuleJob.run (node:internal/modules/esm/module_job:430:25)
+    at async node:internal/modules/esm/loader:639:26
+    at async asyncRunEntryPointWithESMLoader (node:internal/modules/run_main:101:5)
+
+Node.js v25.7.0`,
+    shows: [
+      {
+        concept: "the message",
+        text: "The `^` sits under `require` on line 1, and the top `at` line says the same with `count-notes.js:1:12`. `require` is how CommonJS files load other code, and an ES module has no `require`, so the first line failed and nothing else ran; the run ended with exit code 1. `node:fs` itself is there, built into Node.js: what's missing is the function that would load it.",
+      },
+      {
+        concept: "why it's an ES module",
+        text: "The next line gives the reason: the file ends in `.js` and `/home/dev/notes/package.json` contains `\"type\": \"module\"`. That one line in package.json makes Node.js load the `.js` files under it as ES modules; a file ending in `.mjs` is one wherever it is. `npm run count` printed the same error after its `> node count-notes.js` line.",
+      },
+      {
+        concept: "import instead",
+        text: "With lines 1 and 2 changed to `import fs from 'node:fs';` and `import path from 'node:path';`, line 1 worked and line 4 failed: `ReferenceError: __dirname is not defined in ES module scope`. `__dirname` is CommonJS too. With `import.meta.dirname` in its place, the script printed `3 notes, 2 done` with exit code 0.",
+      },
+      {
+        concept: ".cjs instead",
+        text: "Renaming the file to count-notes.cjs, with the `require` lines kept, also printed `3 notes, 2 done`, as the error suggests. But `npm run count` still ran `node count-notes.js` from package.json and failed with `Error: Cannot find module '/home/dev/notes/count-notes.js'`. A rename needs every place that names the file changed too.",
+      },
+    ],
+    notes: [
+      "Run with Node.js 25.7.0 and npm 11.10.1 on Linux in a test folder mounted at /home/dev/notes, which is why the paths start with `/home/dev/notes`. On your computer they show where your own file is.",
+      "Node.js stops at the first error in a file. The import change fixed line 1 and only then showed the `__dirname` problem on line 4, so run the script again after each fix.",
+    ],
+    watchOut:
+      "Deleting `\"type\": \"module\"` from package.json also made count-notes.js run, but it changes the other files too. list-notes.js, which uses `import`, still ran but first printed a `MODULE_TYPELESS_PACKAGE_JSON` warning asking for `\"type\": \"module\"` back in package.json. When an AI tool fixes this error by editing package.json, run the other scripts in the folder as well.",
+  },
+  {
+    id: "node-module-not-found",
+    fileName: "module-not-found.txt",
+    sampleIsOutput: true,
+    published: "2026-11-28",
+    heading: "Cannot find module errors",
+    title: "Cannot find module (ERR_MODULE_NOT_FOUND) explained",
+    related: ["node-esm-require", "npm-error", "javascript", "js-typeerror"],
+    lead: "Paste a Node.js \"Cannot find module\" error, and Vibe explains it in plain English: which file Node.js looked for, which file asked for it and whether the fix is a file name or a package install.",
+    description:
+      "Paste a Node.js Cannot find module or ERR_MODULE_NOT_FOUND error and get it explained in plain English, free online. The sample is a missing .js extension.",
+    sampleSummary: "What Node.js 25.7.0 printed when a short blog build script imported its own `./lib/slugify` file without the `.js` ending: the error with the path it looked for and the file that asked, a hint, and Node.js's own loader in the stack.",
+    sample: `$ node build.js
+node:internal/modules/run_main:107
+    triggerUncaughtException(
+    ^
+
+Error [ERR_MODULE_NOT_FOUND]: Cannot find module '/home/dev/blog/lib/slugify' imported from /home/dev/blog/build.js
+Did you mean to import "./lib/slugify.js"?
+    at finalizeResolution (node:internal/modules/esm/resolve:271:11)
+    at moduleResolve (node:internal/modules/esm/resolve:861:10)
+    at defaultResolve (node:internal/modules/esm/resolve:988:11)
+    at #cachedDefaultResolve (node:internal/modules/esm/loader:697:20)
+    at #resolveAndMaybeBlockOnLoaderThread (node:internal/modules/esm/loader:714:38)
+    at ModuleLoader.resolveSync (node:internal/modules/esm/loader:743:52)
+    at #resolve (node:internal/modules/esm/loader:679:17)
+    at ModuleLoader.getOrCreateModuleJob (node:internal/modules/esm/loader:599:35)
+    at ModuleJob.syncLink (node:internal/modules/esm/module_job:160:33)
+    at ModuleJob.link (node:internal/modules/esm/module_job:245:17) {
+  code: 'ERR_MODULE_NOT_FOUND',
+  url: 'file:///home/dev/blog/lib/slugify'
+}
+
+Node.js v25.7.0`,
+    shows: [
+      {
+        concept: "the two paths",
+        text: "`Cannot find module '/home/dev/blog/lib/slugify' imported from /home/dev/blog/build.js` names 2 files: the one Node.js looked for, and the one that asked for it. Line 2 of build.js, `import { slugify } from './lib/slugify';`, became the first path by starting from build.js's folder. Nothing printed before the error: Node.js finds every import before it runs any line of the file. The run ended with exit code 1.",
+      },
+      {
+        concept: "the file extension",
+        text: "lib/slugify.js was there. In an ES module an import has to name the whole file, and Node.js doesn't add `.js` for you; the next line says so: `Did you mean to import \"./lib/slugify.js\"?`. With `.js` added, build.js printed `hello-world.html` and `what-i-learned-shipping-my-first-app.html`. In a CommonJS copy of the script, `require('./lib/slugify')` worked without the `.js`.",
+      },
+      {
+        concept: "module or package",
+        text: "A path that starts with `./` or `../` is a file in your project. A bare name is a package: `import matter from 'gray-matter';` with gray-matter not installed failed with `Cannot find package 'gray-matter' imported from /home/dev/blog/build.js`, and after `npm install gray-matter` the build ran. The word after `Cannot find` tells you which of the 2 you have.",
+      },
+      {
+        concept: "the stack",
+        text: "All 10 `at` lines point into `node:internal`, the part of Node.js that loads files, and so does the first line, `node:internal/modules/run_main:107`. None is a line of yours; the `imported from` path is where to look. The `Did you mean` hint only shows when a file with the added ending exists: with a typo, `./lib/slugfy.js`, the error named the path and gave no hint.",
+      },
+    ],
+    notes: [
+      "Run with Node.js 25.7.0 and npm 11.10.1 on Linux in a test folder mounted at /home/dev/blog, which is why the paths start with `/home/dev/blog`.",
+      "With `require` in a CommonJS file, the same kind of mistake reads differently: `Error: Cannot find module './lib/slugfy'`, then `Require stack:` and the file that asked, and `code: 'MODULE_NOT_FOUND'` instead of `ERR_MODULE_NOT_FOUND`.",
+    ],
+    watchOut:
+      "`npm install` doesn't create your own files: after it printed `up to date`, `node build.js` failed the same way. The old `--experimental-specifier-resolution=node` flag didn't help either; Node.js 25.7.0 ran with it and printed the same error. When an AI tool suggests either for a `./` path, check the file name in the import first.",
+  },
+  {
     id: "pip-error",
     fileName: "pip-install.txt",
     sampleIsOutput: true,
