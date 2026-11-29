@@ -315,6 +315,11 @@ class Store {
     return this.data.events.filter((event) => !hidden.has(event.id));
   }
 
+  /** Ids of lessons the person forgot (kept so sync never brings them back). */
+  forgottenIds(): readonly string[] {
+    return this.data.deletedIds ?? [];
+  }
+
   pending(): LocalEvent[] {
     const ids = new Set(this.data.outbox);
     return this.data.events.filter((e) => ids.has(e.id));

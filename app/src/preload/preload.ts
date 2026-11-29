@@ -95,6 +95,10 @@ const api = {
   gradeTeachBack: (input: unknown) => ipcRenderer.invoke('teachback:grade', input),
   snoozeLive: (hours: number) => ipcRenderer.invoke('live:snooze', hours),
   pickProjectRoot: () => ipcRenderer.invoke('project:pickRoot'),
+  /** Settings › Learning: the system folder dialog, then every lesson written there as Markdown. */
+  chooseLibraryFolder: (): Promise<{ ok: boolean; folder?: string; error?: string; cancelled?: boolean }> => ipcRenderer.invoke('library:chooseFolder'),
+  stopLibraryFolder: (): Promise<{ ok: boolean; error?: string }> => ipcRenderer.invoke('library:stopFolder'),
+  openLibraryFolder: (): Promise<{ ok: boolean; error?: string }> => ipcRenderer.invoke('library:openFolder'),
   reviewQueue: (limit: number) => ipcRenderer.invoke('learning:queue', limit),
   learningToday: () => ipcRenderer.invoke('learning:today'),
   reopenLearningItem: (item: unknown) => ipcRenderer.invoke('review:reopenItem', item),

@@ -136,6 +136,8 @@ export interface Settings {
   aiModel?: string;
   /** Last folder used for git-diff / nearby-file Pro features. */
   lastProjectRoot?: string;
+  /** Keep the Library as Markdown files in this folder (chosen in a system dialog). Unset means off. */
+  libraryFolder?: string;
   /** Companion sidebar width in pixels. */
   sidebarWidth: number;
   /** Fold the companion's left side to its 56 px rail (Mono's A Rail; ⌘\ / Ctrl+\). */
@@ -325,13 +327,24 @@ class SettingsStore {
   }
 
   /**
-   * Erase everything (and account deletion): forget the project folder and that the user's own code
-   * was explained. Throws when the file can't be saved.
+   * Erase everything (and account deletion): forget the project folder, the Library folder and that
+   * the user's own code was explained. The Markdown files already in that folder are the person's and
+   * stay. Throws when the file can't be saved.
    */
   forgetLocalWork(): void {
     const next: Settings = { ...this.data };
     delete next.lastProjectRoot;
+    delete next.libraryFolder;
     delete next.ownCodeExplained;
+    this.write(next);
+    this.data = next;
+  }
+
+  /** Only main sets this, from the folder the person picked in the system dialog; undefined stops writing. */
+  setLibraryFolder(folder: string | undefined): void {
+    const next: Settings = { ...this.data };
+    if (folder) next.libraryFolder = folder;
+    else delete next.libraryFolder;
     this.write(next);
     this.data = next;
   }

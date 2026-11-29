@@ -33,7 +33,7 @@ When you create an account, your learning history (reviews and concepts) is sync
 - Concepts encountered and understood
 - Progress metrics counted from them
 
-You can see your saved explanations and progress in the app at any time. The app has no export button yet; for a copy of your data, email **hello@unvibe.site**. To delete it, see Data deletion below.
+You can see your saved explanations and progress in the app at any time. Settings › Learning › **Markdown copy of your Library** (off until you choose a folder) keeps one Markdown file per lesson, with its code, the explanation, your Test me result and your note, in a folder you choose on this computer; nothing about it is sent. For a copy of your synced data, email **hello@unvibe.site**. To delete it, see Data deletion below.
 
 ## Without an account
 
@@ -77,6 +77,8 @@ Signed in, you can delete your account and all associated data at any time from 
 - On this computer: your learning, the API key you saved in Unvibe, and the name, email and last project folder saved in Unvibe
 
 Without an account, **Erase learning** in Settings › Account & Plan removes every saved explanation from this computer.
+
+Markdown files in a folder you chose for your Library are yours: turning that setting off, erasing or deleting your account leaves them where they are, and you delete them like any other file. Forgetting a lesson in the app while the setting is on removes that lesson's file.
 
 ## Contact
 
