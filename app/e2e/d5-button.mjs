@@ -604,6 +604,72 @@ function osaSince(since) {
   }
   return runs.filter((r) => r.start >= since).map((r) => ({ ...r, lines: lines.filter((x) => x.pid === r.pid && x.t >= r.start && x.t <= r.end + 5) }));
 }
+/**
+ * Windows, launch Z: a powershell.exe ahead of System32's on Unvibe's PATH (Node's spawn finds a bare name in the
+ * working directory, then on PATH). It runs System32's with its own command line unchanged, passes the output through
+ * line by line, and for a select-anywhere read (its command line holds UvWalk) logs its start, then its end, exit code
+ * and the answer's first word (for text, the base64 length; nothing of the text). A read stopped by Unvibe's 8 s
+ * timeout leaves only its start. Compiled here with Add-Type; returns the env for Unvibe.
+ */
+const PS_DIR = path.join(TMP, 'qa-ps');
+const PS_LOG = path.join(TMP, 'qa-ps.log');
+let psLogged = false; // the wrapper passed its own check and Unvibe runs it
+function psWrapper() {
+  mkdirSync(PS_DIR, { recursive: true });
+  const src = path.join(PS_DIR, 'wrap.cs');
+  writeFileSync(src, [
+    'using System; using System.Diagnostics; using System.IO;',
+    'public static class QaPsWrap {',
+    '  static long Now() { return DateTimeOffset.UtcNow.ToUnixTimeMilliseconds(); }',
+    '  static void Log(string s) { string f = Environment.GetEnvironmentVariable("QA_PS_LOG"); if (String.IsNullOrEmpty(f)) return; try { File.AppendAllText(f, s + "\\n"); } catch { } }',
+    '  static string Tail(string cl) {',
+    '    cl = cl.TrimStart(); int i;',
+    '    if (cl.StartsWith("\\"")) { i = cl.IndexOf(\'"\', 1); i = i < 0 ? cl.Length : i + 1; } else { i = cl.IndexOf(\' \'); if (i < 0) i = cl.Length; }',
+    '    return cl.Substring(i).TrimStart();',
+    '  }',
+    '  public static int Main() {',
+    '    string cl = Environment.CommandLine; bool read = cl.Contains("UvWalk"); long t0 = Now(); int me = Process.GetCurrentProcess().Id;',
+    '    if (read) Log("S " + t0 + " " + me);',
+    '    var psi = new ProcessStartInfo(Environment.ExpandEnvironmentVariables(@"%SystemRoot%\\System32\\WindowsPowerShell\\v1.0\\powershell.exe"), Tail(cl));',
+    '    psi.UseShellExecute = false; psi.RedirectStandardOutput = true; psi.CreateNoWindow = true;',
+    '    var p = Process.Start(psi); string first = null, line;',
+    '    while ((line = p.StandardOutput.ReadLine()) != null) { if (first == null) first = line; Console.Out.WriteLine(line); Console.Out.Flush(); }',
+    '    p.WaitForExit();',
+    '    if (read) { string[] w = (first ?? "").Split(\' \'); Log("E " + t0 + " " + Now() + " " + me + " " + p.ExitCode + " " + (w[0] == "text" && w.Length > 1 ? "text " + w[1].Length : (first ?? "nothing"))); }',
+    '    return p.ExitCode;',
+    '  }',
+    '}',
+  ].join('\r\n'));
+  const wrapper = path.join(PS_DIR, 'powershell.exe');
+  // Its own check before Unvibe uses it: a run with UvWalk in its command line must print through and leave both lines.
+  try {
+    execFileSync('powershell', ['-NoProfile', '-ExecutionPolicy', 'Bypass', '-Command', `Add-Type -Path '${src}' -OutputAssembly '${wrapper}' -OutputType ConsoleApplication`], { stdio: 'pipe', timeout: 120000 });
+    writeFileSync(PS_LOG, '');
+    const said = execFileSync(wrapper, ['-NoProfile', '-NonInteractive', '-Command', "Write-Output 'text QUJD qa'; # UvWalk"], { encoding: 'utf8', timeout: 60000, env: { ...process.env, QA_PS_LOG: PS_LOG } }).trim();
+    const runs = psSince(0);
+    if (said !== 'text QUJD qa' || runs.length !== 1 || runs[0].out !== 'text 4') throw new Error(`its check printed "${said}" and logged ${JSON.stringify(runs)}`);
+  } catch (e) {
+    note('Launch Z (Windows)', `the logging powershell.exe was not used (${short(e)}); Unvibe runs System32's directly`);
+    return {};
+  }
+  writeFileSync(PS_LOG, '');
+  psLogged = true;
+  const pathKey = Object.keys(baseEnv).find((k) => /^path$/i.test(k)) ?? 'Path';
+  note('Launch Z (Windows)', `Unvibe's powershell.exe runs go through the harness's logging copy (${wrapper}), which runs System32's with the same command line and logs each read's answer kind and timing`);
+  return { [pathKey]: `${PS_DIR};${baseEnv[pathKey] ?? ''}`, QA_PS_LOG: PS_LOG };
+}
+/** Windows: the select-anywhere reads that began from `since` (ms): { start, end (null: stopped before it ended), rc, out }. */
+function psSince(since) {
+  const ends = new Map();
+  const starts = [];
+  for (const l of (existsSync(PS_LOG) ? readFileSync(PS_LOG, 'utf8') : '').split(/\r?\n/)) {
+    let m = /^S (\d+) (\d+)$/.exec(l);
+    if (m) { starts.push({ start: Number(m[1]), pid: m[2] }); continue; }
+    m = /^E (\d+) (\d+) (\d+) (-?\d+) ?(.*)$/.exec(l);
+    if (m) ends.set(`${m[1]} ${m[3]}`, { end: Number(m[2]), rc: Number(m[4]), out: m[5].trim() });
+  }
+  return starts.filter((s) => s.start >= since).map((s) => ({ ...s, kind: 'axread', end: null, rc: null, out: 'stopped before it answered', ...ends.get(`${s.start} ${s.pid}`) }));
+}
 /** A read's mark line (6 numbers: uptime before and after the idle sample, the idle seconds, then the press counts
  * Unvibe's own read took with that sample): fields 4-6, [key-downs, left-downs, right-downs]; null for other lines. */
 const markCounts = (l) => {
@@ -1128,9 +1194,11 @@ async function launch(tag, extraArgs = []) {
   const net = path.join(netDir, `netlog-d5-${tag}.json`);
   netlogs.push({ tag, file: net });
   // Launches X and Z on a Mac: Unvibe's osascript runs go through the logging wrapper (X: its auto reads; Z: select
-  // anywhere's reads, their answer kind and timing). The wrapper adds a zsh start (about 10 ms) to each run.
+  // anywhere's reads, their answer kind and timing). The wrapper adds a zsh start (about 10 ms) to each run. Launch Z
+  // on Windows: the same through a powershell.exe wrapper ahead of System32's on PATH (Node finds a bare name on PATH).
   const osaEnv = (tag === 'x' || tag === 'z') && os === 'mac' ? (osaWrapper(), { PATH: `${OSA_DIR}:${baseEnv.PATH ?? '/usr/bin:/bin'}`, QA_OSA_LOG: OSA_LOG }) : {};
-  const app = await launchApp({ exe, userData: P, env: { ...baseEnv, ...osaEnv, UNVIBE_USER_DATA: P }, timeout: 90000, args: [...extraArgs, netLogArg(net)] });
+  const psEnv = tag === 'z' && os === 'windows' ? psWrapper() : {};
+  const app = await launchApp({ exe, userData: P, env: { ...baseEnv, ...osaEnv, ...psEnv, UNVIBE_USER_DATA: P }, timeout: 90000, args: [...extraArgs, netLogArg(net)] });
   const companion = await app.windowWith('companion.html', 60000);
   if (!companion) throw new Error('the main window did not open');
   await companion.waitForLoadState('domcontentloaded');
@@ -3252,14 +3320,16 @@ function uiaFocus() {
     return `foreground ${r.front || '?'}; focused ${r.chain || 'nothing'}; text pattern ${r.textPattern ? 'yes' : 'no'}; selection ${r.len} chars${r.len ? ` "${zNorm(r.text).slice(0, 40)}"` : ''}`;
   } catch (e) { return `not read (${short(e)})`; }
 }
-/** A Mac's select-anywhere reads since `since` (the wrapper's log): what each answered and when; '' on Windows. */
+/** Select anywhere's reads since `since` (the osascript or powershell.exe wrapper's log): what each answered and when;
+ * '' where no wrapper logged (Windows launches other than Z, or its wrapper's own check failed). */
 function axReadsSaid(since, up) {
-  if (os !== 'mac') return '';
-  const runs = osaSince(since).filter((r) => r.kind === 'axread');
+  if (os === 'windows' && !psLogged) return '';
+  const runs = os === 'mac' ? osaSince(since).filter((r) => r.kind === 'axread') : psSince(since);
   if (!runs.length) return 'no read';
   return runs.map((r) => {
     const [kind, len] = r.out.split(' ');
-    return `${kind === 'text' ? `text (${len} base64 chars)` : r.out.replace(/ \d+$/, '') || 'nothing'} ${r.start - up} ms after the mouse-up, ${r.end - r.start} ms long`;
+    const what = kind === 'text' ? `text (${len} base64 chars)` : (os === 'mac' ? r.out.replace(/ \d+$/, '') : r.out) || 'nothing';
+    return `${what} ${r.start - up} ms after the mouse-up, ${r.end === null ? 'still running when the row ended (or stopped)' : `${r.end - r.start} ms long`}`;
   }).join('; ');
 }
 /** SHOULD-402c: a code row's time from the mouse-up to its start and to the panel's read of the code. */
@@ -3379,9 +3449,12 @@ async function runZ(app, companion) {
         const sel = h.sel();
         const v = zVerdict('code', got, sel.text || codeLines.slice(0, -1).join('\n'));
         zTime(ctx, nat.name, got);
-        const how = `${got.where}; the app's selection right after the mouse-up ${got.now?.len ?? '?'} chars, 10 s later ${sel.len} (${sel.role}); the helper said: ${got.helper}${got.ax ? `; Unvibe's read: ${got.ax}` : ''}`;
+        const how = `${got.where}; the app's selection right after the mouse-up ${got.now?.len ?? '?'} chars, 10 s later ${sel.len} (${sel.role}); the helper said: ${got.helper}${got.ax ? `; Unvibe's read: ${got.ax}` : ''}${got.uia ? `; UI Automation after: ${got.uia}` : ''}`;
+        // A selection the harness could read only through the control's own Win32 messages (classic Notepad: no text
+        // pattern, run 46239319324) is no selected text through UI Automation, which #402 reads.
+        const noUia = /Win32 messages/.test(sel.role ?? '');
         if (v.started) log(v.ok, label('code selected and left is explained (read through Accessibility, the clipboard untouched)'), `${v.detail}; ${how}`);
-        else if (!sel.len && !got.now?.len) untestable(label('code selected and left is explained'), `${v.detail}; ${nat.name} gives no selected text through ${os === 'mac' ? 'Accessibility' : 'UI Automation'}, so auto mode does nothing there by design (D1); ${how}`);
+        else if ((!sel.len && !got.now?.len) || noUia) untestable(label('code selected and left is explained'), `${v.detail}; ${nat.name} gives no selected text through ${os === 'mac' ? 'Accessibility' : 'UI Automation'}${noUia ? ` (its edit control has no text pattern; the harness read ${sel.len} selected chars through Win32 messages)` : ''}, so auto mode does nothing there by design (D1); ${how}`);
         else log(false, label('code selected and left is explained'), `${v.detail}; the app gives its selection ("${zNorm(sel.text || got.now?.text).slice(0, 60)}"); ${how}`);
         // The sentence: a triple click.
         progress(`.. ${nat.name}: the sentence row`);
