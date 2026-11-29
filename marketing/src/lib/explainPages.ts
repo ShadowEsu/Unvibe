@@ -3232,6 +3232,163 @@ src/invoice.ts(25,36): error TS2339: Property 'total' does not exist on type 'In
       "Deleting the lock to make an error go away quietly changes your versions. With the lock gone, `npm install` picked `ms` 2.1.3, the newest version in the `^2.1.1` range, not the 2.1.1 the project had been running. Commit package-lock.json, and use `npm ci` on servers and in CI so they install what you tested.",
   },
   {
+    id: "eacces",
+    fileName: "eacces.txt",
+    sampleIsOutput: true,
+    published: "2026-11-29",
+    heading: "EACCES errors",
+    title: "EACCES: permission denied on port 80 or a file",
+    related: ["lsof", "chmod", "systemd", "npm-error"],
+    lead: "Paste a Node.js EACCES error, such as \"listen EACCES: permission denied 0.0.0.0:80\", and Vibe explains it in plain English: what the program asked the system for, why the system refused and what to change instead of running it as root.",
+    description:
+      "Paste Error: listen EACCES: permission denied 0.0.0.0:80 and get it explained in plain English, free online. The sample is a Node.js server crash.",
+    sampleSummary: "What Node.js 25.7.0 printed when a small status server, run as an ordinary user, tried to listen on port 80: the unhandled error event, the error with the address, the stack and the error's fields. Left out of the box: 6 stack lines from Node.js's own module loader, between `server.js:12:8` and `Emitted 'error' event`.",
+    sample: `$ node server.js
+node:events:486
+      throw er; // Unhandled 'error' event
+      ^
+
+Error: listen EACCES: permission denied 0.0.0.0:80
+    at Server.setupListenHandle [as _listen2] (node:net:1986:21)
+    at listenInCluster (node:net:2065:12)
+    at Server.listen (node:net:2170:7)
+    at Object.<anonymous> (/home/dev/status-app/server.js:12:8)
+Emitted 'error' event on Server instance at:
+    at emitErrorNT (node:net:2044:8)
+    at process.processTicksAndRejections (node:internal/process/task_queues:90:21) {
+  code: 'EACCES',
+  errno: -13,
+  syscall: 'listen',
+  address: '0.0.0.0',
+  port: 80
+}
+
+Node.js v25.7.0`,
+    shows: [
+      {
+        concept: "the message",
+        text: "`Error: listen EACCES: permission denied 0.0.0.0:80` means the system refused the `listen` call: the program asked to open port 80 on every address and wasn't allowed to. The fields at the end say the same in parts: `code: 'EACCES'`, `syscall: 'listen'` and `port: 80`. The one line from the project is `/home/dev/status-app/server.js:12:8`, the `server.listen` call; the run ended with exit code 1.",
+      },
+      {
+        concept: "why port 80",
+        text: "`id -u` printed `1000`: an ordinary user, not root. On this Linux system the lowest port an ordinary user may open is `1024`, read from `/proc/sys/net/ipv4/ip_unprivileged_port_start`. Port 80 is below that, so the listen was refused for this user.",
+      },
+      {
+        concept: "the second EACCES",
+        text: "With `PORT=8080` the server started and printed `status app on port 8080`, but the first request crashed it with another EACCES: `Error: EACCES: permission denied, open '/var/log/status-app.log'`. The folder is `drwxr-xr-x 9 root root`, so only root can create files in it. curl got `curl: (52) Empty reply from server` and the server ended with `node exit: 1`.",
+      },
+      {
+        concept: "the fix that worked",
+        text: "With `PORT=8080 LOG_FILE=./status.log`, the server printed `status app on port 8080`, curl got `status: ok`, and status.log got the request, `GET /`. Both settings come from environment variables that server.js already reads, so no code changed and nothing needed root.",
+      },
+    ],
+    notes: [
+      "Run with Node.js 25.7.0 and npm 11.10.1 on Linux as user 1000, in a test folder mounted at /home/dev/status-app, which is why the paths start with `/home/dev/status-app`. On your computer they show where your own file is. For the log runs the real /var/log was mounted writable, so the refusal came from its owner and permissions, not from a read-only test setup.",
+      "`npm start` printed the same error, with the same stack, after its `> node server.js` line, and also ended with exit code 1.",
+    ],
+    watchOut:
+      "An error handler that logs and carries on hides the crash. With `server.on('error'` printing `server error: EACCES, carrying on`, node ended with `node exit: 0` and nothing listening, and curl got `Failed to connect to 127.0.0.1:80`. A clean exit code here meant the server never started.",
+  },
+  {
+    id: "ssl-certificate-error",
+    fileName: "certificate-error.txt",
+    sampleIsOutput: true,
+    published: "2026-11-29",
+    heading: "Certificate errors",
+    title: "unable to get local issuer certificate, explained",
+    related: ["curl", "http-headers", "env", "javascript"],
+    lead: "Paste a certificate error, such as \"unable to get local issuer certificate\", and Vibe explains it in plain English: which certificate couldn't be traced to one you trust, and how to fix the trust without switching checks off.",
+    description:
+      "Paste unable to get local issuer certificate or CERT_HAS_EXPIRED and get it explained in plain English, free online. The sample is a failed Node.js fetch.",
+    sampleSummary: "What Node.js 25.7.0 printed when a short price report fetched from a local HTTPS server whose certificate came from a private certificate authority: fetch failed, the cause, its stack and the code. The server was started first; its command is left out.",
+    sample: `$ node report.mjs
+node:internal/modules/run_main:107
+    triggerUncaughtException(
+    ^
+
+[TypeError: fetch failed] {
+  [cause]: Error: unable to get local issuer certificate
+      at TLSSocket.onConnectSecure (node:internal/tls/wrap:1648:34)
+      at TLSSocket.emit (node:events:508:20)
+      at TLSSocket._finishInit (node:internal/tls/wrap:1094:8)
+      at ssl.onhandshakedone (node:internal/tls/wrap:880:12) {
+    code: 'UNABLE_TO_GET_ISSUER_CERT_LOCALLY'
+  }
+}
+
+Node.js v25.7.0`,
+    shows: [
+      {
+        concept: "the message",
+        text: "`TypeError: fetch failed` only says the request didn't complete; the reason is under `[cause]`: `unable to get local issuer certificate`, code `UNABLE_TO_GET_ISSUER_CERT_LOCALLY`. Node.js couldn't trace the server's certificate back to a certificate authority it trusts, so no data came back and the run ended with exit code 1. curl failed on the same address with `curl: (60)` and `unable to get local issuer certificate (20)`.",
+      },
+      {
+        concept: "the chain",
+        text: "`openssl s_client` listed what the server sent: `0 s:CN=localhost`, issued by `Dev Proxy CA`, and `1 s:CN=Dev Proxy CA`, issued by `Dev Root CA`. Dev Root CA wasn't among the trusted roots, and openssl ended with `Verify return code: 20 (unable to get local issuer certificate)`. The server sent its own certificate and the one between; the root at the top has to be one the client already trusts.",
+      },
+      {
+        concept: "the fix that worked",
+        text: "`NODE_EXTRA_CA_CERTS=certs/root.pem` added that root to the ones Node.js trusts, and the report printed `Coffee: $3.50` and `Bagel: $2.25` with exit code 0. For curl, `--cacert certs/root.pem` did the same. Get the root certificate from whoever runs the server or proxy.",
+      },
+      {
+        concept: "expired certificates",
+        text: "With the root trusted, an expired certificate failed differently: `certificate has expired`, code `CERT_HAS_EXPIRED`, and curl said `certificate has expired (10)`. That certificate's end date was 1 Feb 2025. Trusting more roots doesn't change this one; the server needs a new certificate.",
+      },
+    ],
+    notes: [
+      "Run with Node.js 25.7.0, OpenSSL 3.6.3 and curl 8.21.0 on Linux, against a local HTTPS server in a test folder mounted at /home/dev/shop. Each run made a new private chain: Dev Root CA signed Dev Proxy CA, which signed the localhost certificate.",
+      "When the server sent only its own certificate, without Dev Proxy CA, Node.js said `unable to verify the first certificate` with code `UNABLE_TO_VERIFY_LEAF_SIGNATURE`, and suggested `--use-system-ca` in case the root is installed in the system's certificate store.",
+    ],
+    watchOut:
+      "`NODE_TLS_REJECT_UNAUTHORIZED=0` makes the error go away by turning certificate checks off for the whole process. Node.js printed a warning that this `makes TLS connections and HTTPS requests insecure`, then the prices, with exit code 0. Against the expired certificate it printed the prices too: with checks off, no certificate problem is reported at all.",
+  },
+  {
+    id: "python-indentationerror",
+    fileName: "indent-error.txt",
+    sampleIsOutput: true,
+    published: "2026-11-29",
+    heading: "Python indent errors",
+    title: "IndentationError: unexpected indent in Python",
+    related: ["python-traceback", "python", "pyproject-toml", "yaml"],
+    lead: "Paste a Python indentation error, such as IndentationError: unexpected indent, and Vibe explains it in plain English: which line Python stopped at, what the whitespace around it really is and how to line it up.",
+    description:
+      "Paste a Python IndentationError or TabError and get it explained in plain English, free online. The sample is an unexpected indent from a pasted line.",
+    sampleSummary: "What Python 3.14 printed when a package's module had one pasted line indented deeper than the line above it: the import that loaded the file, the file and line, the line itself and the error.",
+    sample: `$ python3 -m invoices march.csv
+Traceback (most recent call last):
+  File "<frozen runpy>", line 203, in _run_module_as_main
+  File "<frozen runpy>", line 88, in _run_code
+  File "/home/dev/billing/invoices/__main__.py", line 3, in <module>
+    from invoices.totals import invoice_total
+  File "/home/dev/billing/invoices/totals.py", line 9
+    total += qty * float(row["price"])
+IndentationError: unexpected indent`,
+    shows: [
+      {
+        concept: "the message",
+        text: "`IndentationError: unexpected indent` means a line starts further right than Python allows at that point. Python reads indentation as structure, so `line 9` of totals.py looked like the start of a new block when nothing above it opened one. The file never ran: the error came while `from invoices.totals import invoice_total` was loading it.",
+      },
+      {
+        concept: "seeing the whitespace",
+        text: "`cat -A` prints whitespace exactly, with `^I` for a tab and `$` at each line end. Line 8, `qty = int(row[\"qty\"])`, starts after 12 spaces and line 9 after 16, so line 9 sat one level deeper than anything that opened a block.",
+      },
+      {
+        concept: "the fix that worked",
+        text: "Moving line 9 left to the same 12 spaces as line 8 put it back inside the loop, and the script printed `march.csv: total 90.00`, the sum of all 3 rows, exit code 0.",
+      },
+      {
+        concept: "tabs and spaces",
+        text: "With line 9 indented by two tabs instead, Python stopped with `TabError: inconsistent use of tabs and spaces in indentation`, and `cat -A` showed `^I^Itotal`. Python stops when a line's level would depend on how wide a tab is, so it won't mix tab and space indents in one block.",
+      },
+    ],
+    notes: [
+      "Run with Python 3.14.7 on Linux, as `python3 -m invoices march.csv` in a test folder mounted at /home/dev/billing. The two `<frozen runpy>` lines come from running a package with -m.",
+      "When the pasted lines lost all their indent, Python named the line above the problem: `IndentationError: expected an indented block after 'for' statement on line 7`, reported at line 8, the first line that should have been inside the loop.",
+    ],
+    watchOut:
+      "Replacing every tab with 4 spaces makes the TabError go away, but here the two tabs became 8 spaces, the `for` line's own level. The line moved out of the loop, no error appeared, and the script printed `march.csv: total 45.00`, only the last row, instead of 90.00.",
+  },
+  {
     id: "prisma-schema",
     fileName: "prisma/schema.prisma",
     published: "2026-11-06",
