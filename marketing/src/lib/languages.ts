@@ -787,6 +787,36 @@ export const languages: Language[] = [
     learningPath: ["Addresses", "Aliases", "Email routing", "SPF and DMARC"],
     sample: `dig notes-app.example MX`,
   },
+  {
+    id: "js-typeerror",
+    name: "JavaScript TypeError",
+    categories: ["web", "backend"],
+    blurb: "What Node.js prints when code reads a property of undefined or null: the line, the error and the calls that led there.",
+    concepts: ["the message", "which value was undefined", "the stack", "null vs undefined"],
+    frameworks: ["Node.js", "Express", "Next.js", "React"],
+    learningPath: ["Read the error line", "Find the undefined value", "Follow the stack", "null vs undefined"],
+    sample: `TypeError: Cannot read properties of undefined (reading 'cost')`,
+  },
+  {
+    id: "pip-error",
+    name: "pip install error",
+    categories: ["backend", "data", "scripting"],
+    blurb: "What pip prints when an install fails: the requirement it was on, the build step that broke and the line that says why.",
+    concepts: ["which requirement failed", "subprocess errors", "the cause in the build output", "the versions pip found"],
+    frameworks: ["pip", "Python", "venv", "requirements.txt"],
+    learningPath: ["Find the failed requirement", "Read the build output", "Check the versions", "Wheels and source"],
+    sample: `Error: pg_config executable not found.`,
+  },
+  {
+    id: "java-stack-trace",
+    name: "Java stack trace",
+    categories: ["backend", "mobile"],
+    blurb: "What Java prints when an exception isn't caught: the exception, the methods that led there and the cause underneath.",
+    concepts: ["the first line", "frames", "Caused by", "... N more"],
+    frameworks: ["Java", "Spring Boot", "Android", "Gradle"],
+    learningPath: ["Read the first line", "Find your frame", "Follow Caused by", "Fix the cause"],
+    sample: `Caused by: java.lang.NumberFormatException: For input string: " 3"`,
+  },
 ];
 
 export const allCategories: LanguageCategory[] = [
