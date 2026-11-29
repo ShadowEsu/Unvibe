@@ -2760,7 +2760,9 @@ function anywherePage(items, withPassword) {
 let chromeS = null; // { browser, page, off: { dx, dy } }
 async function chromeFront() {
   if (os === 'mac') execFileSync('open', ['-a', 'Google Chrome']);
-  else uia('front', 'chrome');
+  else {
+    try { uia('front', 'QA select anywhere'); } catch (e) { note('Chrome to the front', short(e)); }
+  }
   await sleep(700);
 }
 async function openChrome(items, withPassword) {
@@ -2859,8 +2861,10 @@ if (os === 'windows') writeFileSync(uiaScript, [
   '}',
   '$win = $null',
   'foreach ($w in $AE::RootElement.FindAll($TS::Children, [System.Windows.Automation.Condition]::TrueCondition)) {',
-  "  $pn = ''; try { $pn = (Get-Process -Id $w.Current.ProcessId).ProcessName } catch {}",
-  '  if ($w.Current.Name -match $Who -or $pn -match $Who) { $win = $w; break }',
+  '  try {',
+  "    $pn = ''; try { $pn = (Get-Process -Id $w.Current.ProcessId).ProcessName } catch {}",
+  '    if ($w.Current.Name -match $Who -or $pn -match $Who) { $win = $w; break }',
+  '  } catch { }',
   '}',
   "if (-not $win) { '{\"error\":\"no window\"}'; exit 0 }",
   '$hw = [IntPtr]$win.Current.NativeWindowHandle',
@@ -2885,7 +2889,13 @@ if (os === 'windows') writeFileSync(uiaScript, [
 function uia(cmd, who, needle, ...xywh) {
   const nf = path.join(TMP, 'unvibe-d5-needle.txt');
   if (needle !== undefined) writeFileSync(nf, needle);
-  const said = execFileSync('powershell', ['-NoProfile', '-ExecutionPolicy', 'Bypass', '-File', uiaScript, cmd, who, nf, ...xywh.map(S)], { encoding: 'utf8', timeout: 60000 }).trim();
+  let said;
+  try {
+    said = execFileSync('powershell', ['-NoProfile', '-ExecutionPolicy', 'Bypass', '-File', uiaScript, cmd, who, nf, ...xywh.map(S)], { encoding: 'utf8', timeout: 60000, stdio: ['ignore', 'pipe', 'pipe'] }).trim();
+  } catch (e) {
+    const err = String(e.stderr ?? '').trim().split(/\r?\n/).filter(Boolean).slice(0, 4).join(' | ');
+    throw new Error(`UI Automation ${cmd} "${who}": ${err || short(e)}`);
+  }
   return JSON.parse(said.split(/\r?\n/).pop() || '{}');
 }
 
@@ -2941,9 +2951,16 @@ async function openNotes(text) {
   execFileSync('open', ['-a', 'Notes']);
   const pid = await startedPid('Notes');
   await sleep(4000);
-  // A first start may show a welcome sheet; whichever of these buttons it has is pressed.
-  for (const b of ['Continue', 'Get Started', 'Not Now']) {
-    try { osa(`tell application "System Events" to tell process "Notes" to click button "${b}" of front window`); await sleep(1200); } catch { /* not there */ }
+  // A first start shows "Welcome to Notes" (run 46214033874) with Continue as its default button: Return, then any
+  // Continue / Not Now left anywhere in the window.
+  for (let i = 0; i < 2; i++) {
+    execFileSync('open', ['-a', 'Notes']);
+    await sleep(600);
+    try { osa('tell application "System Events" to key code 36'); } catch { /* no window */ }
+    await sleep(1500);
+  }
+  for (const b of ['Continue', 'Not Now']) {
+    try { osa(`tell application "System Events" to tell process "Notes" to click (first button whose name is "${b}") of (entire contents of front window)`); await sleep(1200); } catch { /* not there */ }
   }
   execFileSync('open', ['-a', 'Notes']);
   await sleep(800);
@@ -3013,14 +3030,19 @@ const zNorm = (s) => norm(s).replace(/\s+/g, ' ').trim();
 async function zSpaced(ctx) { const w = ctx.lastUp + 16000 - Date.now(); if (w > 0) await sleep(w); }
 /** One selection (how: { g: 'drag', x1, y1, x2, y2 } or { g: 'triple', x, y }), 16 s after the last one so the spacing
  * never decides a row, then `watch` ms of what came of it. */
-async function zSelect(ctx, how, watch = 6000) {
+async function zSelect(ctx, how, watch = 6000, onUp = null) {
   await zSpaced(ctx);
   const c0 = Date.now();
   let up;
   if (how.g === 'triple') { pointer.click(how.x, how.y, 3); up = Date.now(); } else up = pointer.drag(how.x1, how.y1, how.x2, how.y2);
   ctx.lastUp = up;
-  await sleep(watch);
-  return { c0, up, starts: await startsSince(ctx.companion, c0), reads: await readsSince(ctx.app, c0), posts: reviewPostsSince(ctx.tag, c0), clip: clipChanges(c0).ev.length };
+  const now = onUp ? onUp() : null;
+  await sleep(Math.max(0, watch - (Date.now() - up)));
+  return {
+    c0, up, now, starts: await startsSince(ctx.companion, c0), reads: await readsSince(ctx.app, c0), posts: reviewPostsSince(ctx.tag, c0), clip: clipChanges(c0).ev.length,
+    helper: helperSaid(c0, up + 1500),
+    where: how.g === 'triple' ? `triple click at (${S(how.x)}, ${S(how.y)})` : `drag (${S(how.x1)}, ${S(how.y1)}) → (${S(how.x2)}, ${S(how.y2)})`,
+  };
 }
 /** A selection's verdict. code: one auto start, the panel read the selection, no clipboard change. not: no start, no
  * panel read, no review POST, no clipboard change. */
@@ -3058,7 +3080,7 @@ async function runZ(app, companion) {
       await chromeS.page.evaluate(() => getSelection().removeAllRanges());
       const got = await zSelect(ctx, it.g === 'triple' ? { g: 'triple', x: b.tx, y: b.ty } : { g: 'drag', x1: b.x1, y1: b.y1, x2: b.x2, y2: b.y2 });
       const selected = await chromeSelection();
-      rows.push({ it, got, selected, selOk: zNorm(selected) === zNorm(it.text), helper: helperSaid(got.c0, got.c0 + 2000) });
+      rows.push({ it, got, selected, selOk: zNorm(selected) === zNorm(it.text), helper: got.helper });
     }
     const live = rows.some((r) => r.selOk && r.got.starts.length > 0);
     for (const { it, got, selected, selOk, helper } of rows) {
@@ -3098,13 +3120,17 @@ async function runZ(app, companion) {
         const prose = h.find(nativeProse(nat.word));
         if (!start || !end || !prose) { untestable(label('code and a sentence'), `the harness found the text on screen through ${os === 'mac' ? 'Accessibility' : 'UI Automation'}: code ${Boolean(start && end)}, sentence ${Boolean(prose)}`); desktop(`z-${nat.key}-find`); continue; }
         const aliveBefore = nat.term ? h.alive() : null;
+        // A click below the text first, as a person puts the app's window in focus before selecting.
+        pointer.click(prose.a.x + 4, prose.a.y + prose.a.h * 2.5);
+        await sleep(600);
         // The code row: from the function's first character to past its last full line's end.
-        const got = await zSelect(ctx, nativeHow(start, end, 'drag'));
+        const got = await zSelect(ctx, nativeHow(start, end, 'drag'), 6000, () => h.sel());
         const sel = h.sel();
         const v = zVerdict('code', got, sel.text || codeLines.slice(0, -1).join('\n'));
-        if (v.started) log(v.ok, label('code selected and left is explained (read through Accessibility, the clipboard untouched)'), `${v.detail}; the app's selection (${sel.role}): ${sel.len} chars`);
-        else if (!sel.len) untestable(label('code selected and left is explained'), `${v.detail}; ${nat.name} gives no selected text through ${os === 'mac' ? 'Accessibility' : 'UI Automation'} (${sel.role}), so auto mode does nothing there by design (D1); the helper said: ${helperSaid(got.c0, got.c0 + 2000)}`);
-        else log(false, label('code selected and left is explained'), `${v.detail}; the app gives its selection (${sel.role}, ${sel.len} chars: "${zNorm(sel.text).slice(0, 60)}"); the helper said: ${helperSaid(got.c0, got.c0 + 2000)}`);
+        const how = `${got.where}; the app's selection right after the mouse-up ${got.now?.len ?? '?'} chars, 6 s later ${sel.len} (${sel.role}); the helper said: ${got.helper}`;
+        if (v.started) log(v.ok, label('code selected and left is explained (read through Accessibility, the clipboard untouched)'), `${v.detail}; ${how}`);
+        else if (!sel.len && !got.now?.len) untestable(label('code selected and left is explained'), `${v.detail}; ${nat.name} gives no selected text through ${os === 'mac' ? 'Accessibility' : 'UI Automation'}, so auto mode does nothing there by design (D1); ${how}`);
+        else log(false, label('code selected and left is explained'), `${v.detail}; the app gives its selection ("${zNorm(sel.text || got.now?.text).slice(0, 60)}"); ${how}`);
         // The sentence: a triple click.
         await h.front();
         const p2 = h.find(nativeProse(nat.word)) ?? prose;
@@ -3251,7 +3277,7 @@ async function runW(app, companion) {
       desktop('anywhere-chrome-and-panel');
     } else {
       await autoOff();
-      log(false, 'W1 Chrome: code selected and left is explained with no press', `no start in 9.5 s after the mouse-up (selected "${zNorm(selected).slice(0, 60)}"); auto turned off; the helper said: ${helperSaid(got.c0, got.c0 + 2000)}`);
+      log(false, 'W1 Chrome: code selected and left is explained with no press', `no start in 9.5 s after the mouse-up (selected "${zNorm(selected).slice(0, 60)}"); auto turned off; the helper said: ${got.helper}`);
       return;
     }
     // W2: the sentence in Notes / Notepad does nothing.
