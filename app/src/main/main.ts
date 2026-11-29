@@ -72,7 +72,7 @@ import {
 } from './review';
 import { openSavedLesson, savedLessons } from './panelSaved';
 import { onLearningChanged, store, type ChatThread } from './store';
-import { syncLibraryFolder, type LibraryFolderResult } from './libraryFolder';
+import { forgetWritten, syncLibraryFolder, type LibraryFolderResult } from './libraryFolder';
 import { applyLoginItem, loginItemState, settings, type Settings } from './settings';
 import { capGiftUsed, giftCodeFromInput, GIFT_LIMIT } from './gift';
 import { deviceVerificationUrl } from '../core/deviceAuth';
@@ -458,17 +458,16 @@ onLearningChanged(() => {
 });
 
 // The Library as Markdown files (Settings › Learning): changes are batched for a second, then only
-// changed lessons are written. Nothing is sent; a missing folder is skipped (libraryFolder.ts).
+// changed lessons are written, off the main thread's way. Nothing is sent; a missing folder is skipped
+// (libraryFolder.ts).
 let librarySyncTimer: NodeJS.Timeout | undefined;
-function syncLibraryNow(): LibraryFolderResult | null {
-  const folder = settings().all().libraryFolder;
-  if (!folder) return null;
-  return syncLibraryFolder(folder, store().events(), store().forgottenIds());
+function syncLibraryNow(): Promise<LibraryFolderResult> {
+  return syncLibraryFolder(() => ({ folder: settings().all().libraryFolder ?? '', events: store().events(), forgottenIds: store().forgottenIds() }));
 }
 function scheduleLibrarySync(): void {
   if (!settings().all().libraryFolder) return;
   clearTimeout(librarySyncTimer);
-  librarySyncTimer = setTimeout(syncLibraryNow, 1000);
+  librarySyncTimer = setTimeout(() => void syncLibraryNow(), 1000);
 }
 
 async function persistAccount(account: BackendAccount): Promise<void> {
@@ -1248,12 +1247,18 @@ app.whenReady().then(() => {
     const picked = companion && !companion.isDestroyed() ? await dialog.showOpenDialog(companion, options) : await dialog.showOpenDialog(options);
     const folder = picked.filePaths[0];
     if (picked.canceled || !folder) return { ok: false, cancelled: true };
-    const result = syncLibraryFolder(folder, store().events(), store().forgottenIds());
-    if (!result.found) return { ok: false, error: 'Unvibe could not open that folder.' };
+    const previous = settings().all().libraryFolder;
     try {
       settings().setLibraryFolder(folder);
     } catch {
       return { ok: false, error: 'Could not save that choice. Try again.' };
+    }
+    clearTimeout(librarySyncTimer);
+    forgetWritten();
+    const result = await syncLibraryNow();
+    if (!result.found) {
+      try { settings().setLibraryFolder(previous); } catch { /* the next sync skips a folder it can't open */ }
+      return { ok: false, error: 'Unvibe could not open that folder.' };
     }
     if (result.failed) return { ok: true, folder, error: `Unvibe couldn't write ${result.failed} of the files there. Check that the folder isn't read-only.` };
     return { ok: true, folder };

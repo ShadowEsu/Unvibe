@@ -1,11 +1,11 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { existsSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, rmSync, symlinkSync, writeFileSync } from 'node:fs';
+import { chmodSync, existsSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, rmSync, symlinkSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import path from 'node:path';
 import type { LocalEvent } from '../src/core/learning';
 import { hasLessonFile, lessonFileName, lessonMarkdown } from '../src/core/libraryMarkdown';
-import { syncLibraryFolder } from '../src/main/libraryFolder';
+import { syncLibraryFolder as syncWith } from '../src/main/libraryFolder';
 import { rendererSettingsPatch } from '../src/main/spots';
 
 function lesson(extra: Partial<LocalEvent> = {}): LocalEvent {
@@ -44,43 +44,85 @@ test('the text has the title, the Test me result, the code in a fence it cannot 
   assert.doesNotMatch(lessonMarkdown(lesson()), /## Your note/);
 });
 
+const made: string[] = [];
 function folder(): string {
-  return mkdtempSync(path.join(tmpdir(), 'unvibe-library-md-'));
+  const dir = mkdtempSync(path.join(tmpdir(), 'unvibe-library-md-'));
+  made.push(dir);
+  return dir;
 }
+test.after(() => { for (const dir of made) rmSync(dir, { recursive: true, force: true }); });
 
-test('writes each lesson once, rewrites only what changed, and never creates a missing folder', () => {
+const sync = (dir: string, events: LocalEvent[], forgottenIds: string[] = []) => syncWith(() => ({ folder: dir, events, forgottenIds }));
+
+test('writes each lesson once, rewrites only what changed, and never creates a missing folder', async () => {
   const dir = folder();
   const a = lesson();
   const b = lesson({ id: 'b0b0b0b0-0000-4000-8000-000000000000', file: 'app.py', language: 'python' });
-  assert.deepEqual(syncLibraryFolder(dir, [a, b, lesson({ id: 'chat1', scope: 'chat' })], []), { found: true, written: 2, removed: 0, failed: 0 });
+  assert.deepEqual(await sync(dir, [a, b, lesson({ id: 'chat1', scope: 'chat' })]), { found: true, written: 2, removed: 0, failed: 0 });
   assert.deepEqual(readdirSync(dir).sort(), ['2026-11-28-app-py-b0b0b0b00000.md', '2026-11-28-debounce-ts-3f2a9c1e77b0.md']);
-  assert.equal(syncLibraryFolder(dir, [a, b], []).written, 0, 'unchanged lessons are not rewritten');
+  assert.equal((await sync(dir, [a, b])).written, 0, 'unchanged lessons are not rewritten');
   const tested = { ...a, outcome: 'understood' as const, answeredOn: ['2026-11-29'] };
-  assert.equal(syncLibraryFolder(dir, [tested, b], []).written, 1);
+  assert.equal((await sync(dir, [tested, b])).written, 1);
   assert.match(readFileSync(path.join(dir, '2026-11-28-debounce-ts-3f2a9c1e77b0.md'), 'utf8'), /Test me: answered on 2026-11-29/);
   assert.equal(readdirSync(dir).length, 2, 'no temporary files are left behind');
   rmSync(dir, { recursive: true });
-  assert.deepEqual(syncLibraryFolder(dir, [tested, b], []), { found: false, written: 0, removed: 0, failed: 0 });
+  assert.deepEqual(await sync(dir, [tested, b]), { found: false, written: 0, removed: 0, failed: 0 });
   assert.equal(existsSync(dir), false, 'a folder the person deleted stays deleted');
 });
 
-test('a forgotten lesson loses only its own file; other files in the folder are never touched', () => {
+test('in the same run, a folder that comes back and a file deleted by hand get their lessons again', async () => {
   const dir = folder();
   const a = lesson();
-  syncLibraryFolder(dir, [a], []);
+  const b = lesson({ id: 'b0b0b0b0-0000-4000-8000-000000000000', file: 'app.py' });
+  await sync(dir, [a, b]);
+  rmSync(path.join(dir, '2026-11-28-app-py-b0b0b0b00000.md'));
+  assert.equal((await sync(dir, [a, b])).written, 1, 'the deleted file is written again, the other is left alone');
+  rmSync(dir, { recursive: true });
+  await sync(dir, [a, b]);
+  mkdirSync(dir);
+  assert.equal((await sync(dir, [a, b])).written, 2);
+  assert.equal(readdirSync(dir).length, 2);
+});
+
+test('a write that fails leaves no temporary file behind and is counted', { skip: process.platform === 'win32' || process.getuid?.() === 0 }, async () => {
+  const dir = folder();
+  chmodSync(dir, 0o500);
+  try {
+    assert.deepEqual(await sync(dir, [lesson()]), { found: true, written: 0, removed: 0, failed: 1 });
+    assert.deepEqual(readdirSync(dir), []);
+  } finally {
+    chmodSync(dir, 0o700);
+  }
+});
+
+test('passes run one at a time; calls that arrive meanwhile share one more pass with the latest lessons', async () => {
+  const dir = folder();
+  const first = sync(dir, [lesson()]);
+  const second = sync(dir, [lesson({ explanation: 'older' })]);
+  const third = sync(dir, [lesson({ explanation: 'newest' })]);
+  assert.equal((await first).written, 1);
+  assert.equal(second, third, 'one queued pass, shared');
+  assert.equal((await third).written, 1);
+  assert.match(readFileSync(path.join(dir, '2026-11-28-debounce-ts-3f2a9c1e77b0.md'), 'utf8'), /newest/);
+});
+
+test('a forgotten lesson loses only its own file; other files in the folder are never touched', async () => {
+  const dir = folder();
+  const a = lesson();
+  await sync(dir, [a]);
   writeFileSync(path.join(dir, 'my-notes.md'), 'mine');
   writeFileSync(path.join(dir, '2026-01-01-other-0123456789ab.md'), 'not a forgotten lesson');
   mkdirSync(path.join(dir, '2026-11-27-dir-3f2a9c1e77b0.md'));
-  assert.equal(syncLibraryFolder(dir, [], [a.id]).removed, 1);
+  assert.equal((await sync(dir, [], [a.id])).removed, 1);
   assert.deepEqual(readdirSync(dir).sort(), ['2026-01-01-other-0123456789ab.md', '2026-11-27-dir-3f2a9c1e77b0.md', 'my-notes.md']);
 });
 
-test('writing replaces a link at the lesson\'s name instead of writing through it', () => {
+test('writing replaces a link at the lesson\'s name instead of writing through it', async () => {
   const dir = folder();
   const outside = path.join(folder(), 'outside.txt');
   writeFileSync(outside, 'untouched');
   symlinkSync(outside, path.join(dir, '2026-11-28-debounce-ts-3f2a9c1e77b0.md'));
-  syncLibraryFolder(dir, [lesson({ explanation: 'fresh' })], []);
+  await sync(dir, [lesson({ explanation: 'fresh' })]);
   assert.equal(readFileSync(outside, 'utf8'), 'untouched');
   assert.match(readFileSync(path.join(dir, '2026-11-28-debounce-ts-3f2a9c1e77b0.md'), 'utf8'), /fresh/);
 });

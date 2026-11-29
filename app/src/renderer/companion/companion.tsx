@@ -1180,20 +1180,19 @@ function AiSendRow() {
  * dialog; main writes every lesson there and keeps the files current. Nothing is sent. Off, Erase
  * everything and deleting the folder leave the app's Library and any files already written alone.
  */
-function LibraryFolderRows({ initialFolder, deviceName }: { initialFolder: string | undefined; deviceName: string }) {
-  const [folder, setFolder] = useState(initialFolder);
+function LibraryFolderRows({ folder, onChanged }: { folder: string | undefined; onChanged: () => void }) {
   const [error, setError] = useState('');
   const choose = async () => {
     setError('');
     const result = await window.unvibe.chooseLibraryFolder();
-    if (result.folder) setFolder(result.folder);
     if (result.error) setError(result.error);
+    onChanged();
   };
   const stop = async () => {
     setError('');
     const result = await window.unvibe.stopLibraryFolder();
-    if (result.ok) setFolder(undefined);
-    else setError(result.error ?? '');
+    if (!result.ok) setError(result.error ?? '');
+    onChanged();
   };
   const open = async () => {
     setError('');
@@ -1208,7 +1207,7 @@ function LibraryFolderRows({ initialFolder, deviceName }: { initialFolder: strin
           <div className="sd">
             {folder
               ? 'On. Each lesson is a Markdown file with its code, the explanation, your Test me result and your note, updated when the lesson changes. Turning this off leaves the files where they are.'
-              : `One Markdown file per lesson, with its code, the explanation, your Test me result and your note, in a folder you choose. Point any AI assistant or notes app at it. Nothing is sent; the files stay on this ${deviceName}.`}
+              : 'One Markdown file per lesson, with its code, the explanation, your Test me result and your note, in a folder you choose. Point any AI assistant or notes app at it. Unvibe sends nothing; a folder that iCloud, OneDrive or Dropbox syncs uploads them like any other file.'}
             {error && !folder ? <> {error}</> : null}
           </div>
         </div>
@@ -1666,7 +1665,7 @@ function Settings({ info, account, settings, onAccountChange, onSettings, onClos
           {tab === 'Learning' && <>
             <div className="setrow"><div><div className="sl">Default explanation depth</div><div className="sd">The starting depth for a new explanation. You can always switch it in the overlay.</div></div><select className="sel-input" aria-label="Default explanation depth" value={settings.defaultExplanationLevel} onChange={(e) => onSettings({ defaultExplanationLevel: e.target.value as Settings['defaultExplanationLevel'] })}>{STUDY_LEVELS.map((item) => <option key={item.id} value={item.id}>{item.label}</option>)}</select></div>
             <div className="setrow"><div><div className="sl">Learning records</div><div className="sd">Explanations, quiz results, and concepts save immediately on this {deviceName}. Open Learn to search, revisit, or remove a lesson.</div></div></div>
-            <LibraryFolderRows initialFolder={settings.libraryFolder} deviceName={deviceName} />
+            <LibraryFolderRows folder={settings.libraryFolder} onChanged={() => void onSettings({})} />
             <div className="setrow"><div><div className="sl">Briefs</div><div className="sd">Build a brief from the working tree, staged files, latest commit, or branch diff.</div></div><Toggle label="Briefs" on={settings.features?.changeBrief !== false} onClick={() => onSettings({ features: { ...settings.features, changeBrief: !settings.features?.changeBrief } })} /></div>
             <div className="setrow"><div><div className="sl">Why does this exist</div><div className="sd">Look up git blame and commit messages. Facts stay separate from inference.</div></div><Toggle label="Why does this exist" on={settings.features?.whyExists !== false} onClick={() => onSettings({ features: { ...settings.features, whyExists: !settings.features?.whyExists } })} /></div>
             <div className="setrow"><div><div className="sl">Teach it back</div><div className="sd">After an explanation, write what you understood. This is evidence, not a score.</div></div><Toggle label="Teach it back" on={settings.features?.teachBack !== false} onClick={() => onSettings({ features: { ...settings.features, teachBack: !settings.features?.teachBack } })} /></div>

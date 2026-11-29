@@ -33,7 +33,7 @@ When you create an account, your learning history (reviews and concepts) is sync
 - Concepts encountered and understood
 - Progress metrics counted from them
 
-You can see your saved explanations and progress in the app at any time. Settings › Learning › **Markdown copy of your Library** (off until you choose a folder) keeps one Markdown file per lesson, with its code, the explanation, your Test me result and your note, in a folder you choose on this computer; nothing about it is sent. For a copy of your synced data, email **hello@unvibe.site**. To delete it, see Data deletion below.
+You can see your saved explanations and progress in the app at any time. Settings › Learning › **Markdown copy of your Library** (off until you choose a folder) keeps one Markdown file per lesson, with its code, the explanation, your Test me result and your note, in a folder you choose. Unvibe sends nothing about it; if iCloud, OneDrive, Dropbox or a similar service syncs that folder, it uploads these files like any other. For a copy of your synced data, email **hello@unvibe.site**. To delete it, see Data deletion below.
 
 ## Without an account
 
