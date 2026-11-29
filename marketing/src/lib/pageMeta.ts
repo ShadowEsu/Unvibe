@@ -105,7 +105,7 @@ export const EXPLAIN_CARD_FILES: Readonly<Record<string, string>> = {
   "python-indentationerror": "/og/og-explain-python-indentationerror-1a45d90c.png",
   "js-max-call-stack": "/og/og-explain-js-max-call-stack-78f2503f.png",
   "python-valueerror-int": "/og/og-explain-python-valueerror-int-dcb3c0db.png",
-  "nextjs-cant-resolve": "/og/og-explain-nextjs-cant-resolve-225dd2e9.png",
+  "nextjs-cant-resolve": "/og/og-explain-nextjs-cant-resolve-48f14959.png",
   tailwind: "/og/og-explain-tailwind-ee327891.png",
   "sql-joins": "/og/og-explain-sql-joins-8012078b.png",
   "js-not-a-function": "/og/og-explain-js-not-a-function-2f2b35f0.png",

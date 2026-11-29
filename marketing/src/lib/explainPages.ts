@@ -3789,11 +3789,11 @@ Node.js v25.7.0`,
     shows: [
       {
         concept: "the message",
-        text: "`RangeError: Maximum call stack size exceeded` means a function called itself so many times, without returning, that Node hit its limit on nested calls. The first 3 paths printed; then path met Sale, whose parent Clearance has Sale as its parent, so it never reached a category without one.",
+        text: "`RangeError: Maximum call stack size exceeded` means a function called itself so many times, without returning, that Node hit its limit on nested calls. The first 3 paths printed; then `path` met Sale, whose parent Clearance has Sale as its parent, so it never reached a category without one.",
       },
       {
         concept: "reading the stack",
-        text: "Every frame below the first is the same call, `at path (file:///home/dev/shop/breadcrumbs.js:8:13)`, the line that calls path again. Node printed only the newest 10 frames, so the start of the loop isn't shown. Following the parents by hand gives `Sale -> Clearance -> Sale -> Clearance -> Sale`.",
+        text: "Every frame below the first is the same call, `at path (file:///home/dev/shop/breadcrumbs.js:8:13)`, the line that calls `path` again. Node printed only the newest 10 frames, so the start of the loop isn't shown. Following the parents by hand gives `Sale -> Clearance -> Sale -> Clearance -> Sale`.",
       },
       {
         concept: "the fix that worked",
@@ -3801,7 +3801,7 @@ Node.js v25.7.0`,
       },
       {
         concept: "a setter calling itself",
-        text: "A setter that assigns to its own property recurses too. Inside `set price`, assigning this.price calls set price again, and the stack showed `at set price (file:///home/dev/shop/product.js:8:16)` 10 times.",
+        text: "A setter that assigns to its own property recurses too. Inside `set price`, assigning `this.price` calls `set price` again, and the stack showed `at set price (file:///home/dev/shop/product.js:8:16)` 10 times.",
       },
     ],
     notes: [
@@ -3817,7 +3817,7 @@ Node.js v25.7.0`,
     sampleIsOutput: true,
     published: "2026-11-29",
     heading: "Python int() errors",
-    title: "invalid literal for int() with base 10, explained",
+    title: "ValueError: invalid literal for int(), explained",
     related: ["python", "python-traceback", "csv", "requirements-txt"],
     lead: "Paste a Python ValueError, such as invalid literal for int(), and Vibe explains it in plain English: which text int() was given, where that text came from and how to check it first.",
     description:
@@ -3852,7 +3852,7 @@ ValueError: invalid literal for int() with base 10: 'qty'`,
     ],
     notes: [
       "Run with Python 3.14.7 on Linux in a test folder mounted at /home/dev/shop. The input() answers came through a pipe, so the prompt and the traceback share a line.",
-      "int() ignores spaces and a trailing newline, so `\" 3\\n\"` gave 3, but a thousands separator isn't a digit: `int(\"3,000\")` raised `invalid literal for int() with base 10: '3,000'`.",
+      "`int()` ignores spaces and a trailing newline, so `\" 3\\n\"` gave 3, but a thousands separator isn't a digit: `int(\"3,000\")` raised `invalid literal for int() with base 10: '3,000'`.",
     ],
     watchOut:
       "`int(float(input()))` lets 2.5 through but drops the .5 without a word: the order became `Ordering 2 mugs at $12.50: $25.00`, exit code 0. Decide what 2.5 mugs should mean instead of letting int() cut it.",
@@ -3862,7 +3862,7 @@ ValueError: invalid literal for int() with base 10: 'qty'`,
     fileName: "notes-page.txt",
     sampleIsOutput: true,
     published: "2026-11-29",
-    heading: "Can't resolve errors",
+    heading: "Next.js import errors",
     title: "Module not found: Can't resolve, explained",
     related: ["react-useeffect", "javascript", "npm-error", "package-lock"],
     lead: "Paste a bundler import error, such as Can't resolve 'fs', and Vibe explains it in plain English: which import failed, why the browser bundle can't have it and what to change.",
@@ -3889,7 +3889,7 @@ https://nextjs.org/docs/messages/module-not-found`,
     shows: [
       {
         concept: "the message",
-        text: "`Module not found: Can't resolve 'fs'` means the bundler found nothing to put in place of that import. fs is part of Node.js, and `\"use client\"` makes Notes.js browser code too, where there is no file system. The `^` marks underline the import on `./app/Notes.js:3:1`, and the page answered `GET / 500`.",
+        text: "`Module not found: Can't resolve 'fs'` means the bundler found nothing to put in place of that import. `fs` is part of Node.js, and `\"use client\"` makes Notes.js browser code too, where there is no file system. The `^` marks underline the import on `./app/Notes.js:3:1`, and the page answered `GET / 500`.",
       },
       {
         concept: "the import trace",
@@ -3909,7 +3909,7 @@ https://nextjs.org/docs/messages/module-not-found`,
       "Import paths are case-sensitive on Linux: `import Notes from \"./notes\"` with the file named Notes.js gave `Can't resolve './notes'`. macOS and Windows usually ignore case, so this can break only on a Linux build server.",
     ],
     watchOut:
-      "The webpack answer found online, `config.resolve.fallback` with `fs: false` in next.config.mjs, no longer applies. next dev in Next.js 16 runs Turbopack, and with that config it stopped right after starting, saying the build uses Turbopack with a webpack config and no turbopack config. The page never loaded.",
+      "The webpack answer found online, `config.resolve.fallback` with `fs: false` in next.config.mjs, no longer applies. `next dev` in Next.js 16 runs Turbopack, and with that config it stopped right after starting, saying the build uses Turbopack with a webpack config and no turbopack config. The page never loaded.",
   },
   {
     id: "tailwind",

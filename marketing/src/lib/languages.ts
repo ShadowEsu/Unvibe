@@ -739,7 +739,7 @@ export const languages: Language[] = [
   },
   {
     id: "nextjs-cant-resolve",
-    name: "Can't resolve error",
+    name: "Next.js import error",
     categories: ["web"],
     blurb: "What Next.js prints when an import can't be found: Module not found: Can't resolve, for Node-only modules in browser code, missing packages and wrong paths.",
     concepts: ["the message", "the import trace", "the fix that worked", "a package not installed"],
