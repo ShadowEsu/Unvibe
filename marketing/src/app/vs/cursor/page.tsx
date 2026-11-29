@@ -155,7 +155,7 @@ export default async function VsCursorPage() {
           answers questions about the whole codebase. Unvibe doesn&apos;t write code. It is a desktop app for Mac and
           Windows: select code in Cursor or any other app, press {mac.anywhere} ({windows.anywhere} on Windows), and read
           it at your depth beside your editor. Choose Cursor to build and change code, and to ask how a project fits
-          together. Choose Unvibe to learn the code you select and check that you did. Many people will use both.
+          together. Choose Unvibe to learn the code you select and check that you did. You can use both.
         </p>
       </section>
 
