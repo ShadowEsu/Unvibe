@@ -4535,7 +4535,7 @@ ValueError: too many values to unpack (expected 2, got 3)`,
       },
       {
         concept: "not enough values",
-        text: "The same line fails the other way when a row is short. With an empty line added before `Sticker,0.80`, it stopped with `ValueError: not enough values to unpack (expected 2, got 0)`: the csv module turned the empty line into a row with no fields.",
+        text: "The same line fails the other way when a row is short. With the quoted file and an empty line added before `Sticker,0.80`, it stopped with `ValueError: not enough values to unpack (expected 2, got 0)`: the csv module turned the empty line into a row with no fields.",
       },
     ],
     notes: [
