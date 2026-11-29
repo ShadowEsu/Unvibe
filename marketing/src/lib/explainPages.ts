@@ -3754,6 +3754,164 @@ https://react.dev/link/hydration-mismatch
       "`suppressHydrationWarning` on the paragraph made the error disappear and left the wrong text: the page still said `Times are shown in UTC.` to a browser in New York, because React kept the server's text where the warning was suppressed. It hides the message, not the mismatch.",
   },
   {
+    id: "js-max-call-stack",
+    fileName: "breadcrumbs.txt",
+    sampleIsOutput: true,
+    published: "2026-11-29",
+    heading: "JS call stack errors",
+    title: "Maximum call stack size exceeded, explained",
+    related: ["javascript", "js-typeerror", "json", "typescript"],
+    lead: "Paste a JavaScript stack error, such as Maximum call stack size exceeded, and Vibe explains it in plain English: which function keeps calling itself, why it never stops and how to end the loop.",
+    description:
+      "Paste JavaScript's RangeError: Maximum call stack size exceeded and get it explained in plain English. The sample is a Node.js script with a category loop.",
+    sampleSummary: "What Node.js 25 printed when a script built breadcrumb paths recursively from a categories file in which Sale and Clearance are each other's parent: the 3 paths it printed, the line, and the error with its 10 stack frames. Nothing is left out.",
+    sample: `$ node breadcrumbs.js
+Home
+Home > Kitchen
+Home > Kitchen > Mugs
+file:///home/dev/shop/breadcrumbs.js:7
+  if (!category.parent) return category.name;
+                ^
+
+RangeError: Maximum call stack size exceeded
+    at path (file:///home/dev/shop/breadcrumbs.js:7:17)
+    at path (file:///home/dev/shop/breadcrumbs.js:8:13)
+    at path (file:///home/dev/shop/breadcrumbs.js:8:13)
+    at path (file:///home/dev/shop/breadcrumbs.js:8:13)
+    at path (file:///home/dev/shop/breadcrumbs.js:8:13)
+    at path (file:///home/dev/shop/breadcrumbs.js:8:13)
+    at path (file:///home/dev/shop/breadcrumbs.js:8:13)
+    at path (file:///home/dev/shop/breadcrumbs.js:8:13)
+    at path (file:///home/dev/shop/breadcrumbs.js:8:13)
+    at path (file:///home/dev/shop/breadcrumbs.js:8:13)
+
+Node.js v25.7.0`,
+    shows: [
+      {
+        concept: "the message",
+        text: "`RangeError: Maximum call stack size exceeded` means a function called itself so many times, without returning, that Node hit its limit on nested calls. The first 3 paths printed; then path met Sale, whose parent Clearance has Sale as its parent, so it never reached a category without one.",
+      },
+      {
+        concept: "reading the stack",
+        text: "Every frame below the first is the same call, `at path (file:///home/dev/shop/breadcrumbs.js:8:13)`, the line that calls path again. Node printed only the newest 10 frames, so the start of the loop isn't shown. Following the parents by hand gives `Sale -> Clearance -> Sale -> Clearance -> Sale`.",
+      },
+      {
+        concept: "the fix that worked",
+        text: "Remembering which categories the walk has passed and stopping when one comes round again ends it: `skipped Sale: category loop at Sale (id 4)`, exit code 0, while Home, Kitchen and Mugs printed as before. The parent in the data still needs fixing.",
+      },
+      {
+        concept: "a setter calling itself",
+        text: "A setter that assigns to its own property recurses too. Inside `set price`, assigning this.price calls set price again, and the stack showed `at set price (file:///home/dev/shop/product.js:8:16)` 10 times.",
+      },
+    ],
+    notes: [
+      "Run with Node.js 25.7.0 on Linux, in a test folder mounted at /home/dev/shop, with no packages installed.",
+      "Correct recursion can hit the limit too: summing 100,000 numbers with a function that calls itself once per number failed with the same RangeError, while a plain loop over the same list printed `loop: 399995`.",
+    ],
+    watchOut:
+      "`node --stack-size=65500` gives the loop more room instead of ending it. Node crashed with no message at all, exit code 139, a segmentation fault.",
+  },
+  {
+    id: "python-valueerror-int",
+    fileName: "item-count.txt",
+    sampleIsOutput: true,
+    published: "2026-11-29",
+    heading: "Python int() errors",
+    title: "invalid literal for int() with base 10, explained",
+    related: ["python", "python-traceback", "csv", "requirements-txt"],
+    lead: "Paste a Python ValueError, such as invalid literal for int(), and Vibe explains it in plain English: which text int() was given, where that text came from and how to check it first.",
+    description:
+      "Paste Python's ValueError: invalid literal for int() with base 10 and get it explained in plain English. The sample is a CSV report that reads its header row.",
+    sampleSummary: "What Python 3.14 printed when a report summed the qty column of a 4-line orders CSV with csv.reader and int(): the traceback through item_count and the error quoting the text 'qty'. Nothing is left out.",
+    sample: `$ python3 report.py
+Traceback (most recent call last):
+  File "/home/dev/shop/report.py", line 12, in <module>
+    print(f"Items ordered: {item_count('orders.csv')}")
+                            ~~~~~~~~~~^^^^^^^^^^^^^^
+  File "/home/dev/shop/report.py", line 8, in item_count
+    total += int(row[2])
+             ~~~^^^^^^^^
+ValueError: invalid literal for int() with base 10: 'qty'`,
+    shows: [
+      {
+        concept: "the message",
+        text: "`invalid literal for int() with base 10: 'qty'` means int() was given text that isn't a whole number, and the quotes show the exact text: qty. The traceback goes from the print on `line 12` into item_count, where `total += int(row[2])` failed.",
+      },
+      {
+        concept: "where the text came from",
+        text: "`csv.reader` hands over every row, the header too. The first row was `['order', 'item', 'qty']`, so the first value int() saw was the column name.",
+      },
+      {
+        concept: "the fix that worked",
+        text: "`csv.DictReader` reads the first row as column names and hands over the rest as dictionaries, so `int(row[\"qty\"])` only sees numbers. The report printed `Items ordered: 6`.",
+      },
+      {
+        concept: "typed input",
+        text: "Typed input fails the same way: `int(input())` given 2.5 raised `invalid literal for int() with base 10: '2.5'`, and an empty line raised it with `''`. int() takes whole numbers only, so check typed input before converting it.",
+      },
+    ],
+    notes: [
+      "Run with Python 3.14.7 on Linux in a test folder mounted at /home/dev/shop. The input() answers came through a pipe, so the prompt and the traceback share a line.",
+      "int() ignores spaces and a trailing newline, so `\" 3\\n\"` gave 3, but a thousands separator isn't a digit: `int(\"3,000\")` raised `invalid literal for int() with base 10: '3,000'`.",
+    ],
+    watchOut:
+      "`int(float(input()))` lets 2.5 through but drops the .5 without a word: the order became `Ordering 2 mugs at $12.50: $25.00`, exit code 0. Decide what 2.5 mugs should mean instead of letting int() cut it.",
+  },
+  {
+    id: "nextjs-cant-resolve",
+    fileName: "notes-page.txt",
+    sampleIsOutput: true,
+    published: "2026-11-29",
+    heading: "Can't resolve errors",
+    title: "Module not found: Can't resolve, explained",
+    related: ["react-useeffect", "javascript", "npm-error", "package-lock"],
+    lead: "Paste a bundler import error, such as Can't resolve 'fs', and Vibe explains it in plain English: which import failed, why the browser bundle can't have it and what to change.",
+    description:
+      "Paste Next.js's Module not found: Can't resolve error and get it explained in plain English. The sample is a client component that imports Node's fs module.",
+    sampleSummary: "What next dev 16.4.6 printed when a \"use client\" component imported readFileSync from fs: the message, a code frame at the import, the import trace from page.js and the docs link. Startup lines, 2 extra blank lines and the request line, GET / 500, are left out.",
+    sample: `$ npx next dev
+⨯ ./app/Notes.js:3:1
+Error: Module not found: Can't resolve 'fs'
+  1 | "use client";
+  2 | import { useState } from "react";
+> 3 | import { readFileSync } from "fs";
+    | ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  4 |
+  5 | export default function Notes() {
+  6 |   const [open, setOpen] = useState(false);
+
+Import trace:
+  Server Component:
+    ./app/Notes.js
+    ./app/page.js
+
+https://nextjs.org/docs/messages/module-not-found`,
+    shows: [
+      {
+        concept: "the message",
+        text: "`Module not found: Can't resolve 'fs'` means the bundler found nothing to put in place of that import. fs is part of Node.js, and `\"use client\"` makes Notes.js browser code too, where there is no file system. The `^` marks underline the import on `./app/Notes.js:3:1`, and the page answered `GET / 500`.",
+      },
+      {
+        concept: "the import trace",
+        text: "`Import trace:` lists who imported the failing file: ./app/page.js imports ./app/Notes.js. When the bad import sits deep inside another package, the trace is how you find the file of yours that pulled it in.",
+      },
+      {
+        concept: "the fix that worked",
+        text: "Reading the file in the server page, with `readFileSync(\"notes.md\", \"utf8\")` in page.js, and passing the text to Notes as a prop fixed it: `GET / 200`, and clicking Show notes showed `## 0.4.0`.",
+      },
+      {
+        concept: "a package not installed",
+        text: "The same message for a package means it isn't in node_modules: `Can't resolve 'lucide-react'`. After `npm install lucide-react` the same page loaded with `GET / 200`.",
+      },
+    ],
+    notes: [
+      "Run with Next.js 16.4.6 (Turbopack), React 19.3.1, lucide-react 1.84.0 and Node.js 25.7.0 on Linux, with next dev in a test folder mounted at /home/dev/shop and Chromium 159 as the browser.",
+      "Import paths are case-sensitive on Linux: `import Notes from \"./notes\"` with the file named Notes.js gave `Can't resolve './notes'`. macOS and Windows usually ignore case, so this can break only on a Linux build server.",
+    ],
+    watchOut:
+      "The webpack answer found online, `config.resolve.fallback` with `fs: false` in next.config.mjs, no longer applies. next dev in Next.js 16 runs Turbopack, and with that config it stopped right after starting, saying the build uses Turbopack with a webpack config and no turbopack config. The page never loaded.",
+  },
+  {
     id: "tailwind",
     fileName: "PlanCard.jsx",
     published: "2026-11-06",
