@@ -23,6 +23,25 @@ export const milestones: Milestone[] = [
   {
     date: "28 NOV 2026",
     category: "PRODUCT",
+    title: "Unvibe 0.1.56: Explain automatically, off until you turn it on",
+    summary: "Settings has a new switch, Explain automatically when I select code, and it is off until you turn it on. With it on, when you select code in a code editor and leave it selected for a moment, Unvibe copies the selection and sends it to the AI to explain it, without a press, and each one counts as an explanation. The explanation ends with up to 3 suggested fixes for you to consider; Unvibe doesn't change your code. The copy passes through your clipboard, so clipboard history apps may keep it. Before it copies, Unvibe checks on your computer when you last used the keyboard or mouse and whether a key like Shift is held down, so it doesn't copy while you're typing. After the copy it checks again and sends nothing if you used the keyboard or mouse in between. It never learns what you type. It needs the Unvibe button, so turning the button off turns it off too. It skips very short selections and code it explained a moment ago, runs one explanation at a time and starts at most one every 15 seconds. In Test me, code in a question, its answers and the reasoning shows as code, not with backticks. The Island names the problem: Limit when you're out of explanations, Select code when you pressed the shortcut with nothing selected, and Blocked when Unvibe stopped a send because the code looked like it held a secret; Cancel no longer leaves it on Writing. On a Mac, the panel fades or hides, as your click-away setting says, when another app comes to the front. On Windows, shortcut labels shown while Unvibe starts say Ctrl+Alt+U. A second copy of Unvibe opened from another place, such as the portable app, no longer takes over unvibe:// links. The privacy page, the download page and the FAQ describe the new switch.",
+    figure: "v0.1.56",
+    links: [
+      { href: "https://github.com/ShadowEsu/Unvibe/releases/tag/v0.1.56", label: "Release v0.1.56" },
+      { href: "https://github.com/ShadowEsu/Unvibe/pull/384", label: "PR #384" },
+      { href: "https://github.com/ShadowEsu/Unvibe/pull/383", label: "PR #383" },
+      { href: "https://github.com/ShadowEsu/Unvibe/pull/387", label: "PR #387" },
+      { href: "https://github.com/ShadowEsu/Unvibe/pull/377", label: "PR #377" },
+      { href: "https://github.com/ShadowEsu/Unvibe/pull/381", label: "PR #381" },
+      { href: "https://github.com/ShadowEsu/Unvibe/pull/379", label: "PR #379" },
+      { href: "https://github.com/ShadowEsu/Unvibe/pull/378", label: "PR #378" },
+      { href: "https://github.com/ShadowEsu/Unvibe/pull/376", label: "PR #376" },
+      { href: "/privacy", label: "Privacy" },
+    ],
+  },
+  {
+    date: "28 NOV 2026",
+    category: "PRODUCT",
     title: "Unvibe vs. asking your AI",
     summary: "A new page compares Unvibe with asking Cursor, GitHub Copilot, ChatGPT or Claude to explain your code. It starts by saying all 4 explain code, then sets Unvibe and asking your AI side by side: explaining code, where each works, your level, checking that you understood, keeping the answer and what each costs. It also says when asking your AI is the better choice and how to use both. Every detail about the other tools comes from their own pages, checked 28 Nov 2026 and listed under Sources. The FAQ answer to \"Why not ask my AI to explain the code?\" links to it, and so do the Cursor, GitHub Copilot and ChatGPT use-case pages; the FAQ answer and the Cursor and Copilot pages no longer say a chat answer vanishes or scrolls away.",
     links: [
