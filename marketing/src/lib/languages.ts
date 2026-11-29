@@ -659,7 +659,7 @@ export const languages: Language[] = [
   },
   {
     id: "js-not-a-function",
-    name: "TypeError: x is not a function",
+    name: "x is not a function",
     categories: ["web", "backend"],
     blurb: "What Node.js prints when code calls something that isn't a function: the line with a caret, the error naming the expression, and the stack.",
     concepts: ["the message", "what arrived", "the fix that worked", "res.json"],
