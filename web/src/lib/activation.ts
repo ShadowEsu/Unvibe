@@ -55,6 +55,9 @@ export const PROGRESS_KINDS = [
   'login_prompt_accepted',
   // The first main window stayed visible 3 s: a person saw the app (BOSS counter fix, ledger 620).
   'window_shown',
+  // The first main window was revealed at all; with window_shown it tells a process that ended before its first
+  // paint from a window closed or minimized within 3 s (ledger 662).
+  'window_revealed',
 ] as const;
 export type ProgressKind = (typeof PROGRESS_KINDS)[number];
 

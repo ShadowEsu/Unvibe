@@ -51,8 +51,8 @@ Legal drafts in `docs/legal/` still require attorney and founder approval.
 - The desktop app has no analytics SDK. Its build has no PostHog, Mixpanel or other analytics
   client, and `productEvent` (`app/src/core/productEvents.ts`) does nothing. What it does send
   about setup is listed below (setup progress, off by default from 0.1.45, with a switch to turn it
-  on; two once-only messages, `window_shown` and the optional `heard_from` answer, are sent with
-  that switch off too). The
+  on; three once-only messages, `window_revealed`, `window_shown` and the optional `heard_from`
+  answer, are sent with that switch off too). The
   website's Mixpanel tracking is described on unvibe.site/privacy. Incident-response
   alerting is still not configured.
 - Without an account, each cloud explanation and the launch usage check carry a random install ID
@@ -78,6 +78,10 @@ Legal drafts in `docs/legal/` still require attorney and founder approval.
   app-reported rows are deleted after 180 days by a monthly manual run (no cron yet;
   `web/supabase/migrations/20261025120000_trial_funnel.sql`). It tells an install a person opened
   apart from an automatic one.
+- From 0.1.57, one more on the same terms, `window_revealed`: the companion window was revealed at
+  all (`noteWindowRevealed`, called on its first `show`), sent once the launch's `syncProgress` has
+  run so the install row exists. With `window_shown` it splits launches into no reveal, revealed but
+  gone or minimized within 3 s, and shown (`web/supabase/migrations/20261129025848_trial_window_revealed.sql`).
 - If you type an answer to the optional first-run question "Where did you hear about Unvibe?" and
   press Continue, it is sent once to Unvibe with this install's random ID, even with setup progress
   off, and kept with the anonymous install record for 12 months after the install started, with any

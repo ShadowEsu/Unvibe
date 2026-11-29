@@ -2,7 +2,7 @@ import { app, BrowserWindow, nativeTheme, screen, shell, systemPreferences } fro
 import path from 'node:path';
 import { settings, type BarPosition, type BarSize, type InactiveBehavior, type ThemePreference } from './settings';
 import { ownCodeStepDueNow } from './ownCodeStep';
-import { noteWindowShown } from './progress';
+import { noteWindowRevealed, noteWindowShown } from './progress';
 import { isSafeExternalUrl } from '../core/permissions';
 import { clampSpot, islandWindowAt, keepOnDisplays, NUDGE_PX, pillSpotIn, savedSpot, snapSpot, withSpot, type Spot } from './spots';
 import { watchCommandU } from './commandUHint';
@@ -880,8 +880,9 @@ export function createCompanion({ front = false }: { front?: boolean } = {}): Br
   // `window_shown` (progress.ts): the marker that a person saw the window, 3 s after it is revealed (by the page's
   // first paint or the fallback; both show the window). Every later show and restore counts too, so a window
   // minimized or hidden within those 3 s (Windows' X minimizes) is counted when the person brings it back; once
-  // the marker is saved these calls do nothing.
+  // the marker is saved these calls do nothing. `window_revealed` marks the reveal itself, before those 3 s.
   const noteShown = () => void noteWindowShown(win);
+  win.once('show', () => void noteWindowRevealed());
   win.on('show', noteShown);
   win.on('restore', noteShown);
   // The page draws its loading frame on the ground of the screen to come (the stage's, or the app's). A window
