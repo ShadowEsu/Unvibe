@@ -4370,7 +4370,7 @@ Did you mean to import "./lib/slugify.js"?
 Node.js v25.7.0`,
     shows: [
       {
-        concept: "the two paths",
+        concept: "the 2 paths",
         text: "`Cannot find module '/home/dev/blog/lib/slugify' imported from /home/dev/blog/build.js` names 2 files: the one Node.js looked for, and the one that asked for it. Line 2 of build.js, `import { slugify } from './lib/slugify';`, became the first path by starting from build.js's folder. Nothing printed before the error: Node.js finds every import before it runs any line of the file. The run ended with exit code 1.",
       },
       {

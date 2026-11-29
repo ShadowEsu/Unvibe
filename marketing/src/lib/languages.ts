@@ -822,7 +822,7 @@ export const languages: Language[] = [
     name: "Cannot find module",
     categories: ["web", "backend"],
     blurb: "What Node.js prints when an import or require names a file or package it can't find: the path it looked for, the file that asked and the code.",
-    concepts: ["the two paths", "the file extension", "module or package", "the stack"],
+    concepts: ["the 2 paths", "the file extension", "module or package", "the stack"],
     frameworks: ["Node.js", "npm", "ES modules", "CommonJS"],
     learningPath: ["Read the 2 paths", "Check the file name", "Package or your file", "Skip the internal lines"],
     sample: `Error [ERR_MODULE_NOT_FOUND]: Cannot find module '/home/dev/blog/lib/slugify'`,
