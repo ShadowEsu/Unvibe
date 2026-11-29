@@ -21,13 +21,14 @@ const EMPTY: PmfDraft = { q1: '', q2: '', q3: '', q4: '' };
  * as in store.ts), `run` for this run of the app's memory, and `answer` is what the server replies.
  * A "restart" is a new fakeInstall given the old `saved` values.
  */
-function fakeInstall(options: { explanations?: number; status?: PmfStatus; draft?: PmfDraft; answer?: number | null | 'throw'; canSend?: boolean } = {}) {
+function fakeInstall(options: { explanations?: number; afterSample?: boolean; status?: PmfStatus; draft?: PmfDraft; answer?: number | null | 'throw'; canSend?: boolean } = {}) {
   const saved: { status?: PmfStatus; draft: PmfDraft } = { status: options.status, draft: options.draft ?? { ...EMPTY } };
   const run: { shownAt: number | null; explanations: number } = { shownAt: null, explanations: options.explanations ?? 1 };
   const posts: PmfRequestBody[] = [];
   let answer = options.answer === undefined ? 201 : options.answer;
   const deps: PmfDeps = {
     explanations: () => run.explanations,
+    latestIsSample: () => options.afterSample === true,
     status: () => saved.status,
     draft: () => saved.draft,
     saveDraft: (draft) => { if (saved.status !== 'sent' && saved.status !== 'dismissed') saved.draft = draft; },
@@ -51,6 +52,7 @@ const answers: PmfDraft = { q1: 'very', q2: '  Bootcamp students ', q3: 'I can r
 test('the card shows after the first own-code explanation when the build can send, with the saved draft', () => {
   assert.deepEqual(pmfCardState(fakeInstall({ draft: answers }).deps), { show: true, draft: answers });
   assert.equal(pmfCardState(fakeInstall({ explanations: 0 }).deps).show, false, 'the built-in sample alone never shows it');
+  assert.equal(pmfCardState(fakeInstall({ explanations: 4, afterSample: true }).deps).show, false, 'nor the sample on an older install');
   assert.equal(pmfCardState(fakeInstall({ status: 'dismissed' }).deps).show, false);
   assert.equal(pmfCardState(fakeInstall({ status: 'sent' }).deps).show, false);
   assert.equal(pmfCardState(fakeInstall({ canSend: false }).deps).show, false, 'no trial token: answers could never leave, so no card');
@@ -65,7 +67,6 @@ test('asked once: kept while the panel asks again for the same explanation, gone
   assert.deepEqual(pmfCardState(install.deps), { show: true, draft: answers }, 'same explanation: still shown, with the draft');
   install.run.explanations = 2;
   assert.equal(pmfCardState(install.deps).show, false, 'a second explanation never brings it back');
-  install.run.explanations = 1;
   const restarted = fakeInstall({ status: install.saved.status, draft: install.saved.draft });
   assert.equal(pmfCardState(restarted.deps).show, false, 'after a restart it never comes back');
   assert.equal(restarted.posts.length + install.posts.length, 0);

@@ -105,7 +105,7 @@ import {
   postPmfAnswer,
 } from './backend';
 import { dismissPmf, PMF_SEND_FAILED, pmfCardState, savePmfDraft, sendPmfAnswer, type PmfDeps } from './pmf';
-import { completedExplanations, EMPTY_PMF_DRAFT } from '../core/pmf';
+import { completedExplanations, EMPTY_PMF_DRAFT, latestIsSample } from '../core/pmf';
 import { setBar, notify, pulseBar, settleBar } from './notify';
 import { setShortcutRecording } from './commandUHint';
 import { computeProfile, computeLearningItems, computeReviewQueue, computeToday, localDayKey } from '../core/learning';
@@ -1544,6 +1544,7 @@ app.whenReady().then(() => {
   let pmfShownAt: number | null = null;
   const pmfDeps = (): PmfDeps => ({
     explanations: () => completedExplanations(store().events()),
+    latestIsSample: () => latestIsSample(store().events()),
     status: () => store().pmfStatus(),
     draft: () => store().pmfDraft(),
     saveDraft: (draft) => store().savePmfDraft(draft),

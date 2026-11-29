@@ -21,6 +21,8 @@ import {
 
 export interface PmfDeps {
   explanations: () => number;
+  /** The newest explanation is the built-in sample. */
+  latestIsSample: () => boolean;
   status: () => PmfStatus | undefined;
   draft: () => PmfDraft;
   saveDraft: (draft: PmfDraft) => void;
@@ -56,7 +58,7 @@ export function pmfCardState(deps: PmfDeps): PmfCardState {
   const status = deps.status();
   const explanations = deps.explanations();
   const shownAt = deps.shownAt();
-  const show = deps.post !== null && pmfEligible({ explanations, status, shownAt });
+  const show = deps.post !== null && pmfEligible({ explanations, afterSample: deps.latestIsSample(), status, shownAt });
   if (!show) return { show, draft: { ...EMPTY_PMF_DRAFT } };
   if (shownAt === null) deps.markShown(explanations);
   if (status !== 'shown') deps.setStatus('shown');

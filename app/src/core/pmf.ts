@@ -40,7 +40,7 @@ export const PMF_CONSENT_LINE =
 export const PMF_SECRET_BLOCKED = 'That looks like a key or password. Take it out and try again.';
 
 /**
- * `shown`: the card appeared in some run of the app; it stays for that run only (one panel session).
+ * `shown`: the card appeared; it stays in that run of the app until Send, close or the next explanation.
  * `sent`: the server has the answer (201, or 409 already answered). `dismissed`: Not now or ×.
  */
 export type PmfStatus = 'shown' | 'sent' | 'dismissed';
@@ -56,6 +56,8 @@ export const EMPTY_PMF_DRAFT: PmfDraft = { q1: '', q2: '', q3: '', q4: '' };
 
 export interface PmfEligibilityInput {
   explanations: number;
+  /** The explanation that just finished is the built-in sample (e.g. setup shown again on an older install). */
+  afterSample: boolean;
   status: PmfStatus | undefined;
   /**
    * The explanation count when the card was shown earlier in this run of the app (memory only; a
@@ -65,12 +67,12 @@ export interface PmfEligibilityInput {
 }
 
 /**
- * Never shown: after the first completed own-code explanation. Shown: only in the same run and
- * until another explanation finishes, so the next explanation, a restart, Send or close each end
- * it for good. One ask per install.
+ * Never shown: after a completed explanation of the person's own code, never after the sample.
+ * Shown: only in the same run and until another explanation finishes, so the next explanation, a
+ * restart, Send or close each end it for good. One ask per install.
  */
-export function pmfEligible({ explanations, status, shownAt }: PmfEligibilityInput): boolean {
-  if (status === undefined) return explanations >= PMF_MIN_EXPLANATIONS;
+export function pmfEligible({ explanations, afterSample, status, shownAt }: PmfEligibilityInput): boolean {
+  if (status === undefined) return explanations >= PMF_MIN_EXPLANATIONS && !afterSample;
   return status === 'shown' && shownAt === explanations;
 }
 
@@ -81,6 +83,15 @@ export function pmfEligible({ explanations, status, shownAt }: PmfEligibilityInp
  */
 export function completedExplanations(events: readonly LocalEvent[]): number {
   return events.filter((event) => event.eventType !== 'day_active' && !event.sample).length;
+}
+
+/** Whether the newest explanation on this computer is the built-in sample (day-active markers skipped). */
+export function latestIsSample(events: readonly LocalEvent[]): boolean {
+  let latest: LocalEvent | undefined;
+  for (const event of events) {
+    if (event.eventType !== 'day_active' && (!latest || event.ts >= latest.ts)) latest = event;
+  }
+  return Boolean(latest?.sample);
 }
 
 function cappedText(value: unknown): string {

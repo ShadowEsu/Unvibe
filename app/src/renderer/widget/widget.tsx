@@ -681,13 +681,15 @@ function Widget() {
     }).catch(() => undefined);
     return () => { live = false; };
   }, [answerReady, pmf]);
-  // The next explanation starts without the card, answered or not: it is asked once.
+  // The next explanation starts without the card: it is asked once. After the thanks it just goes;
+  // an unsent form is closed like Not now (draft deleted, nothing sent). A send in flight or a failed
+  // send stays, so its result and the answers are never lost.
   useEffect(() => {
-    if (phase === 'streaming' && pmf) {
-      flushPmfDraft();
+    if (phase !== 'streaming' || !pmf) return;
+    if (pmf.stage === 'thanks') {
       pmfClosed.current = true;
       setPmf(null);
-    }
+    } else if (pmf.stage === 'form' && !pmf.error) dismissPmf();
   }, [phase, pmf]);
   const flushPmfDraft = () => {
     window.clearTimeout(pmfSaveTimer.current);
