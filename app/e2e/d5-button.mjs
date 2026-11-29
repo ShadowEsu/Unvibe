@@ -3329,6 +3329,31 @@ async function zSelect(ctx, how, watch = 10000, onUp = null) {
     where: how.g === 'triple' ? `triple click at (${S(how.x)}, ${S(how.y)})` : `drag (${S(how.x1)}, ${S(how.y1)}) → (${S(how.x2)}, ${S(how.y2)})`,
   };
 }
+/**
+ * Windows: what the read's busy check (UvBusy: the input idle time against the settle's age, and the modifier keys)
+ * could see from just after the mouse-up: 10 samples 200 ms apart of the last input's time relative to the mouse-up
+ * (GetLastInputInfo) and the modifier keys down (GetAsyncKeyState; and Forms' ModifierKeys, which UvBusy reads).
+ */
+function inputAround(ctx) {
+  const f = path.join(TMP, 'unvibe-d5-input.ps1');
+  if (!existsSync(f)) writeFileSync(f, [
+    'param([long]$Up)',
+    'Add-Type -AssemblyName System.Windows.Forms',
+    "Add-Type -MemberDefinition '[StructLayout(LayoutKind.Sequential)] public struct L { public uint cb; public uint t; } [DllImport(\"user32.dll\")] public static extern bool GetLastInputInfo(ref L l); [DllImport(\"user32.dll\")] public static extern short GetAsyncKeyState(int k);' -Name K -Namespace QaIn",
+    '$out = @()',
+    'for ($i = 0; $i -lt 10; $i++) {',
+    '  $l = New-Object QaIn.K+L; $l.cb = 8; [void][QaIn.K]::GetLastInputInfo([ref]$l)',
+    '  $idle = [long][Environment]::TickCount - [long]$l.t; $now = [DateTimeOffset]::UtcNow.ToUnixTimeMilliseconds()',
+    "  $keys = (@(0x10, 0x11, 0x12, 0x5B, 0x5C) | Where-Object { [QaIn.K]::GetAsyncKeyState($_) -band 0x8000 } | ForEach-Object { '{0:X2}' -f $_ }) -join '+'",
+    "  $out += \"+$($now - $Up) ms: last input +$($now - $idle - $Up) ms, keys down $(if ($keys) { $keys } else { 'none' }), ModifierKeys $([System.Windows.Forms.Control]::ModifierKeys)\"",
+    '  Start-Sleep -Milliseconds 200',
+    '}',
+    "$out -join '; '",
+  ].join('\r\n'));
+  try {
+    return execFileSync('powershell', ['-NoProfile', '-ExecutionPolicy', 'Bypass', '-File', f, '-Up', String(ctx.lastUp)], { encoding: 'utf8', timeout: 20000, windowsHide: true }).trim();
+  } catch (e) { return `not sampled (${short(e)})`; }
+}
 /** Windows: the foreground app and what UI Automation gives from the focused element now (see the script's focus). */
 function uiaFocus() {
   try {
@@ -3437,6 +3462,19 @@ async function runZ(app, companion) {
       ctx.seen += st.length;
       log(st.length === 0 && clipChanges(c0).ev.length === 0, `Z11 Chrome: ${os === 'mac' ? '⌘Tab' : 'Alt+Tab'} 250 ms after the mouse-up (before the 700 ms settle): nothing starts`,
         `the switch ${r.key - r.up} ms after the mouse-up; ${st.length} start(s); clipboard changes ${clipChanges(c0).ev.length}`);
+    }
+    // Z11b: back in Chrome after the switch, the same code selected again is explained. Run 46258930844 put Z5 right
+    // after Z11, and its read answered "skip busy" on Windows; on Windows this row samples the input time and the
+    // modifier keys after the mouse-up (inputAround), as the read's busy check sees them.
+    if (chromeRows) {
+      progress('.. Z11b');
+      await chromeFront();
+      const b = await chromeBox(ZGUARD.switch.id);
+      await chromeS.page.evaluate(() => getSelection().removeAllRanges());
+      const got = await zSelect(ctx, { g: 'drag', x1: b.x1, y1: b.y1, x2: b.x2, y2: b.y2 }, 10000, os === 'windows' ? () => inputAround(ctx) : null);
+      zTime(ctx, 'Chrome, back after a switch', got);
+      log(got.starts.length === 1 && got.clip === 0, 'Z11b Chrome: back after the switch, the same code selected again is explained',
+        `${got.starts.length} start(s); review POSTs ${got.posts.length}; clipboard changes ${got.clip}; the helper said: ${got.helper}${got.ax ? `; Unvibe's read: ${got.ax}` : ''}${got.now ? `; after the mouse-up: ${got.now}` : ''}${got.uia ? `; UI Automation after: ${got.uia}` : ''}`);
     }
     // The native apps: their code row first (the control), then their sentence. The Windows console runs only when
     // d5_rows names it: each hosted run that drove it lost its runner ("The hosted runner lost communication with the

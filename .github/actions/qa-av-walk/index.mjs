@@ -70,6 +70,28 @@ async function sample() {
 
 let n = 0;
 let uploading = false;
+// The screen (JPEG) and every titled window with its process, taken with each snapshot: run 46258943734 lost its
+// runner about 20 s into the first Chrome selection with the machine idle (CPU 40 %, 11 GB free), so what was on screen
+// then is the next question (a console window sits on the windows-11-arm desktop).
+const SCREEN_PS = [
+  'Add-Type -AssemblyName System.Windows.Forms, System.Drawing',
+  "Add-Type -MemberDefinition '[DllImport(\"user32.dll\")] public static extern bool SetProcessDPIAware();' -Name D -Namespace QaSnap",
+  '[void][QaSnap.D]::SetProcessDPIAware()',
+  '$b = [System.Windows.Forms.SystemInformation]::VirtualScreen',
+  '$bmp = New-Object System.Drawing.Bitmap $b.Width, $b.Height',
+  '$g = [System.Drawing.Graphics]::FromImage($bmp); $g.CopyFromScreen($b.Left, $b.Top, 0, 0, $bmp.Size)',
+  '$bmp.Save($env:QA_SNAP_JPG, [System.Drawing.Imaging.ImageFormat]::Jpeg)',
+  "Get-Process | Where-Object { $_.MainWindowTitle } | ForEach-Object { \"$($_.ProcessName)#$($_.Id) `\"$($_.MainWindowTitle)`\"\" } | Set-Content -Path $env:QA_SNAP_WINS -Encoding utf8",
+].join('; ');
+const screen = (dir) =>
+  new Promise((resolve) =>
+    execFile(
+      'powershell',
+      ['-NoProfile', '-NonInteractive', '-ExecutionPolicy', 'Bypass', '-Command', SCREEN_PS],
+      { timeout: 20000, windowsHide: true, env: { ...process.env, QA_SNAP_JPG: path.join(dir, 'screen.jpg'), QA_SNAP_WINS: path.join(dir, 'windows.txt') } },
+      (e) => resolve(e ? e.message.slice(0, 200) : ''),
+    ),
+  );
 async function snapshot() {
   if (uploading) return;
   uploading = true;
@@ -78,6 +100,8 @@ async function snapshot() {
   const dir = path.join(temp, name);
   mkdirSync(dir, { recursive: true });
   for (const f of readdirSync(shots)) if (f.endsWith('.txt')) copyFileSync(path.join(shots, f), path.join(dir, f));
+  const shotErr = await screen(dir);
+  if (shotErr) appendFileSync(path.join(dir, 'windows.txt'), `screen or window list failed: ${shotErr}\n`);
   try {
     const files = readdirSync(dir).map((f) => path.join(dir, f));
     if (files.length) {
@@ -95,7 +119,7 @@ const env = { ...process.env };
 for (const k of Object.keys(env)) if (/^ACTIONS_(RUNTIME_TOKEN|RESULTS_URL|ID_TOKEN_REQUEST_|CACHE_URL)/.test(k)) delete env[k];
 const child = spawn('node', ['d5-button.mjs'], { cwd: path.join(temp, 'pw'), stdio: 'inherit', env });
 const sampler = setInterval(() => void sample(), 15000);
-const snapper = setInterval(() => void snapshot(), 120000);
+const snapper = setInterval(() => void snapshot(), 45000);
 const code = await new Promise((resolve) => {
   child.on('error', (e) => {
     console.log(`the harness did not start: ${e.message}`);
