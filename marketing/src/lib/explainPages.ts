@@ -3777,7 +3777,7 @@ error: syntax error at or near "user"
     fileName: "next-dev.log",
     sampleIsOutput: true,
     published: "2026-11-29",
-    heading: "window is not defined",
+    heading: "Next.js window errors",
     title: "ReferenceError: window is not defined in Next.js",
     related: ["react-useeffect", "javascript", "html", "npm-scripts"],
     lead: "Paste a Next.js server error, such as ReferenceError: window is not defined, and Vibe explains it in plain English: why a client component renders on the server first, which line touched the browser and where to move it.",

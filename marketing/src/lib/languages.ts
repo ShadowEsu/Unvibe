@@ -719,7 +719,7 @@ export const languages: Language[] = [
   },
   {
     id: "nextjs-window-undefined",
-    name: "window is not defined",
+    name: "Next.js window error",
     categories: ["web"],
     blurb: "What Next.js prints when code meant for the browser runs during server rendering: the ReferenceError, the component and line, a code frame and a digest.",
     concepts: ["the message", "where it runs", "the fix that worked", "ssr: false"],

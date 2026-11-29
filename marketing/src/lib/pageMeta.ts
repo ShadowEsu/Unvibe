@@ -98,7 +98,7 @@ export const EXPLAIN_CARD_FILES: Readonly<Record<string, string>> = {
   "cors-error": "/og/og-explain-cors-error-01a55b96.png",
   "python-nonetype": "/og/og-explain-python-nonetype-8eb9ac63.png",
   "sql-syntax-error": "/og/og-explain-sql-syntax-error-5d0adabf.png",
-  "nextjs-window-undefined": "/og/og-explain-nextjs-window-undefined-82cfbf39.png",
+  "nextjs-window-undefined": "/og/og-explain-nextjs-window-undefined-65f8c8d6.png",
   asyncio: "/og/og-explain-asyncio-fb6e0e21.png",
   tar: "/og/og-explain-tar-23d3706e.png",
   rsync: "/og/og-explain-rsync-2ea55e58.png",
