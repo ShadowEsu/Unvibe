@@ -80,6 +80,7 @@ import { isLevelAnswer, levelAfterAnswer } from '../core/levelAnswer';
 import { SUPPORT_EMAIL } from '../core/support';
 import { isLoginLaunch, launchBringsWindowFront, launchOpensWindow, loginItemFallback, loginPromptStep } from '../core/loginItem';
 import { firstRunEvent, noteCompanionOpen, ownCodeStepNotNow, ownCodeStepShown } from './ownCodeStep';
+import { cancelTestReminder, setTestReminder, startTestReminders, testReminderDue } from './testReminder';
 import { grantReturnApp, heldReviewToRun, type HeldClipboardReview, type PendingGrant } from '../core/grantReturn';
 import { isBillingUrl } from '../core/permissions';
 import { fullProductBuildEnabled, trialBuildEnabled } from './trial';
@@ -179,6 +180,8 @@ const isMac = process.platform === 'darwin';
 let tray: Tray | null = null;
 let bar: BrowserWindow | null = null;
 let companion: BrowserWindow | null = null;
+/** A lesson the companion opens in Test me when it next asks (the reminder's click), taken once. */
+let lessonToTest: string | null = null;
 /** Google sign-in by device code: the one code main polls for, dropped when its card or window closes or the app quits. */
 const devicePoll = createDevicePoll({
   redeem: redeemDeviceAuth,
@@ -550,6 +553,17 @@ function openCompanionPage(page: string): void {
   openCompanion();
   const send = () => {
     if (companion && !companion.isDestroyed()) companion.webContents.send('companion:showPage', page);
+  };
+  if (companion && companion.webContents.isLoading()) companion.webContents.once('did-finish-load', send);
+  else send();
+}
+
+/** The reminder's click: the companion opens Test me on this lesson, asking for it once it is loaded (or now). */
+function openLessonTest(lessonId: string): void {
+  lessonToTest = lessonId;
+  openCompanion();
+  const send = () => {
+    if (companion && !companion.isDestroyed()) companion.webContents.send('companion:lessonTest');
   };
   if (companion && companion.webContents.isLoading()) companion.webContents.once('did-finish-load', send);
   else send();
@@ -1695,6 +1709,15 @@ app.whenReady().then(() => {
   });
   ipcMain.handle('ownCode:step', () => ownCodeStepShown());
   ipcMain.handle('ownCode:notNow', () => ownCodeStepNotNow());
+  // "Remind me tomorrow to test what I learned" (testReminder.ts): the panel's box, Settings' off switch, the click.
+  ipcMain.handle('reminder:set', (_e, lessonId: unknown, on: unknown) => setTestReminder(lessonId, on));
+  ipcMain.handle('reminder:due', () => testReminderDue());
+  ipcMain.handle('reminder:cancel', () => cancelTestReminder());
+  ipcMain.handle('companion:takeLessonTest', () => {
+    const id = lessonToTest;
+    lessonToTest = null;
+    return id;
+  });
 
   // --- account ---
   ipcMain.handle('account:get', () => store().account());
@@ -1751,6 +1774,7 @@ app.whenReady().then(() => {
   }).catch(() => undefined);
   setTimeout(announceUpdate, 8000);
   setInterval(announceUpdate, 60 * 60_000);
+  startTestReminders(openLessonTest);
 
   // The server issues the code (an HMAC only it can compute) and counts friends who used it.
   ipcMain.handle('gift:status', async () => {

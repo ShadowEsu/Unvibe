@@ -36,6 +36,12 @@ Legal drafts in `docs/legal/` still require attorney and founder approval.
   map passes 5,000 keys. The server and the desktop app send no analytics event for a feedback send;
   on the website, if the visitor pressed Allow on the analytics bar, `FeedbackWidget` records one
   Mixpanel `feedback_submitted` event with the star rating.
+- "Remind me tomorrow to test what I learned" (`app/src/main/testReminder.ts`): an unticked box
+  under the first explanation of the user's own code. Ticked, the local store keeps the lesson id
+  and a due time (10:00 the next day); main shows one OS notification on this computer when it is
+  due (or at the next launch after), and clicking it opens that lesson's quiz in the companion.
+  The reminder sends nothing; the quiz sends what Test me always sends. Settings › Sound & alerts
+  turns it off, and Erase everything removes it.
 
 ## Not implemented or not verified
 

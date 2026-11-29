@@ -433,6 +433,8 @@ button:disabled, [aria-disabled="true"] { cursor: default; }
 .ob .consent-form__row input:checked { border-color: var(--u-accent); background: var(--u-accent); }
 .ob .consent-form__row input::after { border-color: var(--u-accent-on); }
 .ob .consent-form__row a { color: var(--u-accent); }
+/* "Remind me tomorrow to test what I learned" under the first own-code answer: the agreement's row, on its own. */
+.ob .remind-row { margin-top: 14px; }
 /* The agreement's actions stay in sight above the tabs however long the form is (Design S-1 MUST 2): pinned to the
    scroll area's bottom edge with a hairline on top; the form scrolls under them. The sheet, not the pane's glass: a
    blur nested inside the pane's own blur hardly blurs, so text under the buttons stayed readable through them. */

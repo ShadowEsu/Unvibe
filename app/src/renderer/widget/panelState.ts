@@ -91,6 +91,8 @@ export interface PanelState {
   pinned: boolean;
   /** "Show code" is open on the code row. */
   codeOpen: boolean;
+  /** The first own-code explanation's "Remind me tomorrow to test what I learned" box (main's `remindOffer`), and its tick. */
+  remind: { lessonId: string; on: boolean } | null;
 }
 
 const NO_DETAIL: DetailState = { phase: 'idle', text: '', error: '', open: false };
@@ -129,6 +131,7 @@ export function freshState(): PanelState {
     understood: false,
     pinned: false,
     codeOpen: false,
+    remind: null,
   };
 }
 
@@ -228,6 +231,8 @@ export function reduceEvent(s: PanelState, ev: WidgetEvent): PanelState {
       return { ...s, error: ev.message ?? 'Something went wrong.', phase: 'error', quiz: s.quiz && s.quiz.phase !== 'graded' ? null : s.quiz };
     case 'quizError':
       return { ...s, quiz: { phase: 'failed', error: ev.message } };
+    case 'remindOffer':
+      return { ...s, remind: { lessonId: ev.lessonId, on: false } };
     case 'cancelled':
       return { ...s, text: '', short: false, detail: NO_DETAIL, quiz: null, phase: 'ready' };
     case 'question':

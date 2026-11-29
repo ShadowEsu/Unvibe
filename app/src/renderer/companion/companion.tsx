@@ -1136,6 +1136,25 @@ function Toggle({ on, onClick, label }: { on: boolean; onClick: () => void; labe
 }
 
 /**
+ * The off switch for "Remind me tomorrow to test what I learned" (main/testReminder.ts): shown only while a reminder is
+ * set. Off removes it; the box that set it is offered once, so there is no on here.
+ */
+function TestReminderRow() {
+  const [due, setDue] = useState<string | null>(null);
+  useEffect(() => {
+    let live = true;
+    void window.unvibe.testReminderDue().then((next) => { if (live) setDue(next); });
+    return () => { live = false; };
+  }, []);
+  if (!due) return null;
+  const when = new Date(due).toLocaleString(undefined, { weekday: 'long', hour: 'numeric', minute: '2-digit' });
+  const cancel = () => { setDue(null); void window.unvibe.cancelTestReminder(); };
+  return (
+    <div className="setrow"><div><div className="sl">Reminder to test what you learned</div><div className="sd">A notification on this {deviceName} on {when}, or the next time Unvibe opens after that. Clicking it opens a quiz on the code you explained. The reminder itself sends nothing. Turn it off to cancel it.</div></div><Toggle label="Reminder to test what you learned" on onClick={cancel} /></div>
+  );
+}
+
+/**
  * The off switch for sending code (Security U36, CC-5). Off takes effect on the next request:
  * every send checks the stored record, and the global shortcuts are unregistered. On asks with
  * the same three boxes, naming the provider in use.
@@ -1609,6 +1628,7 @@ function Settings({ info, account, settings, onAccountChange, onSettings, onClos
               <div className="setrow"><div><div className="sl">Bar notifications</div><div className="sd">Short, rate-limited messages when an explanation is ready.</div></div><Toggle label="Bar notifications" on={settings.notifications} onClick={() => onSettings({ notifications: !settings.notifications })} /></div>
               <div className="setrow"><div><div className="sl">Quiet hours</div><div className="sd">Silence notifications overnight.</div></div><Toggle label="Quiet hours" on={settings.quietHours.enabled} onClick={() => onSettings({ quietHours: { ...settings.quietHours, enabled: !settings.quietHours.enabled } })} /></div>
               {settings.quietHours.enabled && <div className="setrow"><div><div className="sl">From / to</div><div className="sd">24-hour times.</div></div><div className="danger-row"><input className="time-input" aria-label="Quiet hours start" type="time" value={settings.quietHours.start} onChange={(e) => onSettings({ quietHours: { ...settings.quietHours, start: e.target.value } })} /><input className="time-input" aria-label="Quiet hours end" type="time" value={settings.quietHours.end} onChange={(e) => onSettings({ quietHours: { ...settings.quietHours, end: e.target.value } })} /></div></div>}
+              <TestReminderRow />
             </>
           )}
 
@@ -1757,6 +1777,21 @@ function App() {
       if (!allowed.includes(next as PageId)) return;
       setPage(next === 'History' || next === 'Study' ? 'Learn' : next as PageId);
     });
+    // The reminder was clicked (main/testReminder.ts): Test me on that lesson, over the paste step like a page asked for
+    // by name. Asked for once now, for a window the click opened, and again on main's word for one already open.
+    const openLessonTest = async () => {
+      const id = await window.unvibe.takeLessonTest();
+      if (!id) return;
+      setOwnCodeStep(false);
+      void window.unvibe.ownCodeNotNow();
+      setSettingsOpen(false);
+      setSearchOpen(false);
+      setLessonSeedId(id);
+      setLessonSeedRevision((revision) => revision + 1);
+      setPage('Quiz');
+    };
+    const offLessonTest = window.unvibe.onLessonTest(() => void openLessonTest());
+    void openLessonTest();
     const onKey = (event: KeyboardEvent) => {
       if ((event.metaKey || event.ctrlKey) && event.key.toLowerCase() === 'k') {
         event.preventDefault();
@@ -1783,6 +1818,7 @@ function App() {
       window.removeEventListener('focus', onFocus);
       offLearning();
       offOwnCode();
+      offLessonTest();
     };
   }, []);
 

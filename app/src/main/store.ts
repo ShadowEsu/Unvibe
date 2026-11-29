@@ -10,6 +10,7 @@ import path from 'node:path';
 import { withAnswerDay, type LocalEvent, type Outcome } from '../core/learning';
 import type { ProgressStep } from './progress';
 import { openToken, sealToken } from '../core/tokenVault';
+import type { TestReminder } from '../core/testReminder';
 import { mergeRemoteEvents } from '../core/syncModel';
 import { cleanPmfDraft, earliestFirstRun, type PmfDraft, type PmfStatus } from '../core/pmf';
 
@@ -74,6 +75,8 @@ interface Data {
   firstRunAt?: string;
   /** The PMF survey card (FE-09): sent or closed for good, and the unsent answers. Local only. */
   pmf?: { status?: PmfStatus; draft?: PmfDraft };
+  /** "Remind me tomorrow to test what I learned", ticked (core/testReminder.ts). Local only; Erase everything removes it. */
+  testReminder?: TestReminder;
 }
 
 const CHAT_THREAD_CAP = 30;
@@ -414,6 +417,18 @@ class Store {
 
   markLoginPromptAsked(): void {
     this.data.loginPromptAsked = true;
+    this.save();
+  }
+
+  testReminder(): TestReminder | undefined {
+    return this.data.testReminder;
+  }
+
+  /** Sets the reminder, or removes it (`undefined`). */
+  setTestReminder(reminder: TestReminder | undefined): void {
+    if (reminder) this.data.testReminder = reminder;
+    else if (this.data.testReminder) delete this.data.testReminder;
+    else return;
     this.save();
   }
 

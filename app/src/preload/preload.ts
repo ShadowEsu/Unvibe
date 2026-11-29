@@ -236,6 +236,18 @@ const api = {
   companionPickFile: (): Promise<{ ok: boolean; cancelled?: boolean; error?: string }> => ipcRenderer.invoke('companion:pickFile'),
   /** "Not now": hides the step until the next open. */
   ownCodeNotNow: (): Promise<void> => ipcRenderer.invoke('ownCode:notNow'),
+  /** "Remind me tomorrow to test what I learned" under the first own-code explanation; false when main refused. */
+  remindTomorrow: (lessonId: string, on: boolean): Promise<boolean> => ipcRenderer.invoke('reminder:set', lessonId, on),
+  /** Settings: when the ticked reminder shows (ISO), or null; and its off switch. */
+  testReminderDue: (): Promise<string | null> => ipcRenderer.invoke('reminder:due'),
+  cancelTestReminder: (): Promise<void> => ipcRenderer.invoke('reminder:cancel'),
+  /** The reminder was clicked: the lesson to open in Test me, taken once (null when there is none). */
+  takeLessonTest: (): Promise<string | null> => ipcRenderer.invoke('companion:takeLessonTest'),
+  onLessonTest: (cb: () => void) => {
+    const listener = () => cb();
+    ipcRenderer.on('companion:lessonTest', listener);
+    return () => { ipcRenderer.removeListener('companion:lessonTest', listener); };
+  },
   /** The companion was brought back from minimized, a new open; returns an unsubscribe. */
   onOwnCodeChanged: (cb: () => void) => {
     const listener = () => cb();
