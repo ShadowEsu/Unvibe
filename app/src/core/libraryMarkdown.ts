@@ -87,20 +87,34 @@ function inertLine(line: string): string {
  */
 export function inertMarkdown(text: string): string {
   const out: string[] = [];
-  let open: { char: string; length: number } | null = null;
+  let open: { char: string; length: number; indent: number } | null = null;
   for (const line of text.split('\n')) {
-    const opening = /^ {0,3}(`{3,}|~{3,})(.*)$/.exec(line);
-    const marks = opening?.[1];
+    const opening = /^( {0,3})(`{3,}|~{3,})(.*)$/.exec(line);
+    const marks = opening?.[2];
+    // A fence opened with 1-3 spaces may sit in a list item, which (with the fence) ends at the first
+    // non-blank line indented less than the fence. Close it there and read that line afresh (B6).
+    if (open && open.indent > 0 && line.trim() && indentWidth(line) < open.indent) open = null;
     if (open) {
       out.push(line);
       if (marks && marks[0] === open.char && marks.length >= open.length && line.trim() === marks) open = null;
-    } else if (marks && !(marks[0] === '`' && opening?.[2]?.includes('`'))) {
+    } else if (marks && !(marks[0] === '`' && opening?.[3]?.includes('`'))) {
       // A backtick fence whose info string has a backtick is a paragraph, not a fence (CommonMark 4.5).
       out.push(line);
-      open = { char: marks[0]!, length: marks.length };
+      open = { char: marks[0]!, length: marks.length, indent: opening?.[1]?.length ?? 0 };
     } else out.push(inertLine(line));
   }
   return out.join('\n');
+}
+
+/** Leading indentation in columns, a tab reaching the next multiple of 4 as in CommonMark. */
+function indentWidth(line: string): number {
+  let width = 0;
+  for (const char of line) {
+    if (char === ' ') width += 1;
+    else if (char === '\t') width += 4 - (width % 4);
+    else break;
+  }
+  return width;
 }
 
 /** A fence longer than any backtick run in the code, so the code can't end the block early. */

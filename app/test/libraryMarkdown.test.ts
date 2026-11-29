@@ -59,7 +59,7 @@ test('model-written text can never load an image or run HTML when a Markdown app
   assert.match(text, /^# &lt;img src=x onerror=1> t \(https:\/\/evil\.example\/t\)\n/);
 });
 
-test('text a Markdown app reads as prose stays inert even where it looks like code (Security B1-B5)', () => {
+test('text a Markdown app reads as prose stays inert even where it looks like code (Security B1-B6)', () => {
   const img = '<img src="https://evil.example/i">';
   const pic = '![x](https://evil.example/p)';
   const shapes = {
@@ -68,6 +68,9 @@ test('text a Markdown app reads as prose stays inert even where it looks like co
     'B3 an escaped backtick opens no code span': `x \\\`${img} ${pic}\` y`,
     'B4 a code span cannot cross a heading': ['a `b', `# ${img} ${pic}`, 'c` d'].join('\n'),
     'B5 a table row splits on pipes inside backticks': `| \`a | ${img} ${pic} | b\` |`,
+    'B6 an unclosed fence in a list item ends with the item': ['- step one', '  ```', '  npm test', `Then ${img} ${pic} renders.`].join('\n'),
+    'B6 a new numbered item ends the fence in the item before': ['1. run', '   ```', '   make', `2. see ${img} ${pic}`].join('\n'),
+    'B6 a tab-indented line still counts as inside the item': ['- a', '  ```', '\tx', `${img} ${pic}`].join('\n'),
   };
   for (const [name, explanation] of Object.entries(shapes)) {
     for (const text of [inertMarkdown(explanation), lessonMarkdown(lesson({ explanation, code: '' }))]) {
@@ -79,6 +82,8 @@ test('text a Markdown app reads as prose stays inert even where it looks like co
     const heading = lessonMarkdown(lesson({ conceptLabel: title })).split('\n')[0]!;
     assert.doesNotMatch(heading, /<(img|iframe)|!\[/i, title);
   }
+  const listCode = ['1. run', '   ```html', '   <div>![a](b)</div>', '', '   ```', '2. done'].join('\n');
+  assert.equal(inertMarkdown(listCode), listCode, 'code in a list item, closed in time, stays byte for byte');
 });
 
 test('real fenced code and the person\'s own note are written byte for byte; inline code only gains invisible breaks', () => {
