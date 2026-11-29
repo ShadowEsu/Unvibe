@@ -29,12 +29,16 @@ const SOURCES = [
   { label: "Cursor: Ask mode", href: "https://cursor.com/help/ai-features/ask-mode.md" },
   { label: "Cursor: code understanding", href: "https://cursor.com/for/code-understanding" },
   { label: "Cursor: conversation search", href: "https://cursor.com/help/ai-features/conversation-search.md" },
+  { label: "Cursor: install", href: "https://cursor.com/help/getting-started/install.md" },
   { label: "Cursor: pricing", href: "https://cursor.com/pricing" },
   { label: "GitHub Copilot: Chat cheat sheet", href: "https://docs.github.com/en/copilot/reference/chat-cheat-sheet" },
+  { label: "GitHub Copilot: Chat in your IDE", href: "https://docs.github.com/en/copilot/how-tos/copilot-in-your-ide/chat-with-copilot/chat-in-ide" },
   { label: "GitHub Copilot: Chat on GitHub", href: "https://docs.github.com/en/copilot/how-tos/copilot-on-github/chat-with-copilot/chat-in-github" },
   { label: "GitHub Copilot: plans", href: "https://github.com/features/copilot/plans" },
+  { label: "ChatGPT: using ChatGPT", href: "https://learn.chatgpt.com/docs/use-chatgpt" },
   { label: "ChatGPT: code blocks", href: "https://help.openai.com/en/articles/20001246-working-with-writing-blocks-and-code-blocks-in-chatgpt" },
   { label: "ChatGPT: work with apps on macOS", href: "https://help.openai.com/en/articles/10119604-work-with-apps-on-macos" },
+  { label: "ChatGPT: browser extension", href: "https://learn.chatgpt.com/docs/chrome-extension" },
   { label: "ChatGPT: study mode", href: "https://help.openai.com/en/articles/11780217-using-study-mode-in-chatgpt" },
   { label: "ChatGPT: pricing", href: "https://chatgpt.com/pricing" },
   { label: "Claude Code: VS Code", href: "https://code.claude.com/docs/en/vs-code" },
@@ -43,11 +47,11 @@ const SOURCES = [
   { label: "Claude: pricing", href: "https://claude.com/pricing" },
 ] as const;
 
-const title = "Unvibe vs. asking Cursor, Copilot or ChatGPT";
+const title = "Unvibe vs. asking Cursor, Copilot, ChatGPT or Claude";
 const description =
   "Cursor, Copilot, ChatGPT and Claude all explain code when you ask. What Unvibe adds: one shortcut in any app, your depth, Test me and a Library.";
 
-export const metadata: Metadata = pageMetadata({ path: PATH, title, description });
+export const metadata: Metadata = pageMetadata({ path: PATH, title, absolute: true, description });
 
 /** Re-read the payments status at most every 5 minutes, as /pricing does, for the Free and Pro card. */
 export const revalidate = 300;
@@ -57,7 +61,7 @@ function Row({ id, heading, ai, unvibe }: { id: string; heading: string; ai: Rea
   return (
     <>
       <h3 id={id}>{heading}</h3>
-      <dl className="vs-row" aria-labelledby={id}>
+      <dl className="vs-row">
         <div>
           <dt>Asking your AI</dt>
           <dd>{ai}</dd>
@@ -104,8 +108,8 @@ export default async function VsAskYourAiPage() {
         <p>
           Ask your AI when you are already in its chat and a quick answer will do, or when you want it to change the
           code. Use Unvibe when you want the explanation at your level, want to check that you understood it, or want
-          to keep the lesson. Many people will use both: the AI writes the change, and Unvibe helps you read it before
-          you accept it.
+          to keep the lesson. You can use both: the AI writes the change, and Unvibe helps you read it before you
+          accept it.
         </p>
       </section>
 
@@ -116,9 +120,10 @@ export default async function VsAskYourAiPage() {
           heading="Explaining code"
           ai={
             <>
-              All four explain code. Cursor&apos;s Ask mode answers questions about your code without editing it.
-              Copilot Chat&apos;s <code>/explain</code> explains how the code in your editor works. ChatGPT works with
-              the code you share in a chat, and Claude Code explains how code works when you ask.
+              All 4 explain code. Cursor&apos;s Ask mode answers questions about your code without editing it.
+              Copilot Chat&apos;s <code>/explain</code> explains how the code in your editor works. ChatGPT explains
+              what you ask it to and works with the code you share in a chat, and Claude Code explains how code works
+              when you ask.
             </>
           }
           unvibe={
@@ -133,9 +138,10 @@ export default async function VsAskYourAiPage() {
           heading="Where it works"
           ai={
             <>
-              Mostly inside each tool: its editor, its terminal or its chat window. Some reach further. ChatGPT Classic
-              for macOS can read code you select in editors such as VS Code and Xcode and in Terminal, and Claude Code
-              sees the code you highlight in VS Code.
+              Each works in its own editor, terminal, chat app or website, and some reach further. ChatGPT Classic for
+              macOS can read code you select in editors such as VS Code and Xcode and in Terminal, and its browser
+              extension brings text you highlight on a web page into a chat. Copilot Chat is available from any page on
+              GitHub, and Claude Code sees the code you highlight in VS Code.
             </>
           }
           unvibe={
@@ -150,9 +156,10 @@ export default async function VsAskYourAiPage() {
           heading="Your level"
           ai={
             <>
-              You say it in your own words, for example &ldquo;explain it like I&apos;m new to Python&rdquo;, and ask
+              You say it in your own words, for example &ldquo;explain it like I&apos;m new to Python,&rdquo; and ask
               follow-ups to go deeper. ChatGPT&apos;s study mode suggests telling it your level, and Claude Code&apos;s
-              Explanatory style adds notes on the choices behind the code it writes.
+              Explanatory style adds notes on the choices behind the code it writes. A depth setting is not listed on
+              Cursor&apos;s or Copilot&apos;s pages.
             </>
           }
           unvibe={
@@ -168,8 +175,8 @@ export default async function VsAskYourAiPage() {
           ai={
             <>
               ChatGPT&apos;s study mode can quiz you one question at a time when you ask it to. Claude Code&apos;s
-              Learning style leaves small pieces of code for you to write. A quiz on code they explained isn&apos;t
-              listed on Cursor&apos;s or Copilot&apos;s pages we read.
+              Learning style leaves small pieces of code for you to write. A quiz on code they explained is not listed
+              on Cursor&apos;s or Copilot&apos;s pages (as of {CHECKED}).
             </>
           }
           unvibe={
@@ -185,21 +192,22 @@ export default async function VsAskYourAiPage() {
           heading="Keeping the answer"
           ai={
             <>
-              Chats are kept as history. ChatGPT and Claude keep your chats in your history, Cursor lets you search past
-              conversations, and Copilot Chat on github.com keeps messages for 28 days.
+              ChatGPT and Claude keep your chats in your history, Cursor lets you search past conversations, Copilot in
+              your editor keeps each session as a conversation you can resume, and Copilot Chat on github.com keeps
+              messages for 28 days.
             </>
           }
-          unvibe={
-            <>
-              Lessons you keep go to your Library on your computer, with the code they explain, so you can come back to
-              them later.
-            </>
-          }
+          unvibe={<>Lessons you keep are saved to your Library on your computer, so you can come back to them later.</>}
         />
         <Row
           id="vs-cost"
           heading="Cost"
-          ai={<>Each has a free plan, and their pricing pages list what it includes and its limits.</>}
+          ai={
+            <>
+              Each has a free plan, and their pricing pages list what it includes and its limits. Claude Code is part
+              of Claude&apos;s paid plans.
+            </>
+          }
           unvibe={
             <>
               Free, with no card and no API key: {SIGNED_OUT_ALLOWANCE}, then {FREE_MONTHLY_ALLOWANCE} when you sign
