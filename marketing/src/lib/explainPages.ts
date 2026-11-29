@@ -4387,7 +4387,7 @@ HEAD is now at 328e60d Add the cart total`,
       "`git push` while detached stops with `fatal: You are not currently on a branch.` and suggests `git push origin HEAD:<name-of-remote-branch>`. Filled in as `git push origin HEAD:main`, it was rejected, `HEAD -> main (non-fast-forward)`, and `git push origin HEAD:round-total` failed with `not a full refname`. `git switch -c round-total` and then `git push -u origin round-total` worked.",
     ],
     watchOut:
-      "`git switch main` right after the commit looks like getting back to normal, but git printed `Warning: you are leaving 1 commit behind` and switched anyway, exit code 0. `git branch` then listed only main and `git log --oneline main` had no Round the cart total: the work was reachable only by its hash.",
+      "`git switch main` right after the commit looks like getting back to normal, but git printed `Warning: you are leaving 1 commit behind` and switched anyway, exit code 0. `git branch` then listed only main and `git log --oneline main` had no Round the cart total: the work was on no branch, and only its hash, or the reflog, still led to it.",
   },
   {
     id: "node-econnrefused",
@@ -4425,7 +4425,7 @@ Node.js v25.7.0`,
     shows: [
       {
         concept: "the message",
-        text: "`connect ECONNREFUSED 127.0.0.1:5432` means nothing was listening on that address and port, so the connection was refused (`errno: -111`). The app started before its database, and its first query, at `app.js:6:18`, failed with exit code 1.",
+        text: "`connect ECONNREFUSED 127.0.0.1:5432` means the connection was refused (`errno: -111`); here, nothing was listening on that address and port. The app started before its database, and its first query, at `app.js:6:18`, failed with exit code 1.",
       },
       {
         concept: "check the port",
