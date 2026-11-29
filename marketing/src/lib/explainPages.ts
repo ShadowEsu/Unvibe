@@ -5951,11 +5951,11 @@ Total billed: 77.50`,
     shows: [
       {
         concept: "what happened",
-        text: "The script read `4 names` and `3 amounts`, printed `Invoices written: 3` and never mentioned dee. zip raised no error and the exit code was 0, so the missing invoice shows up only if you compare the counts.",
+        text: "The script read `4 names` and `3 amounts`, printed `Invoices written: 3` and never mentioned dee. `zip` raised no error and the exit code was 0, so the missing invoice shows up only if you compare the counts.",
       },
       {
         concept: "shortest wins",
-        text: "zip pairs items until the shortest input runs out and drops the rest without a word: 4 names and 3 amounts gave `[('ana', 40.0), ('ben', 15.5), ('cho', 22.0)]`.",
+        text: "`zip` pairs items until the shortest input runs out and drops the rest without a word: 4 names and 3 amounts gave `[('ana', 40.0), ('ben', 15.5), ('cho', 22.0)]`.",
       },
       {
         concept: "the fix that worked",
@@ -5963,15 +5963,15 @@ Total billed: 77.50`,
       },
       {
         concept: "zip_longest",
-        text: "itertools.zip_longest goes on to the end of the longest input and fills the gaps with None. With a check for None, the run printed `dee: no amount, invoice not written` and still billed the other 3.",
+        text: "`zip_longest`, from itertools, goes on to the end of the longest input and fills the gaps with None. With a check for None, the run printed `dee: no amount, invoice not written` and still billed the other 3.",
       },
     ],
     notes: [
       "Run with Python 3.14.7 on Linux in a test folder mounted at /home/dev/billing, with no packages installed.",
-      "map over 2 lists stops at the shortest the same way: adding [1, 2, 3] and [10, 20] item by item gave `[11, 22]`.",
+      "`map` over 2 lists stops at the shortest the same way: adding [1, 2, 3] and [10, 20] item by item gave `[11, 22]`.",
     ],
     watchOut:
-      "zip_longest on its own swaps one bug for another: dee's amount arrives as None, and formatting it stopped the run with `unsupported format string passed to NoneType.__format__` after 3 invoices.",
+      "`zip_longest` on its own swaps one bug for another: dee's amount arrives as None, and formatting it stopped the run with `unsupported format string passed to NoneType.__format__` after 3 invoices.",
   },
   {
     id: "sql-count-null",
@@ -5983,7 +5983,7 @@ Total billed: 77.50`,
     related: ["sql", "sql-joins", "sqlite", "supabase-rls"],
     lead: "Paste a SQL count that looks wrong, such as COUNT(*) over a LEFT JOIN, and Vibe explains it in plain English: which rows COUNT(*) counts, which NULLs COUNT(column) skips and which one your report needs.",
     description:
-      "Paste a SQL query whose COUNT looks wrong and get it explained in plain English. The sample is a LEFT JOIN report that gives a customer with no orders 1.",
+      "Paste a SQL query whose COUNT looks wrong and get it explained in plain English. The sample is a LEFT JOIN report that counts 1 order for a customer with none.",
     sampleSummary: "What PostgreSQL 19 returned for a report of orders per customer using COUNT(*) over a LEFT JOIN, where dee has no orders: the 4 customers and their counts. Nothing is left out.",
     sample: `$ psql -f orders-per-customer.sql
  name | orders 
@@ -6008,7 +6008,7 @@ Total billed: 77.50`,
       },
       {
         concept: "AVG skips them too",
-        text: "AVG skipped the NULLs the same way. Only 2 of the 5 orders have a rating, so `AVG(rating)` gave 4.0000000000000000, while the sum spread over all 5 orders gave 1.6000000000000000.",
+        text: "AVG skipped the NULLs the same way. Only 2 of the 5 orders have a rating, so `AVG(rating)` gave `4.0000000000000000`, while the sum spread over all 5 orders gave `1.6000000000000000`.",
       },
     ],
     notes: [
@@ -6055,7 +6055,7 @@ LINE 3: WHERE SUM(total) > 100
       },
       {
         concept: "both together",
-        text: "WHERE and HAVING can work in one query: WHERE status = 'paid' dropped the refund first, then HAVING kept customers over 100. The total for ben fell to 90.00, so ben left the list; dee and ana stayed.",
+        text: "WHERE and HAVING can work in one query: `WHERE status = 'paid'` dropped the refund first, then HAVING kept customers over 100. The total for ben fell to 90.00, so ben left the list; dee and ana stayed.",
       },
     ],
     notes: [
