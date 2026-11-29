@@ -3200,7 +3200,7 @@ Unhandled exception. System.NullReferenceException: Object reference not set to 
       },
       {
         concept: "the warnings before it",
-        text: "The compiler saw it coming. `warning CS8618` said Customer is never given a value, and with the property declared as `Customer?` the warning moved to the line itself: `warning CS8602: Dereference of a possibly null reference.` The build still succeeded, and the run crashed the same way.",
+        text: "The compiler saw it coming. `warning CS8618` said Customer can still be null when an Order's constructor finishes, and with the property declared as `Customer?` the warning moved to the line itself: `warning CS8602: Dereference of a possibly null reference.` The build still succeeded, and the run crashed the same way.",
       },
       {
         concept: "the fix that worked",
@@ -3208,7 +3208,7 @@ Unhandled exception. System.NullReferenceException: Object reference not set to 
       },
       {
         concept: "FirstOrDefault",
-        text: "`FirstOrDefault` returns null when nothing matches. Looking up order 2000 and printing `order.Id` crashed with the same exception at `Program.cs:line 8`, after the same CS8602 warning on that line. Check the result for null before using it.",
+        text: "`FirstOrDefault` returns the type's default when nothing matches; for a class like Order that's null. Looking up order 2000 and printing `order.Id` crashed with the same exception at `Program.cs:line 8`, after the same CS8602 warning on that line. Check the result for null before using it.",
       },
     ],
     notes: [
