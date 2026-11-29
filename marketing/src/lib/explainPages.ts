@@ -3952,7 +3952,7 @@ create policy "update own todos" on todos
     lead: "Paste a Java NullPointerException, such as Cannot invoke \"String.length()\", and Vibe explains it in plain English: which value was null, where it came from and what to do when it's missing.",
     description:
       "Paste a Java NullPointerException with a Cannot invoke message and get it explained in plain English, free online. The sample is a Map lookup that was null.",
-    sampleSummary: "What Java 25 printed when a shipping CLI looked up a country that had no entry in a Map of zones: the 2 labels printed before it, the helpful NullPointerException message, and the stack from the lookup down to main. Nothing is left out.",
+    sampleSummary: "What Java 25 printed when a shipping CLI looked up a country that had no entry in a Map of zones: the 2 labels printed before it, the helpful NullPointerException message, and the stack from the failing call down to main. Nothing is left out.",
     sample: `$ javac -d out $(find src -name "*.java") && java -cp out com.example.shop.Main orders.csv
 A1041 US label width 18
 A1042 CA label width 23
@@ -3982,7 +3982,7 @@ Exception in thread "main" java.lang.NullPointerException: Cannot invoke "String
     ],
     notes: [
       "Run with Eclipse Temurin 25.0.5.1 on Linux, compiled with javac into out/, in a test folder mounted at /home/dev/shipping.",
-      "Adding null to a String doesn't throw: printing `\"zone for \" + country + \": \" + zone` gave `zone for DE: null`. The exception only comes when code calls a method on the null.",
+      "Adding null to a String doesn't throw: printing `\"zone for \" + country + \": \" + zone` gave `zone for DE: null`. The exception comes when code uses the null itself, such as calling a method on it.",
     ],
     watchOut:
       "`ZONES.getOrDefault(country, \"\")` stops the crash, but DE then got `A1043 DE label width 10`, a label sized for an empty zone name, with no error. The order still has no shipping zone; the default only hid it.",
@@ -4018,15 +4018,15 @@ and the repository exists.`,
       },
       {
         concept: "the fix that worked",
-        text: "`ssh-keygen -q -t ed25519 -N '' -C laptop -f ~/.ssh/id_ed25519` made a key pair, and adding the public half, id_ed25519.pub, to the server's list of keys let the push through: `* [new branch]      main -> main`, exit code 0. On a Git host, that list is the SSH keys page in your account settings.",
+        text: "`ssh-keygen -q -t ed25519 -N '' -C laptop -f ~/.ssh/id_ed25519` made a key pair, and adding the public half, id_ed25519.pub, to the server's list of keys let the push through: `* [new branch]      main -> main`, exit code 0. On a Git host, that list is the SSH keys page in your account settings. (`-N ''` skips the passphrase for the test; leave it out and ssh-keygen asks for one.)",
       },
       {
         concept: "a key with another name",
-        text: "A key the server did know, saved as `work_ed25519`, still got `Permission denied (publickey).`: ssh offers only the default file names that `ssh -v` listed. With `IdentityFile ~/.ssh/work_ed25519` under the Host entry in ~/.ssh/config, the same push went through.",
+        text: "A key the server did know, saved as `work_ed25519`, still got `Permission denied (publickey).`: ssh offered only the default file names that `ssh -v` listed. With `IdentityFile ~/.ssh/work_ed25519` under the Host entry in ~/.ssh/config, the same push went through.",
       },
     ],
     notes: [
-      "Run with OpenSSH 10.6p1 and git 2.55.0 on Linux, against a test sshd on 127.0.0.1:2222 that accepts only keys, with the project in a folder mounted at /home/dev/shop. Nothing was sent to GitHub. The first line is the warning ssh prints on a first connection to a server.",
+      "Run with OpenSSH 10.6p1 and git 2.55.0 on Linux, against a test sshd on 127.0.0.1:2222 that accepts only keys, with the project in a folder mounted at /home/dev/shop. Nothing was sent to GitHub. The `Warning: Permanently added` line is ssh saving the server's host key on a first connection; the test config set StrictHostKeyChecking accept-new, so ssh saved it without asking.",
       "A registered key with permissions 0644 was refused by ssh itself, with `WARNING: UNPROTECTED PRIVATE KEY FILE!`, `Permissions 0644 for '/home/dev/.ssh/id_ed25519' are too open.` and `This private key will be ignored.`, then the same `Permission denied (publickey).`",
     ],
     watchOut:
