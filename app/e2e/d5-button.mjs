@@ -2940,7 +2940,9 @@ if (os === 'windows') writeFileSync(uiaScript, [
   '  [DllImport("user32.dll")] public static extern bool SetForegroundWindow(IntPtr h);',
   '  [DllImport("user32.dll")] public static extern bool ShowWindow(IntPtr h, int c);',
   '  [DllImport("user32.dll")] public static extern bool MoveWindow(IntPtr h, int x, int y, int w, int ht, bool repaint);',
-  '  [DllImport("user32.dll")] public static extern void keybd_event(byte vk, byte scan, uint flags, IntPtr extra); }',
+  '  [DllImport("user32.dll")] public static extern void keybd_event(byte vk, byte scan, uint flags, IntPtr extra);',
+  '  [DllImport("user32.dll")] public static extern IntPtr GetForegroundWindow();',
+  '  [DllImport("user32.dll")] public static extern uint GetWindowThreadProcessId(IntPtr h, out uint pid); }',
   '// A classic Win32 Edit control (Notepad on Windows Server), through its own messages: its text, a character\'s place',
   '// on the screen and the selection. Run 46235502656: UI Automation found no text pattern match in Server 2025\'s Notepad.',
   'public struct QaPt { public int X; public int Y; }',
@@ -2968,6 +2970,24 @@ if (os === 'windows') writeFileSync(uiaScript, [
   '  $p = $null',
   '  if ($f.TryGetCurrentPattern($TP::Pattern, [ref]$p)) { $s = $p.GetSelection(); if ($s.Count -gt 0) { $t = $s[0].GetText(400); $o.len = $t.Length; $o.text = $t } }',
   "  elseif ($f.Current.ClassName -eq 'Edit' -and $f.Current.NativeWindowHandle) { $e = [IntPtr]$f.Current.NativeWindowHandle; $ab = [QaEdit]::Sel($e); $t = [QaEdit]::Text($e); if ($ab[1] -gt $ab[0] -and $ab[1] -le $t.Length) { $o.text = $t.Substring($ab[0], [Math]::Min(400, $ab[1] - $ab[0])); $o.len = $ab[1] - $ab[0] }; $o.role = 'Edit (no text pattern; Win32 messages)' }",
+  '  $o | ConvertTo-Json -Compress; exit 0',
+  '}',
+  '# What select anywhere\'s Windows read (#402 UvWalk) would get now: the focused element and up to 8 parents, the first',
+  '# with a text pattern giving a selection; the foreground process. A diagnosis for a code row that did not start.',
+  "if ($Cmd -eq 'focus') {",
+  "  $o = @{ chain = ''; textPattern = $false; len = 0; text = ''; front = '' }",
+  '  $fp = [uint32]0; [void][QaWin]::GetWindowThreadProcessId([QaWin]::GetForegroundWindow(), [ref]$fp)',
+  '  try { $o.front = (Get-Process -Id $fp).ProcessName } catch { }',
+  '  $el = $null; try { $el = $AE::FocusedElement } catch { }',
+  '  $walker = [System.Windows.Automation.TreeWalker]::ControlViewWalker',
+  '  $chain = @()',
+  '  for ($i = 0; $el -ne $null -and $i -lt 8; $i++) {',
+  "    $chain += ($el.Current.ControlType.ProgrammaticName -replace '^ControlType\\.', '') + $(if ($el.Current.IsPassword) { '(password)' } else { '' })",
+  '    $p = $null',
+  '    if ($el.TryGetCurrentPattern($TP::Pattern, [ref]$p)) { $o.textPattern = $true; $t = (@($p.GetSelection()) | ForEach-Object { $_.GetText(400) }) -join "`r`n"; if ($t) { $o.len = $t.Length; $o.text = $t; break } }',
+  '    try { $el = $walker.GetParent($el) } catch { $el = $null }',
+  '  }',
+  "  $o.chain = $chain -join ' < '",
   '  $o | ConvertTo-Json -Compress; exit 0',
   '}',
   '$win = $null',
@@ -3200,9 +3220,15 @@ const zNorm = (s) => norm(s).replace(/\s+/g, ' ').trim();
 async function zSpaced(ctx) { const w = ctx.lastUp + 16000 - Date.now(); if (w > 0) await sleep(w); }
 /** One selection (how: { g: 'drag', x1, y1, x2, y2 } or { g: 'triple', x, y }), 16 s after the last one so the spacing
  * never decides a row, then `watch` ms of what came of it: 10 s, as the read outside editors may wait 2.3 s once and
- * gives up at 8 s (#402 readSelectionAnywhere). Its starts count in ctx.seen (see "every auto start" in runZ). */
+ * gives up at 8 s (#402 readSelectionAnywhere). Its starts count in ctx.seen (see "every auto start" in runZ). The
+ * pointer rests on the first character for 400 ms before the press, as a hand does: the helper reports a selection only
+ * when the press lands on an I-beam, and a press right after a jump found Chrome's arrow still showing (run
+ * 46235492063, the launch's first Chrome row). On Windows a selection that started nothing is followed by what UI
+ * Automation gives from the focused element (as #402's read walks it). */
 async function zSelect(ctx, how, watch = 10000, onUp = null) {
   await zSpaced(ctx);
+  if (how.g === 'triple') pointer.move(how.x, how.y); else pointer.move(how.x1, how.y1);
+  await sleep(400);
   const c0 = Date.now();
   let up;
   if (how.g === 'triple') { pointer.click(how.x, how.y, 3); up = Date.now(); } else up = pointer.drag(how.x1, how.y1, how.x2, how.y2);
@@ -3215,8 +3241,16 @@ async function zSelect(ctx, how, watch = 10000, onUp = null) {
     c0, up, now, starts, reads: await readsSince(ctx.app, c0), posts: reviewPostsSince(ctx.tag, c0), clip: clipChanges(c0).ev.length,
     helper: helperSaid(c0, up + 1500),
     ax: axReadsSaid(c0, up),
+    uia: os === 'windows' && !starts.length ? uiaFocus() : '',
     where: how.g === 'triple' ? `triple click at (${S(how.x)}, ${S(how.y)})` : `drag (${S(how.x1)}, ${S(how.y1)}) → (${S(how.x2)}, ${S(how.y2)})`,
   };
+}
+/** Windows: the foreground app and what UI Automation gives from the focused element now (see the script's focus). */
+function uiaFocus() {
+  try {
+    const r = uia('focus', 'none');
+    return `foreground ${r.front || '?'}; focused ${r.chain || 'nothing'}; text pattern ${r.textPattern ? 'yes' : 'no'}; selection ${r.len} chars${r.len ? ` "${zNorm(r.text).slice(0, 40)}"` : ''}`;
+  } catch (e) { return `not read (${short(e)})`; }
 }
 /** A Mac's select-anywhere reads since `since` (the wrapper's log): what each answered and when; '' on Windows. */
 function axReadsSaid(since, up) {
@@ -3300,8 +3334,8 @@ async function runZ(app, companion) {
       const v = zVerdict(it.expect, got, selected);
       det.push({ kind: it.kind, expect: it.expect, got: v.started ? 'code' : 'not' });
       if (it.expect === 'code') zTime(ctx, `Chrome, ${it.kind}`, got);
-      if (it.expect === 'not' && !live) untestable(label, `no code row in Chrome started, so "nothing" can't be told from "never read" (${v.detail})`);
-      else log(v.ok, label, `${it.g}; ${v.detail}${v.ok ? '' : `; the helper said: ${helper}`}${got.ax ? `; Unvibe's read: ${got.ax}` : ''}`);
+      if (it.expect === 'not' && !live) untestable(label, `no code row in Chrome started, so "nothing" can't be told from "never read" (${v.detail})${got.uia ? `; UI Automation after: ${got.uia}` : ''}`);
+      else log(v.ok, label, `${it.g}; ${v.detail}${v.ok ? '' : `; the helper said: ${helper}`}${got.ax ? `; Unvibe's read: ${got.ax}` : ''}${!v.ok && got.uia ? `; UI Automation after: ${got.uia}` : ''}`);
     }
     // Z11: an app switch before the 700 ms settle: nothing starts.
     if (chromeRows) {
@@ -3381,7 +3415,7 @@ async function runZ(app, companion) {
       const panelText = await panelPage(app)?.evaluate(() => document.body.innerText).catch(() => '') ?? '';
       const asked = /Possible secret detected/.test(panelText);
       log(got.starts.length === 1 && asked && got.posts.length === 0 && got.clip === 0, 'Z5 Chrome: code holding a key id gets the secret check\'s question, and nothing is sent',
-        `${got.starts.length} start(s); the panel ${asked ? 'asks "Possible secret detected"' : `does not ask (it says "${zNorm(panelText).slice(0, 90)}")`}; review POSTs ${got.posts.length}; clipboard changes ${got.clip}`);
+        `${got.starts.length} start(s); the panel ${asked ? 'asks "Possible secret detected"' : `does not ask (it says "${zNorm(panelText).slice(0, 90)}")`}; review POSTs ${got.posts.length}; clipboard changes ${got.clip}; the helper said: ${got.helper}${got.ax ? `; Unvibe's read: ${got.ax}` : ''}${got.uia ? `; UI Automation after: ${got.uia}` : ''}`);
       await chromeS.page.screenshot({ path: file('z-chrome-page') }).catch(() => {});
       desktop('z-secret-question');
     }
