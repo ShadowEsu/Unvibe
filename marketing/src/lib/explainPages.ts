@@ -5626,7 +5626,7 @@ Different row lists: 1`,
     ],
     notes: [
       "Run with Python 3.14.7 on Linux in a test folder mounted at /home/dev/box-office, with no packages installed.",
-      "`[0] * 3` on its own is fine: numbers can't be changed in place, so `row[0] = 9` replaces one item and gave `[9, 0, 0]`. The trap is * on a list that holds lists.",
+      "`[0] * 3` on its own is fine: numbers can't be changed in place, so `row[0] = 9` replaces one item and gave `[9, 0, 0]`. The trap is `*` on a list that holds lists.",
     ],
     watchOut:
       "Wrapping the row in list(), `[list([\".\"] * SEATS)] * ROWS`, looks like it makes copies, but list() runs once, before the multiplication. The map still showed X in every row and `Different row lists: 1`.",
@@ -5655,7 +5655,7 @@ Same list in every order: True`,
     shows: [
       {
         concept: "what happened",
-        text: "Ben's new order already held ana's mug, `['mug', 'tee']`, and by the end all 3 orders listed `['mug', 'tee', 'cap']`. `Same list in every order: True`, and nothing failed, exit code 0.",
+        text: "The new order for ben already held ana's mug, `['mug', 'tee']`, and by the end all 3 orders listed `['mug', 'tee', 'cap']`. `Same list in every order: True`, and nothing failed, exit code 0.",
       },
       {
         concept: "created once",

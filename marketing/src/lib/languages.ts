@@ -1064,7 +1064,7 @@ export const languages: Language[] = [
     blurb: "Why a Python generator comes back empty the second time: each value is handed out once, so a second loop, sum or max finds nothing left.",
     concepts: ["what happened", "one pass only", "the fix that worked", "sum, then max"],
     frameworks: ["Django", "Flask", "FastAPI", "pandas"],
-    learningPath: ["See a generator run once", "Keep rows with list()", "Spot generators: yield, map, zip", "Count while you loop"],
+    learningPath: ["See a generator run once", "Keep rows with list()", "Spot one-pass iterators: generators, map, zip", "Count while you loop"],
     sample: `Imported 0 orders, 0 units`,
   },
   {
