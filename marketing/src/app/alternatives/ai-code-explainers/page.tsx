@@ -107,11 +107,10 @@ const FAQ = [
 ] as const;
 
 /** One tool: its heading, what it is, then the same labeled facts in the same order as every other tool. */
-function Tool({ id, name, ours, intro, facts }: { id: string; name: string; ours?: boolean; intro: ReactNode; facts: readonly [string, ReactNode][] }) {
+function Tool({ id, name, intro, facts }: { id: string; name: string; intro: ReactNode; facts: readonly [string, ReactNode][] }) {
   return (
     <section className="explain-card" aria-labelledby={id}>
       <h2 id={id}>{name}</h2>
-      {ours ? <p className="alt-ours">Ours</p> : null}
       <p>{intro}</p>
       <dl className="alt-facts">
         {facts.map(([label, value]) => (
@@ -395,8 +394,7 @@ export default async function AlternativesAiCodeExplainersPage() {
 
       <Tool
         id="alt-unvibe"
-        name="Unvibe"
-        ours
+        name="Unvibe (ours)"
         intro={
           <>
             A free desktop app for Mac and Windows that explains code you select in any app, in a panel beside your editor.

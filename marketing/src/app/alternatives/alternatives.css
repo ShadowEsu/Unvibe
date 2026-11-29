@@ -18,7 +18,9 @@
   letter-spacing: 0.02em;
 }
 
+/* Values stop at about the lead paragraph's right edge at 1440, not the card's (Design S-1 on #401). */
 .alt-facts dd {
+  max-width: 40rem;
   margin: 0;
 }
 
@@ -33,15 +35,6 @@
     margin-bottom: 0;
     padding-top: 0.15rem;
   }
-}
-
-/* "Unvibe is ours": the disclosure sits under the tool's heading, in the muted label style. */
-.explain-card .alt-ours {
-  margin: 0.2rem 0 0;
-  color: var(--explain-muted);
-  font-size: 0.85rem;
-  font-weight: 700;
-  letter-spacing: 0.02em;
 }
 
 .alt-faq h3 {
