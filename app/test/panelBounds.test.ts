@@ -7,11 +7,14 @@ const inside = (b: { x: number; y: number; width: number; height: number }, wa: 
 const overlaps = (a: { x: number; y: number; width: number; height: number }, b: { x: number; y: number; width: number; height: number }) =>
   a.x < b.x + b.width && a.x + a.width > b.x && a.y < b.y + b.height && a.y + a.height > b.y;
 
-test('overlay B is 320 wide and its height fits the content between 360 and 560', () => {
-  assert.equal(PANEL_W, 320);
+test('overlay B is 320 CSS px wide and fits its content between 360 and 560 CSS px, drawn at 7/8 on screen', () => {
+  assert.equal(PANEL_W, 280);
+  assert.equal(PANEL_MIN_H, 315);
+  assert.equal(PANEL_MAX_H, 490);
+  // The page measures its content in CSS px; the window is that at the page's zoom.
   assert.equal(panelHeightFor(120), PANEL_MIN_H);
-  assert.equal(panelHeightFor(431.4), 431);
-  assert.equal(panelHeightFor(2000), PANEL_MAX_H, 'past 560 the answer scrolls inside instead');
+  assert.equal(panelHeightFor(431.4), 377);
+  assert.equal(panelHeightFor(2000), PANEL_MAX_H, 'past 560 CSS px the answer scrolls inside instead');
   assert.equal(panelHeightFor(Number.NaN), PANEL_MIN_H);
 });
 
@@ -48,9 +51,9 @@ test('a panel on a monitor above the Island\'s screen stays on that monitor at i
 });
 
 test('a screen too short to fit the panel below the Island keeps it inside the work area rather than squeezing it', () => {
-  const workArea = { x: 0, y: 25, width: 1024, height: 420 };
+  const workArea = { x: 0, y: 25, width: 1024, height: 380 };
   const island = { x: 420, y: 37, width: 184, height: 38 };
   const fitted = fitPanelBounds({ x: 500, y: 0, width: PANEL_W, height: PANEL_MAX_H }, workArea, island);
-  assert.equal(fitted.height, 396);
+  assert.equal(fitted.height, 356);
   assert.ok(inside(fitted, workArea), JSON.stringify(fitted));
 });

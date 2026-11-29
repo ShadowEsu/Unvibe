@@ -23,7 +23,7 @@
 :root .ghost__key {
   display: inline-flex; align-items: center; justify-content: center; min-width: 18px; height: 18px; padding: 0 4px;
   box-sizing: border-box; border: 1px solid var(--u-border-control); border-radius: 5px;
-  font: 500 11px/1 var(--font-sans, 'Inter', system-ui, sans-serif); color: var(--u-ink);
+  font: 500 var(--u-text-s)/1 var(--font-sans, 'Inter', system-ui, sans-serif); color: var(--u-ink);
 }
 
 :root .quick {

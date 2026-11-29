@@ -84,12 +84,13 @@
 /* No actions and no note: no foot band. */
 :root .ob .ob-foot:not(:has(> :nth-child(2))):has(> .ob-toast-region:empty) { display: none; }
 
-/* Depth track: a 32 px pill, 1 px segment border; the selected level on the selected-segment fill 3 px inside (the
-   sliding thumb), its label semibold. The locked Expert: a 12 px lock and grey, tooltip as today. */
+/* Depth track: a 34 px pill, 1 px segment border; the selected level on the selected-segment fill 2 px inside (the
+   sliding thumb), its label semibold. The locked Expert: a 12 px lock and grey, tooltip as today. 658: each level is
+   28 CSS px, 24.5 drawn at the app's 7/8 zoom. */
 :root .ob .ob-depth {
   align-self: stretch;
   max-width: none;
-  height: 32px;
+  height: 34px;
   margin: 0 -4px;
   padding: 2px;
   border: 1px solid var(--u-border-seg);
@@ -100,7 +101,7 @@
   flex: 1 1 auto;
   justify-content: center;
   gap: 4px;
-  height: 26px;
+  height: 28px;
   padding: 0 2px;
   border-radius: 999px;
   color: var(--u-ink-2);
@@ -110,7 +111,7 @@
 }
 :root .ob .ob-depth__item.is-on { background: transparent; color: var(--u-ink); font-weight: 600; }
 :root .ob .ob-depth:not(:has(.seg-thumb)) .ob-depth__item.is-on { background: var(--u-seg); }
-:root .ob .ob-depth .seg-thumb { top: 2px; left: -1px; height: 26px; border-radius: 999px; background: var(--u-seg); }
+:root .ob .ob-depth .seg-thumb { top: 2px; left: -1px; height: 28px; border-radius: 999px; background: var(--u-seg); }
 :root .ob .ob-depth__lock { flex: none; }
 :root .ob .ob-depth .ob-pro,
 :root .ob .ob-depth__item.is-on .ob-pro { padding: 0; background: none; color: var(--u-ink-2); font-size: 12px; line-height: 16px; font-weight: 400; }
@@ -119,6 +120,22 @@
 :root .ob .ob-depth { overflow-x: auto; overflow-y: hidden; overscroll-behavior-x: contain; scrollbar-width: none; flex-wrap: nowrap; }
 :root .ob .ob-depth::-webkit-scrollbar { display: none; }
 :root .ob .ob-depth__item { flex: 0 0 auto; padding: 0 10px; white-space: nowrap; }
+/* 658 (BOSS): a depth past either end shows as a fade at that edge, so a cut-off pill reads as "more this way". The
+   fades follow the row's own scroll; a row that fits has no scroll timeline, so no fade. */
+@property --ob-depth-fade-l { syntax: "<length>"; inherits: false; initial-value: 0px; }
+@property --ob-depth-fade-r { syntax: "<length>"; inherits: false; initial-value: 0px; }
+@keyframes ob-depth-edges {
+  from { --ob-depth-fade-l: 0px; --ob-depth-fade-r: 28px; }
+  8% { --ob-depth-fade-l: 28px; }
+  92% { --ob-depth-fade-r: 28px; }
+  to { --ob-depth-fade-l: 28px; --ob-depth-fade-r: 0px; }
+}
+:root .ob .ob-depth {
+  -webkit-mask-image: linear-gradient(to right, transparent, #000 var(--ob-depth-fade-l), #000 calc(100% - var(--ob-depth-fade-r)), transparent);
+  mask-image: linear-gradient(to right, transparent, #000 var(--ob-depth-fade-l), #000 calc(100% - var(--ob-depth-fade-r)), transparent);
+  animation: ob-depth-edges linear both;
+  animation-timeline: scroll(self inline);
+}
 
 /* Code line, 36 px: grey fill, no bar, the first line in mono 12; "Show code" a semibold link with a chevron. */
 :root .ob .ob-code { margin: 0 -4px; border-radius: 8px; background: var(--u-sunken); box-shadow: none; }
@@ -126,7 +143,8 @@
 :root .ob .ob-code__row { height: 36px; gap: 8px; padding: 0 10px 0 12px; }
 :root .ob .ob-code__line { padding: 0; border-radius: 0; background: transparent; color: var(--u-ink); font: 400 12px/18px var(--u-font-mono); }
 :root .ob .ob-code__all { padding: 8px 12px 10px; border-top: 1px solid var(--u-border); background: transparent; font: 400 12px/18px var(--u-font-mono); }
-:root .ob .ob-link { display: inline-flex; align-items: center; gap: 2px; color: var(--u-ink); font-size: 12px; line-height: 16px; font-weight: 600; }
+/* 658: 6 px of padding above and below that the negative margin takes back: a 28 CSS px box (24.5 drawn), same layout. */
+:root .ob .ob-link { display: inline-flex; align-items: center; gap: 2px; margin-block: -6px; padding-block: 6px; color: var(--u-ink); font-size: 12px; line-height: 16px; font-weight: 600; }
 :root .ob .ob-link:hover { text-decoration: none; }
 :root .ob .ob-link__chev { transition: transform 120ms var(--u-ease); }
 :root .ob .ob-code.is-open .ob-link__chev { transform: rotate(-90deg); }
@@ -141,7 +159,7 @@
    never under 11 px, so the 12 px reasoning's chips stay legible (Design SHOULD on #377). The colour follows the row,
    so a switched-off option's code dims with its words (lead NIT on #377). A chip that wraps keeps its padding and
    corners on both lines (Design MAY, P6). */
-:root .ob .ob-quiz code.inline { padding: 1px 4px; border: 0; border-radius: 5px; background: var(--u-sunken); color: inherit; font-family: var(--u-font-mono); font-size: max(11px, 0.88em); font-weight: 400; overflow-wrap: anywhere; -webkit-box-decoration-break: clone; box-decoration-break: clone; }
+:root .ob .ob-quiz code.inline { padding: 1px 4px; border: 0; border-radius: 5px; background: var(--u-sunken); color: inherit; font-family: var(--u-font-mono); font-size: max(var(--u-text-s), 0.88em); font-weight: 400; overflow-wrap: anywhere; -webkit-box-decoration-break: clone; box-decoration-break: clone; }
 /* When a new question arrives, focus moves to it so a screen reader reads it (`questionRef`, widget.tsx); a key press
    such as Return to Check then made it match :focus-visible. It isn't a control, so it shows no ring: mono.css's
    [tabindex] ring beat widget.css's `.ob-quiz__q:focus` (Design SHOULD, P6). */
@@ -163,7 +181,8 @@
 :root .ob .ob-answer .cite { color: var(--u-ink-2); font-size: 12px; }
 :root .ob .codeblock { border: 1px solid var(--u-border); border-radius: 8px; background: var(--u-sunken); }
 :root .ob .codeblock .cb-head { border-bottom-color: var(--u-border); color: var(--u-ink-2); font-size: 12px; font-weight: 400; }
-:root .ob .codeblock .cb-head button { color: var(--u-ink); font-size: 12px; font-weight: 600; }
+/* 658: Copy's box reaches 28 CSS px (24.5 drawn) through padding the negative margin takes back, so the head keeps its size. */
+:root .ob .codeblock .cb-head button { margin: -6px -8px; padding: 6px 8px; color: var(--u-ink); font-size: 12px; line-height: 16px; font-weight: 600; }
 :root .ob .codeblock pre { font: 400 12px/18px var(--u-font-mono); }
 :root .ob :is(.tk-k, .tk-s, .tk-n) { color: var(--u-ink); }
 :root .ob .tk-c { color: var(--u-ink-2); }

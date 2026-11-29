@@ -60,7 +60,8 @@
    don't fit. The empty ::before holds the first line, so even "Return to send" wraps away rather than being cut. */
 :root[data-ui="v3"][data-v7] .layout .ask-composer__hint { display: flex; flex-wrap: wrap; flex: 1 1 0; min-width: 0; height: 16px; overflow: hidden; color: var(--u-ink-2); font: 400 12px/16px var(--u-font); white-space: pre; }
 :root[data-ui="v3"][data-v7] .layout .ask-composer__hint::before { content: ""; width: 0; height: 16px; }
-:root[data-ui="v3"][data-v7] .layout .ask-composer__meter { flex: none; padding: 0; border: 0; background: none; color: var(--u-ink-2); font: 400 12px/16px var(--u-font); cursor: pointer; }
+/* 658: the meter's box reaches 28 CSS px (24.5 drawn) through padding the negative margin takes back. */
+:root[data-ui="v3"][data-v7] .layout .ask-composer__meter { flex: none; margin-block: -6px; padding: 6px 0; border: 0; background: none; color: var(--u-ink-2); font: 400 12px/16px var(--u-font); cursor: pointer; }
 :root[data-ui="v3"][data-v7] .layout .ask-composer__meter[data-tone="hot"] { color: var(--u-amber); }
 :root[data-ui="v3"][data-v7] .layout .ask-composer__mic { flex: none; gap: 6px; }
 :root[data-ui="v3"][data-v7] .layout .ask-composer__mic svg { width: 16px; height: 16px; fill: none; stroke: currentColor; stroke-width: 1.6; stroke-linecap: round; stroke-linejoin: round; }

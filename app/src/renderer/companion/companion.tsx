@@ -32,6 +32,7 @@ import { trackWindowAway } from '../shared/windowAway';
 import { askForConsent, ConsentDialog } from '../shared/consentForm';
 import { CONSENT_PROVIDERS } from '../../core/consent';
 import { SUPPORT_EMAIL } from '../../core/support';
+import { UI_ZOOM } from '../../core/uiZoom';
 import type { ConsentStatus } from '../../main/consent';
 import type { BubbleSettings } from '../../main/bubble';
 import { PasteTarget } from '../shared/pasteTarget';
@@ -1834,8 +1835,10 @@ function App() {
     document.documentElement.dataset.v7 = '';
     // Round 2 glass (G1): the motion tokens key off it (app-0151.css `html[data-r2]`).
     document.documentElement.dataset.r2 = 'g1';
-    // Windows draws its caption buttons over the top-right corner; CSS reserves room for them.
+    // Windows draws its caption buttons over the top-right corner; CSS reserves room for them. They are physical, so
+    // the reserve divides by the page's zoom (658, `--u-zoom`).
     document.documentElement.dataset.platform = platformAttr;
+    document.documentElement.style.setProperty('--u-zoom', String(UI_ZOOM));
   }, []);
   const themePreference = settings?.theme ?? 'light';
   useEffect(() => {

@@ -196,52 +196,52 @@
 /* Companion sidebar. */
 :root[data-density="compact"][data-ui="v3"][data-v7] .layout .nav button { height: 28px; min-height: 28px; font-size: 13px; }
 :root[data-density="compact"][data-ui="v3"][data-v7] .layout .side-search { height: 28px; margin-bottom: 8px; font-size: 13px; }
-:root[data-density="compact"][data-ui="v3"][data-v7] .layout .side-spaces { height: 24px; font-size: 11px; }
+:root[data-density="compact"][data-ui="v3"][data-v7] .layout .side-spaces { height: 24px; font-size: var(--u-text-s); }
 :root[data-density="compact"][data-ui="v3"][data-v7] .layout .side-spaces::after { top: 11px; }
 :root[data-density="compact"][data-ui="v3"][data-v7] .layout .acct-trigger { height: 36px; }
 :root[data-density="compact"][data-ui="v3"][data-v7] .layout .acct-trigger__text strong { font-size: 13px; }
-:root[data-density="compact"][data-ui="v3"][data-v7] .layout :is(.acct-trigger__sync, .side-usage__row) { font-size: 11px; }
+:root[data-density="compact"][data-ui="v3"][data-v7] .layout :is(.acct-trigger__sync, .side-usage__row) { font-size: var(--u-text-s); }
 /* Shared list rows and number tiles (Today's Up next, Library, Briefs, Momentum). */
 :root[data-density="compact"][data-ui="v3"][data-v7] :is(.layout, .modal) .m-row { min-height: 44px; padding-block: 4px; font-size: 13px; line-height: 18px; }
 :root[data-density="compact"][data-ui="v3"][data-v7] :is(.layout, .modal) .m-row__title { font-size: 13px; line-height: 18px; }
-:root[data-density="compact"][data-ui="v3"][data-v7] :is(.layout, .modal) :is(.m-row__meta, .m-row__end, .m-tile__label, .m-tile__note) { font-size: 11px; }
+:root[data-density="compact"][data-ui="v3"][data-v7] :is(.layout, .modal) :is(.m-row__meta, .m-row__end, .m-tile__label, .m-tile__note) { font-size: var(--u-text-s); }
 :root[data-density="compact"][data-ui="v3"][data-v7] :is(.layout, .modal) .m-tile__num { font-size: 24px; line-height: 32px; }
 /* Today. */
 :root[data-density="compact"][data-ui="v3"][data-v7] .layout :is(.today-hello__note, .today-explain__text small, .today-brief__sub) { font-size: 13px; }
-:root[data-density="compact"][data-ui="v3"][data-v7] .layout :is(.today-hello__date, .today-strip__head .m-muted, .today-step__label, .today-recent__meta) { font-size: 11px; }
+:root[data-density="compact"][data-ui="v3"][data-v7] .layout :is(.today-hello__date, .today-strip__head .m-muted, .today-step__label, .today-recent__meta) { font-size: var(--u-text-s); }
 :root[data-density="compact"][data-ui="v3"][data-v7] .layout .today-recent__item { padding-block: 12px; }
 :root[data-density="compact"][data-ui="v3"][data-v7] .layout .today-recent__title { font-size: 13px; line-height: 18px; }
 /* Library. */
 :root[data-density="compact"][data-ui="v3"][data-v7] .layout .mlib-card__title { font-size: 13px; line-height: 18px; }
-:root[data-density="compact"][data-ui="v3"][data-v7] .layout :is(.mlib-card__kicker, .mlib-card__where, .mlib-card__foot time, .mlib-row__date) { font-size: 11px; }
+:root[data-density="compact"][data-ui="v3"][data-v7] .layout :is(.mlib-card__kicker, .mlib-card__where, .mlib-card__foot time, .mlib-row__date) { font-size: var(--u-text-s); }
 /* Briefs. */
 :root[data-density="compact"][data-ui="v3"][data-v7] .layout .mbr-file__open { min-height: 44px; }
 :root[data-density="compact"][data-ui="v3"][data-v7] .layout :is(.mbr-know, .mbr-matter) { padding-block: 8px; }
-:root[data-density="compact"][data-ui="v3"][data-v7] .layout .mbr-file__kind { margin-bottom: 12px; font-size: 11px; line-height: 16px; }
-:root[data-density="compact"][data-ui="v3"][data-v7] .layout :is(.mbr-know__summary, .mbr-matter small, .mbr-note, .mbr-head__sub) { font-size: 11px; line-height: 16px; }
+:root[data-density="compact"][data-ui="v3"][data-v7] .layout .mbr-file__kind { margin-bottom: 12px; font-size: var(--u-text-s); line-height: 16px; }
+:root[data-density="compact"][data-ui="v3"][data-v7] .layout :is(.mbr-know__summary, .mbr-matter small, .mbr-note, .mbr-head__sub) { font-size: var(--u-text-s); line-height: 16px; }
 :root[data-density="compact"][data-ui="v3"][data-v7] .layout .mbr-checks { gap: 12px; }
 :root[data-density="compact"][data-ui="v3"][data-v7] .layout :is(.mbr-checks label, .mbr-list) { font-size: 13px; line-height: 20px; }
 /* Momentum. */
 :root[data-density="compact"][data-ui="v3"][data-v7] .layout .mmom .m-tile { min-height: 104px; }
 :root[data-density="compact"][data-ui="v3"][data-v7] .layout .mmom-bars { gap: 12px; }
 :root[data-density="compact"][data-ui="v3"][data-v7] .layout .mmom-bar__label { font-size: 13px; line-height: 18px; }
-:root[data-density="compact"][data-ui="v3"][data-v7] .layout :is(.mmom-legend, .mmom-note) { font-size: 11px; line-height: 16px; }
+:root[data-density="compact"][data-ui="v3"][data-v7] .layout :is(.mmom-legend, .mmom-note) { font-size: var(--u-text-s); line-height: 16px; }
 /* Settings. */
 :root[data-density="compact"][data-ui="v3"][data-v7] .modal .settings-group > .setrow { min-height: 56px; padding-block: 12px; }
 :root[data-density="compact"][data-ui="v3"][data-v7] .modal .setrow .sl { font-size: 13px; line-height: 18px; }
-:root[data-density="compact"][data-ui="v3"][data-v7] .modal .setrow .sd { font-size: 11px; line-height: 16px; }
+:root[data-density="compact"][data-ui="v3"][data-v7] .modal .setrow .sd { font-size: var(--u-text-s); line-height: 16px; }
 :root[data-density="compact"][data-ui="v3"][data-v7] .modal .mside button { height: 28px; font-size: 13px; }
-:root[data-density="compact"][data-ui="v3"][data-v7] .modal :is(.mside .mh, .settings-section-label) { font-size: 11px; }
+:root[data-density="compact"][data-ui="v3"][data-v7] .modal :is(.mside .mh, .settings-section-label) { font-size: var(--u-text-s); }
 :root[data-density="compact"][data-ui="v3"][data-v7] .modal .settings-section-label { margin-top: 20px; }
 /* The palette (⌘K). */
 :root[data-density="compact"][data-ui="v3"][data-v7] .search-palette__row { min-height: 28px; padding-block: 4px; }
 :root[data-density="compact"][data-ui="v3"][data-v7] .search-palette__row span { font-size: 13px; line-height: 20px; }
-:root[data-density="compact"][data-ui="v3"][data-v7] .search-palette__row small { font-size: 11px; }
+:root[data-density="compact"][data-ui="v3"][data-v7] .search-palette__row small { font-size: var(--u-text-s); }
 /* Reading surfaces (lead review on #347: "smaller text" means these too). Ask Vibe's thread, the lesson and the quiz at
    13/20 body; the quiz question 18 px (from 22) and its answers 15 px in 44 px rows (from 17 px, 52). */
 :root[data-density="compact"][data-ui="v3"][data-v7] .layout :is(.ask-user, .ask-hello p) { font-size: 13px; line-height: 20px; }
 :root[data-density="compact"][data-ui="v3"][data-v7] .layout .ask-answer__body { font-size: 13px; line-height: 20px; }
-:root[data-density="compact"][data-ui="v3"][data-v7] .layout .ask-saved__row .m-row__end { font-size: 11px; }
+:root[data-density="compact"][data-ui="v3"][data-v7] .layout .ask-saved__row .m-row__end { font-size: var(--u-text-s); }
 :root[data-density="compact"][data-ui="v3"][data-v7] .layout .mles-bar { font-size: 13px; }
 :root[data-density="compact"][data-ui="v3"][data-v7] .layout .mles .mles-rich { font-size: 13px; line-height: 20px; }
 :root[data-density="compact"][data-ui="v3"][data-v7] .layout .mles .mles-rich .rich-heading { font-size: 14px; line-height: 20px; }
@@ -252,4 +252,4 @@
 /* The overlay: the answer and the Ask thread at 13/20 (inline code and code blocks stay 12), citations and the header's
    source line at 11. */
 :root[data-density="compact"] .ob :is(.ob-answer, .ob-answer .rich-heading, .ob-thread__q) { font-size: 13px; line-height: 20px; }
-:root[data-density="compact"] .ob :is(.ob-answer .cite, .ob-meta) { font-size: 11px; }
+:root[data-density="compact"] .ob :is(.ob-answer .cite, .ob-meta) { font-size: var(--u-text-s); }

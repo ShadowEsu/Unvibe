@@ -14,7 +14,7 @@
   display: block;
   margin-bottom: 5px;
   color: var(--u-accent);
-  font: var(--u-w-title) 11px/1 var(--u-font);
+  font: var(--u-w-title) var(--u-text-s)/1 var(--u-font);
 }
 .vibe-bubble--large {
   padding: 14px 18px;

@@ -88,7 +88,7 @@ button:disabled, [aria-disabled="true"] { cursor: default; }
 .ob-head__vibe { flex: none; display: grid; place-items: center; width: 20px; height: 20px; }
 .ob-head__text { flex: 1; min-width: 0; display: grid; gap: 2px; }
 .ob-head__title { overflow: hidden; font: 700 14px/18px var(--u-font); letter-spacing: -0.015em; white-space: nowrap; text-overflow: ellipsis; }
-.ob-meta { display: block; overflow: hidden; color: var(--u-ink-2); font-size: 10.5px; line-height: 14px; font-weight: var(--u-w-label); white-space: nowrap; text-overflow: ellipsis; }
+.ob-meta { display: block; overflow: hidden; color: var(--u-ink-2); font-size: var(--u-text-xs); line-height: 14px; font-weight: var(--u-w-label); white-space: nowrap; text-overflow: ellipsis; }
 .ob-head__close {
   flex: none;
   display: grid;
@@ -150,7 +150,7 @@ button:disabled, [aria-disabled="true"] { cursor: default; }
   border-radius: var(--u-radius-field);
   background: transparent;
   color: var(--u-ink-2);
-  font-size: 10.5px;
+  font-size: var(--u-text-xs);
   line-height: 13px;
   font-weight: var(--u-w-label);
   transition: background 120ms ease, color 120ms ease;
@@ -179,7 +179,7 @@ button:disabled, [aria-disabled="true"] { cursor: default; }
   border-radius: var(--u-radius-chip);
   background: transparent;
   color: var(--u-ink-2);
-  font-size: 10.5px;
+  font-size: var(--u-text-xs);
   font-weight: var(--u-w-label);
   white-space: nowrap;
 }
@@ -194,7 +194,7 @@ button:disabled, [aria-disabled="true"] { cursor: default; }
   border-radius: var(--u-radius-chip);
   background: var(--u-mist);
   color: var(--u-accent-text);
-  font-size: 9px;
+  font-size: var(--u-text-xs);
   line-height: 12px;
   font-weight: 620;
 }
@@ -225,7 +225,7 @@ button:disabled, [aria-disabled="true"] { cursor: default; }
   border: 0;
   background: none;
   color: var(--u-accent-text);
-  font-size: 11px;
+  font-size: var(--u-text-s);
   font-weight: var(--u-w-label);
 }
 .ob-link:hover { text-decoration: underline; text-underline-offset: 3px; }
@@ -255,10 +255,10 @@ button:disabled, [aria-disabled="true"] { cursor: default; }
 .ob-answer th { background: var(--u-code-bg); font-weight: 620; }
 .ob-answer .rich-table .is-center { text-align: center; }
 .ob-answer .rich-table .is-right { text-align: right; }
-.ob-answer .cite { color: var(--u-ink-3); font-size: 11px; }
+.ob-answer .cite { color: var(--u-ink-3); font-size: var(--u-text-s); }
 .codeblock { border: 1px solid var(--u-line); border-radius: var(--u-radius-field); background: var(--u-code-bg); overflow: hidden; }
-.codeblock .cb-head { display: flex; justify-content: space-between; padding: 4px 10px; border-bottom: 1px solid var(--u-line); color: var(--u-ink-3); font-size: 10.5px; font-weight: var(--u-w-label); }
-.codeblock .cb-head button { padding: 0; border: 0; background: none; color: var(--u-accent); font-size: 10.5px; }
+.codeblock .cb-head { display: flex; justify-content: space-between; padding: 4px 10px; border-bottom: 1px solid var(--u-line); color: var(--u-ink-3); font-size: var(--u-text-xs); font-weight: var(--u-w-label); }
+.codeblock .cb-head button { padding: 0; border: 0; background: none; color: var(--u-accent); font-size: var(--u-text-xs); }
 .codeblock pre { margin: 0; padding: 8px 10px; overflow-x: auto; font: var(--u-w-body) 12px/18px var(--u-font-mono); }
 .tk-k { color: var(--p-lilac); }
 .tk-s { color: var(--p-string); }
@@ -358,7 +358,7 @@ button:disabled, [aria-disabled="true"] { cursor: default; }
 .ob-state__head { display: flex; align-items: center; gap: 12px; }
 .ob-title { font-size: 14px; line-height: 20px; font-weight: 640; }
 .ob-sub { color: var(--u-ink-2); font-size: 12.5px; line-height: 19px; }
-.ob-label { color: var(--u-ink-2); font-size: 11px; line-height: 14px; font-weight: 620; }
+.ob-label { color: var(--u-ink-2); font-size: var(--u-text-s); line-height: 14px; font-weight: 620; }
 .ob-badge {
   flex: none;
   display: grid;
@@ -397,12 +397,12 @@ button:disabled, [aria-disabled="true"] { cursor: default; }
   background: var(--u-chip);
   box-shadow: 0 1px 0 var(--u-line);
   color: var(--u-ink);
-  font: 700 11px/1 var(--u-font-mono);
+  font: 700 var(--u-text-s)/1 var(--u-font-mono);
 }
 .ob-picker { gap: 14px; }
 .ob-picker__pro { justify-self: stretch; display: grid; gap: 8px; padding-top: 12px; border-top: 1px solid var(--u-line); }
 .ob-picker__pro .ob-btn { gap: 8px; }
-.ob-picker__pro .ob-pro { font-size: 9.5px; }
+.ob-picker__pro .ob-pro { font-size: var(--u-text-xs); }
 .ob-paste {
   justify-self: stretch;
   width: 100%;
@@ -417,7 +417,7 @@ button:disabled, [aria-disabled="true"] { cursor: default; }
 }
 .ob-paste::placeholder { color: var(--u-ink-3); }
 .ob-paste:focus { outline: none; border-color: var(--u-accent); }
-.ob-progress { display: flex; flex-wrap: wrap; gap: 6px; color: var(--u-ink-3); font-size: 10.5px; }
+.ob-progress { display: flex; flex-wrap: wrap; gap: 6px; color: var(--u-ink-3); font-size: var(--u-text-xs); }
 .ob-progress span { padding: 2px 8px; border: 1px solid var(--u-line); border-radius: var(--u-radius-chip); }
 .ob-progress .on { border-color: var(--u-accent); color: var(--u-accent); }
 .ob-preview { justify-self: stretch; max-height: 160px; overflow: auto; border: 1px solid var(--u-line); border-radius: var(--u-radius-field); background: var(--u-code-bg); }
@@ -444,7 +444,7 @@ button:disabled, [aria-disabled="true"] { cursor: default; }
 /* ── Test me: "Question x of n", the question at 13.5/620, 40 pt lettered rows; the card rises 10 px over 200 ms ── */
 .ob-quiz { display: grid; gap: 12px; animation: quizIn 200ms var(--u-ease) both; }
 @keyframes quizIn { from { opacity: 0; transform: translateY(10px); } }
-.ob-quiz__kicker { display: flex; justify-content: space-between; gap: 8px; color: var(--u-ink-3); font-size: 10.5px; font-weight: var(--u-w-label); }
+.ob-quiz__kicker { display: flex; justify-content: space-between; gap: 8px; color: var(--u-ink-3); font-size: var(--u-text-xs); font-weight: var(--u-w-label); }
 .ob-quiz__q { font-size: 13.5px; line-height: 20px; font-weight: 620; }
 .ob-quiz__q:focus { outline: none; }
 .ob-quiz__opts { display: grid; gap: 8px; }
@@ -507,7 +507,7 @@ button:disabled, [aria-disabled="true"] { cursor: default; }
 /* ── The PMF survey card (FE-09) inside the answer ── */
 .pmf-card { position: relative; display: grid; gap: 12px; padding: 14px; border: 1px solid var(--u-line); border-radius: var(--u-radius-field); background: var(--u-chip); }
 .pmf-card__head { display: flex; align-items: flex-start; justify-content: space-between; gap: 10px; }
-.pmf-card .quiz__kicker { color: var(--u-ink-2); font-size: 11px; font-weight: 620; }
+.pmf-card .quiz__kicker { color: var(--u-ink-2); font-size: var(--u-text-s); font-weight: 620; }
 .pmf-card__sub, .pmf-card__consent { color: var(--u-ink-2); font-size: 12px; line-height: 18px; }
 .pmf-card__close { flex: none; width: 26px; height: 26px; padding: 0; border: 0; border-radius: 50%; background: transparent; color: var(--u-ink-2); }
 .pmf-card__close:hover:not(:disabled) { background: var(--u-fill); color: var(--u-ink); }
@@ -521,11 +521,11 @@ button:disabled, [aria-disabled="true"] { cursor: default; }
 .pmf-card__field[aria-invalid="true"] { border-color: var(--u-amber); }
 .pmf-card__error { color: var(--u-amber); font-size: 12px; }
 .pmf-card__error--field { display: flex; align-items: flex-start; gap: 6px; }
-.pmf-card__error-icon { flex: none; display: inline-grid; place-items: center; width: 15px; height: 15px; border-radius: 50%; background: var(--u-amber-tint); font-size: 10px; font-weight: 700; }
+.pmf-card__error-icon { flex: none; display: inline-grid; place-items: center; width: 17px; height: 17px; border-radius: 50%; background: var(--u-amber-tint); font-size: var(--u-text-xs); font-weight: 700; }
 .pmf-card .quiz__actions { display: flex; flex-wrap: wrap; gap: 8px; }
 .pmf-card--thanks { grid-template-columns: 1fr auto; align-items: center; }
 .pmf-card__id { font: inherit; overflow-wrap: anywhere; user-select: all; -webkit-user-select: all; cursor: text; }
-.pmf-card .btn.pmf-card__copy { height: 24px; padding: 0 9px; font-size: 11px; }
+.pmf-card .btn.pmf-card__copy { height: 24px; padding: 0 9px; font-size: var(--u-text-s); }
 
 /* Loops pause while the panel is away (Design 0.1.51 motion ruling); reduced motion runs none of it. */
 :root[data-away] .cursor, :root[data-away] .ob-quiz--wait i { animation-play-state: paused; }
