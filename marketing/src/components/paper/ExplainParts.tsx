@@ -1,5 +1,7 @@
+import Link from "next/link";
 import { GetUnvibe } from "@/components/paper/GetUnvibe";
 import type { DownloadSurface } from "@/lib/downloadTracking";
+import { explainLanguage, explainLanguagePages } from "@/lib/explainPages";
 import { SHORTCUTS } from "@/lib/shortcuts";
 
 /** Page copy from explainPages.ts: text between `backticks` renders as code. */
@@ -29,5 +31,23 @@ export function ExplainDownload({ subject = "code", surface = "explain", forAiCo
       )}
       <GetUnvibe surface={surface} />
     </section>
+  );
+}
+
+/**
+ * Links to every language page, for the pages Google already crawls (sol-seo rank audit 1129, fix 7). "pills" is the
+ * look of the /explain/<page> link rows (explain.css); "plain" is for the photo pages (/faq), which don't load explain.css.
+ */
+export function ExplainByLanguage({ look = "pills" }: { look?: "pills" | "plain" }) {
+  return (
+    <nav className={look === "pills" ? "explain-card explain-more" : "dg__card"} aria-labelledby="explain-by-language" {...(look === "plain" ? { "data-d-enter": "" } : {})}>
+      <h2 id="explain-by-language">Explain code by language</h2>
+      <ul className={look === "plain" ? "dg-langs" : undefined}>
+        {explainLanguagePages.map((page) => (
+          <li key={page.id}><Link href={`/explain/${page.id}`}>{explainLanguage(page).name}</Link></li>
+        ))}
+        <li><Link href="/explain">All explain pages</Link></li>
+      </ul>
+    </nav>
   );
 }

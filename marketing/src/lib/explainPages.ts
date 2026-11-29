@@ -7506,6 +7506,9 @@ export function explainHeading(page: ExplainPage): string {
   return page.heading ?? `${explainLanguage(page).name} code`;
 }
 
+/** The pages that explain a language's or a framework's code (no `heading`), in data order. */
+export const explainLanguagePages: readonly ExplainPage[] = explainPages.filter((page) => !page.heading);
+
 /**
  * The heading as rendered on the page (H1, index link, download H2): a 2-word command at its start ("git log",
  * "ps aux") gets a no-break space so a narrow screen never breaks "Explain git / log output" (Design S-1 on #283);
