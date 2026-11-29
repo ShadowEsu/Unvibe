@@ -33,15 +33,19 @@ const CHECKED_ISO = "2026-11-28";
 const SOURCES = [
   { label: "docs", href: "https://cursor.com/docs" },
   { label: "download", href: "https://cursor.com/download" },
+  { label: "install", href: "https://cursor.com/help/getting-started/install" },
   { label: "Ask mode", href: "https://cursor.com/help/ai-features/ask-mode" },
   { label: "Agent", href: "https://cursor.com/help/ai-features/agent" },
   { label: "context", href: "https://cursor.com/help/customization/context" },
   { label: "conversation search", href: "https://cursor.com/help/ai-features/conversation-search" },
   { label: "search", href: "https://cursor.com/docs/agent/tools/search" },
   { label: "quickstart", href: "https://cursor.com/docs/get-started/quickstart" },
+  { label: "Code Tours", href: "https://cursor.com/docs/origin/code-tours" },
   { label: "Cursor Learn", href: "https://cursor.com/learn" },
   { label: "CLI", href: "https://cursor.com/docs/cli/overview" },
   { label: "JetBrains", href: "https://cursor.com/docs/integrations/jetbrains" },
+  { label: "Xcode", href: "https://cursor.com/docs/integrations/xcode" },
+  { label: "iOS app", href: "https://cursor.com/help/ai-features/mobile-app" },
   { label: "privacy", href: "https://cursor.com/help/security-and-privacy/privacy" },
   { label: "data use", href: "https://cursor.com/data-use" },
   { label: "plans", href: "https://cursor.com/help/account-and-billing/pricing" },
@@ -338,7 +342,7 @@ export default async function VsCursorPage() {
       <section className="explain-card" aria-labelledby="vs-both">
         <h2 id="vs-both">Using both</h2>
         <p>
-          Let Cursor&apos;s Agent make the change. Before you accept it in the diff view, select the part you wouldn&apos;t
+          Let Cursor&apos;s Agent make the change. While you review it in the diff view, select the part you wouldn&apos;t
           have written yourself, press {mac.anywhere} ({windows.anywhere} on Windows) and read it at your depth. For a
           question that spans files, switch Cursor to Ask mode. If it&apos;s code you will keep working on, take Test me. A
           worked example: <Link className="paper-text-link" href="/use-cases/explain-cursor-code">explain the code Cursor
