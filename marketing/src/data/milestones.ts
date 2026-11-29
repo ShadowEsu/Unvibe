@@ -23,7 +23,7 @@ export const milestones: Milestone[] = [
   {
     date: "24 NOV 2026",
     category: "DISTRIBUTION",
-    title: "A new home page headline: Uncover the coder in you.",
+    title: "A new home page headline: Uncover the coder in you",
     summary: "The home page now opens with \"Uncover the coder in you.\" Under it, \"Understand the code your AI writes, well enough to question it.\" moved down from the headline and replaced \"For developers who build with AI tools.\" The page title, its description and its link-preview card didn't change.",
     links: [
       { href: "/", label: "Home" },
@@ -34,12 +34,17 @@ export const milestones: Milestone[] = [
     date: "21 NOV 2026",
     category: "PRODUCT",
     title: "Unvibe 0.1.55: the Unvibe button, off until you turn it on",
-    summary: "Settings has a new switch, Show the Unvibe button when I select code, and it is off until you turn it on. With it on, selecting code with the mouse in a code editor shows a small button beside the selection, and pressing it does the same as your shortcut (Control+U on a Mac, Ctrl+Alt+U on Windows, unless you changed it). To notice a selection, Unvibe watches your mouse clicks and scrolling, the pointer's shape, and which app is in front, on your computer. It reads no text and sends nothing until you press it, doesn't watch your typing and skips password fields and password managers. Settings lists the code editors it works in. A second switch, Quick look, makes the button send the selection for a short 3-point preview first; previews have their own smaller daily limit, and Open full explanation counts as one explanation. Tables in an explanation now fit the 320 px panel, and one that is still too wide scrolls sideways. A second Explain or Retry press while an explanation is on its way is dropped, so one answer counts once. Closing the sign-in card or quitting Unvibe drops its code, so approving that code later signs nobody in. A panel left on a display you unplugged comes back whole on the nearest one.",
+    summary: "Settings has a new switch, Show the Unvibe button when I select code, and it is off until you turn it on. With it on, selecting code with the mouse in a code editor shows a small button beside the selection, and pressing it does the same as your shortcut (Control+U on a Mac, Ctrl+Alt+U on Windows, unless you changed it). To notice a selection, Unvibe watches your mouse clicks and scrolling, the pointer's shape, and which app is in front, on your computer. It reads no text and sends nothing until you press it. It doesn't watch your typing and skips password fields and password managers. Settings lists the code editors it works in. A second switch, Quick look, makes pressing the button first send the selection to the AI for a short 3-point preview; previews have their own smaller daily limit, and Open full explanation counts as one explanation. Tables in an explanation now fit the 320 px panel, and one that is still too wide scrolls sideways. A second Explain or Retry press while an explanation is on its way is dropped, so one answer counts once. Closing the sign-in card, or quitting Unvibe, drops its code, so approving that code later signs nobody in. A panel left on a display you unplugged comes back whole on the nearest one.",
     figure: "v0.1.55",
     links: [
       { href: "https://github.com/ShadowEsu/Unvibe/releases/tag/v0.1.55", label: "Release v0.1.55" },
       { href: "https://github.com/ShadowEsu/Unvibe/pull/366", label: "PR #366" },
       { href: "https://github.com/ShadowEsu/Unvibe/pull/367", label: "PR #367" },
+      { href: "https://github.com/ShadowEsu/Unvibe/pull/386", label: "PR #386" },
+      { href: "https://github.com/ShadowEsu/Unvibe/pull/358", label: "PR #358" },
+      { href: "https://github.com/ShadowEsu/Unvibe/pull/353", label: "PR #353" },
+      { href: "https://github.com/ShadowEsu/Unvibe/pull/354", label: "PR #354" },
+      { href: "https://github.com/ShadowEsu/Unvibe/pull/351", label: "PR #351" },
       { href: "/privacy", label: "Privacy" },
     ],
   },
