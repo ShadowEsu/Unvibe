@@ -35,8 +35,6 @@ const ALLOWED_LISTING_ORIGINS = [
   "https://www.indiehackers.com",
   "https://devhunt.org",
   "https://startupfa.me",
-  "https://dododirectory.com",
-  "https://sumodir.com",
   "https://dang.ai",
 ];
 

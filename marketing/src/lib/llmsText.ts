@@ -40,6 +40,7 @@ function pages(): string[] {
     `- [Code explainer for Windows](${url("/code-explainer-windows")})`,
     `- [Use cases](${url(USE_CASES_INDEX.path)}): ${USE_CASES_INDEX.description}`,
     ...useCases.map((useCase) => `- [${useCase.title}](${url(pathForUseCase(useCase))}): ${useCase.description}`),
+    `- [Unvibe vs. asking your AI](${url("/vs/ask-your-ai")}): what Cursor, GitHub Copilot, ChatGPT and Claude do when you ask them to explain code, and what Unvibe adds`,
     `- [Explain code in your browser](${url("/explain")}): paste code and get a real explanation online, no download`,
     `- [Help](${url("/help")}): install, shortcut, Accessibility and sign-in fixes`,
     `- [Install help](${url("/install-help")})`,

@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import Image from "next/image";
+import Link from "next/link";
 import { UseCaseFacts, UseCaseHead, UseCaseMore, UseCaseSample, UseCaseSteps } from "@/components/paper/UseCaseParts";
 import { pageMetadata } from "@/lib/pageMeta";
 import { fetchPaymentsOpen } from "@/lib/paymentsStatus";
@@ -126,10 +127,10 @@ export default async function ExplainCopilotCodePage() {
         <p>
           You can ask Copilot Chat to explain the same code: select it and type <code>/explain</code>, which
           GitHub&apos;s Copilot Chat cheat sheet describes as explaining how the code in your active editor works.
-          Often that is enough. The difference is what happens next: a chat answer scrolls away, while Unvibe&apos;s
-          explanation sits beside the code at the depth you chose, is saved to your Library, and Test me can check
-          that you got it. It also works on code you select outside your editor: a <code>git diff</code> in Terminal,
-          a file on GitHub, a snippet in the docs.
+          Often that is enough. What Unvibe adds is where and how the answer arrives: the explanation sits beside the
+          code at the depth you chose, is saved to your Library, and Test me can check that you got it. It also works
+          on code you select outside your editor: a <code>git diff</code> in Terminal, a file on GitHub, a snippet in
+          the docs. More in <Link className="paper-text-link" href="/vs/ask-your-ai">Unvibe vs. asking your AI</Link>.
         </p>
         <p>
           When Copilot&apos;s agent mode changes many files at once, Briefs list what changed in your working tree,

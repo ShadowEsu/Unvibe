@@ -1,21 +1,20 @@
 /**
  * The in-app product-market-fit survey (Sean Ellis / Superhuman wording, ledger 361, FE-09), built
  * to Security's requirements (boss-handoff security/20261030-0728). Pure rules only: who sees the
- * card, what the first-run timestamp is, the secret check and the exact request body. Answers stay
- * on this computer as a draft until the person presses Send; nothing here sends. The explanation
- * count and first run decide eligibility on this computer only and are never sent.
+ * card, the secret check and the exact request body. Answers stay on this computer as a draft
+ * until the person presses Send; nothing here sends. The explanation count decides eligibility on
+ * this computer only and is never sent.
  */
 import type { LocalEvent } from './learning';
 import { scanBlocks } from './secretFilter';
 
-export const PMF_MIN_EXPLANATIONS = 3;
-export const PMF_MIN_DAYS = 3;
+/** Asked right after the first explanation of the person's own code (ledger 653), once per install. */
+export const PMF_MIN_EXPLANATIONS = 1;
 export const PMF_CONSENT = 'pmf-v1';
 /** Per text answer, in UTF-16 units like the textarea's maxLength; the server refuses more. */
 export const PMF_MAX_ANSWER_CHARS = 2000;
 /** The server's body limit; ordinary text never comes close, but a full page of emoji could. */
 export const PMF_MAX_BODY_BYTES = 16_384;
-const DAY_MS = 86_400_000;
 
 export const PMF_Q1_OPTIONS = [
   { id: 'very', label: 'Very disappointed' },
@@ -41,7 +40,7 @@ export const PMF_CONSENT_LINE =
 export const PMF_SECRET_BLOCKED = 'That looks like a key or password. Take it out and try again.';
 
 /**
- * `shown`: the card appeared in some run of the app; it stays for that run only (one panel session).
+ * `shown`: the card appeared; it stays in that run of the app until Send, close or the next explanation.
  * `sent`: the server has the answer (201, or 409 already answered). `dismissed`: Not now or ×.
  */
 export type PmfStatus = 'shown' | 'sent' | 'dismissed';
@@ -57,24 +56,24 @@ export const EMPTY_PMF_DRAFT: PmfDraft = { q1: '', q2: '', q3: '', q4: '' };
 
 export interface PmfEligibilityInput {
   explanations: number;
-  /** ISO time of this install's first run; missing or unreadable means not eligible. */
-  firstRunAt: string | undefined;
+  /** The explanation that just finished is the built-in sample (e.g. setup shown again on an older install). */
+  afterSample: boolean;
   status: PmfStatus | undefined;
-  /** The card was shown earlier in this run of the app (memory only; a restart clears it). */
-  shownThisRun: boolean;
-  now: Date;
+  /**
+   * The explanation count when the card was shown earlier in this run of the app (memory only; a
+   * restart clears it), or null when it wasn't.
+   */
+  shownAt: number | null;
 }
 
 /**
- * At least 3 completed explanations, at least 3 full days since the first run, and either never
- * shown, or shown in this same run. Never after Send or close, and never in a later run.
+ * Never shown: after a completed explanation of the person's own code, never after the sample.
+ * Shown: only in the same run and until another explanation finishes, so the next explanation, a
+ * restart, Send or close each end it for good. One ask per install.
  */
-export function pmfEligible({ explanations, firstRunAt, status, shownThisRun, now }: PmfEligibilityInput): boolean {
-  if (status && !(status === 'shown' && shownThisRun)) return false;
-  if (explanations < PMF_MIN_EXPLANATIONS) return false;
-  const first = firstRunAt ? Date.parse(firstRunAt) : Number.NaN;
-  if (Number.isNaN(first)) return false;
-  return now.getTime() - first >= PMF_MIN_DAYS * DAY_MS;
+export function pmfEligible({ explanations, afterSample, status, shownAt }: PmfEligibilityInput): boolean {
+  if (status === undefined) return explanations >= PMF_MIN_EXPLANATIONS && !afterSample;
+  return status === 'shown' && shownAt === explanations;
 }
 
 /**
@@ -86,18 +85,13 @@ export function completedExplanations(events: readonly LocalEvent[]): number {
   return events.filter((event) => event.eventType !== 'day_active' && !event.sample).length;
 }
 
-/**
- * The first-run timestamp to store when none is stored yet: the earliest valid time among the
- * evidence this computer has (the beta trial start, the oldest saved explanation), else `now`. An
- * install that updates into this version is never treated as newer than its own records show.
- */
-export function earliestFirstRun(candidates: ReadonlyArray<string | undefined>, now: Date): string {
-  let earliest = now.getTime();
-  for (const candidate of candidates) {
-    const at = candidate ? Date.parse(candidate) : Number.NaN;
-    if (!Number.isNaN(at) && at < earliest) earliest = at;
+/** Whether the newest explanation on this computer is the built-in sample (day-active markers skipped). */
+export function latestIsSample(events: readonly LocalEvent[]): boolean {
+  let latest: LocalEvent | undefined;
+  for (const event of events) {
+    if (event.eventType !== 'day_active' && (!latest || event.ts >= latest.ts)) latest = event;
   }
-  return new Date(earliest).toISOString();
+  return Boolean(latest?.sample);
 }
 
 function cappedText(value: unknown): string {
