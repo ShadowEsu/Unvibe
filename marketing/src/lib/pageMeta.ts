@@ -137,6 +137,9 @@ export const EXPLAIN_CARD_FILES: Readonly<Record<string, string>> = {
   "python-unboundlocalerror": "/og/og-explain-python-unboundlocalerror-db57a8c0.png",
   "python-unpacking-error": "/og/og-explain-python-unpacking-error-3be7a078.png",
   "pip-error": "/og/og-explain-pip-error-32264f92.png",
+  "js-async-foreach": "/og/og-explain-js-async-foreach-9c26f0d2.png",
+  "js-nullish-coalescing": "/og/og-explain-js-nullish-coalescing-52e9b97c.png",
+  "js-numeric-sort": "/og/og-explain-js-numeric-sort-9192cd64.png",
   "java-stack-trace": "/og/og-explain-java-stack-trace-69279ef8.png",
   "docker-compose": "/og/og-explain-docker-compose-b5313e94.png",
 };
