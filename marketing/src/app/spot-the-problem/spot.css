@@ -1,0 +1,146 @@
+/* /spot-the-problem pages only, on top of explain.css (its cards, head, links and mono face). */
+
+.spot-code {
+  margin: 0;
+}
+
+.spot-code figcaption {
+  margin: 0 0 0.75rem;
+  color: var(--explain-muted);
+  font: 600 0.95rem / 1.3 var(--font-mono);
+}
+
+.spot-code pre {
+  margin: 0;
+  padding: 1rem 1.1rem;
+  overflow-x: auto;
+  border-radius: calc(14px * var(--squircle-k, 1)); corner-shape: squircle;
+  background: color-mix(in srgb, var(--v-ink) 6%, var(--v-card));
+  color: var(--v-ink);
+  font: 0.95rem / 1.55 var(--font-mono);
+  tab-size: 2;
+}
+
+.spot-code pre:focus-visible {
+  outline: 3px solid var(--v-ink);
+  outline-offset: 2px;
+}
+
+/* explain.css styles inline code as a chip; a block of code is one plain run. */
+.spot-code pre code {
+  padding: 0;
+  background: none;
+  font: inherit;
+  overflow-wrap: normal;
+}
+
+/* Long lines scroll inside the block (keyboard too: the block takes focus) rather than wrap and change the code. */
+@media (max-width: 480px) {
+  .spot-code pre {
+    padding: 0.85rem 0.9rem;
+    font-size: 0.85rem;
+  }
+}
+
+.spot-options {
+  display: grid;
+  gap: 0.6rem;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.spot-option {
+  display: grid;
+  grid-template-columns: auto 1fr;
+  align-items: center;
+  gap: 0.35rem 0.85rem;
+  width: 100%;
+  min-height: 2.75rem;
+  padding: 0.8rem 1rem;
+  border: 1.5px solid var(--v-ink);
+  border-radius: calc(16px * var(--squircle-k, 1)); corner-shape: squircle;
+  background: var(--v-card);
+  color: var(--v-ink);
+  font: 500 1.02rem / 1.45 var(--font-sans);
+  text-align: left;
+  cursor: pointer;
+  transition: background-color 0.15s ease;
+}
+
+.spot-option:not([aria-disabled="true"]):hover {
+  background: color-mix(in srgb, var(--v-ink) 6%, var(--v-card));
+}
+
+.spot-option[aria-disabled="true"] {
+  cursor: default;
+}
+
+.spot-option:focus-visible {
+  outline: 3px solid var(--v-ink);
+  outline-offset: 2px;
+}
+
+.spot-option__letter {
+  display: inline-grid;
+  place-items: center;
+  width: 1.9rem;
+  height: 1.9rem;
+  border: 1.5px solid var(--v-ink);
+  border-radius: 999px;
+  font-weight: 700;
+}
+
+.spot-option__mark {
+  grid-column: 2;
+  font-size: 0.9rem;
+  font-weight: 700;
+}
+
+.spot-option.is-right {
+  background: var(--v-lime);
+}
+
+.spot-option.is-wrong {
+  background: var(--v-coral);
+}
+
+.spot-option.is-out {
+  color: var(--explain-muted);
+}
+
+.explain-card .spot-result {
+  min-height: 1.5em;
+  margin: 1rem 0 0.5rem;
+  font-weight: 700;
+}
+
+.spot-answer summary {
+  display: inline-flex;
+  align-items: center;
+  min-height: 2.75rem;
+  padding: 0 1.1rem;
+  border: 1.5px solid var(--v-ink);
+  border-radius: 999px;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.spot-answer summary:focus-visible {
+  outline: 3px solid var(--v-ink);
+  outline-offset: 2px;
+}
+
+.spot-answer[open] summary {
+  margin-bottom: 1.2rem;
+}
+
+.explain-card.spot-try p {
+  margin: 0;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .spot-option {
+    transition: none;
+  }
+}

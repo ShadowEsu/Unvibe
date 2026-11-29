@@ -8,7 +8,8 @@
  *   activate (the /activate first-visit download), redeem (after a promo code on /redeem), and on
  *   the /explain pages: explain (the page's download section), explain_answer and explain_try
  *   (their Try it box, as try_it_answer and try_it), seo_mac / seo_windows (the download on
- *   /code-explainer-mac and /code-explainer-windows), use_cases (the download section on /use-cases pages)
+ *   /code-explainer-mac and /code-explainer-windows), use_cases (the download section on /use-cases pages),
+ *   spot, spot_answer and spot_try (the /spot-the-problem pages, as explain, explain_answer and explain_try)
  *   and faq (the download section on /faq), and mobile_bar on the home page (its persistent download pill).
  * - Opens the download page (/beta) instead: nav, mobile_bar (every other page), pricing, footer, releases, build,
  *   resources. Of these, only the DownloadLink buttons (nav, releases, build, resources) also
@@ -45,6 +46,9 @@ export type DownloadSurface =
   | "seo_mac"
   | "seo_windows"
   | "use_cases"
+  | "spot"
+  | "spot_answer"
+  | "spot_try"
   | "faq"
   | "pricing"
   | "footer"
