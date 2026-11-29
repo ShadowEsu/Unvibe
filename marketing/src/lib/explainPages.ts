@@ -4212,11 +4212,11 @@ Node.js v25.7.0`,
     shows: [
       {
         concept: "the message",
-        text: "`TypeError: Cannot read properties of undefined (reading 'cost')` means the code asked for `.cost` on a value that was `undefined`. The name in brackets is the property it tried to read, not the thing that was missing. The first line, `file:///home/sam/shop/report.js:8`, names the file and line, and Node.js ended the run with exit code 1.",
+        text: "`TypeError: Cannot read properties of undefined (reading 'cost')` means the code asked for `.cost` on a value that was `undefined`. The name in parentheses is the property it tried to read, not the thing that was missing. The first line of the error, `file:///home/sam/shop/report.js:8`, names the file and line, and Node.js ended the run with exit code 1.",
       },
       {
         concept: "which value was undefined",
-        text: "The `^` sits under the `c` of `cost`, and the top `at` line says the same with `report.js:8:33`: line 8, column 33. The undefined value is the part right before it, `order.shipping`. In orders.json, order A2 has `\"shipping_cost\": 6` and no `shipping` object, so only A2 failed: A1 had already printed `A1 29.50`.",
+        text: "The `^` sits under the `c` of `cost`, and the top `at` line says the same with `report.js:8:33`: line 8, column 33. The undefined value is the part right before it, `order.shipping`. In orders.json, order A2 has `\"shipping_cost\": 6` and no `shipping` object, so the run stopped at A2: A1 had already printed `A1 29.50`, and A3 was never reached.",
       },
       {
         concept: "the stack",
@@ -4232,7 +4232,7 @@ Node.js v25.7.0`,
       "`A1 29.50` came before the error, and output from before a crash stays on screen. The error and the stack go to stderr: with `2>/dev/null` only `A1 29.50` was left, and with `>/dev/null` only the error block. Both runs ended with exit code 1.",
     ],
     watchOut:
-      "`?.` stops the crash, not the problem. `order.shipping?.cost` gave `undefined`, and adding that to the item total printed `A2 NaN` and then `revenue NaN`, with exit code 0. `order.shipping?.cost ?? 0` printed `A2 18.00` and `revenue 72.00` without a word, leaving out A2's `\"shipping_cost\": 6`. A check that skips and reports the order printed `skipped A2: no shipping object in the reply` and `revenue 54.00`.",
+      "`?.` stops the crash, not the problem. Adding `order.shipping?.cost` to the item total printed `A2 NaN` and then `revenue NaN`, with exit code 0. `order.shipping?.cost ?? 0` printed `A2 18.00` and `revenue 72.00` without a word, leaving out A2's `\"shipping_cost\": 6`. A check that skips and reports the order printed `skipped A2: no shipping object in the reply` and `revenue 54.00`.",
   },
   {
     id: "pip-error",
@@ -4294,7 +4294,7 @@ ERROR: Failed to build 'psycopg2' when getting requirements to build wheel`,
       "Dropping the pin didn't help: plain `psycopg2` downloaded `psycopg2-2.9.13.tar.gz` and stopped at the same `pg_config executable not found`. What worked was `psycopg2-binary==2.9.11`. pip downloaded a wheel made for Python 3.14, `psycopg2_binary-2.9.11-cp314-cp314-manylinux2014_x86_64.manylinux_2_17_x86_64.whl`, printed `Successfully installed` for flask, the 6 packages flask needs and `psycopg2-binary-2.9.11`, and exited with 0. The import name stays the same: `import psycopg2` worked and printed `2.9.11 (dt dec pq3 ext lo64)`.",
     ],
     watchOut:
-      "A new package name doesn't help if the old pin stays. Switching to `psycopg2-binary==2.9.9` failed the same way: pip downloaded `psycopg2-binary-2.9.9.tar.gz`, a source archive, ran the same build and printed `Error: pg_config executable not found.` along with the advice to install 'psycopg2-binary', the package it was already installing. Before you trust a fix, check that the `Downloading` line for that package names a `.whl` file, not a `.tar.gz`, as it did for `psycopg2-binary==2.9.11`.",
+      "A new package name doesn't help if the pinned version has no wheel for your Python. Switching to `psycopg2-binary==2.9.9` failed the same way: pip downloaded `psycopg2-binary-2.9.9.tar.gz`, a source archive, ran the same build and printed `Error: pg_config executable not found.` along with the advice to install 'psycopg2-binary', the package it was already installing. With `--only-binary :all:`, pip listed only `2.9.11, 2.9.12, 2.9.13` for this Python, and 2.9.9 isn't among them. Before you trust a fix, check that the `Downloading` line for that package names a `.whl` file, not a `.tar.gz`, as it did for `psycopg2-binary==2.9.11`.",
   },
   {
     id: "java-stack-trace",
@@ -4323,15 +4323,15 @@ Caused by: java.lang.NumberFormatException: For input string: " 3"
     shows: [
       {
         concept: "the first line",
-        text: "`Exception in thread \"main\"` means nothing caught the exception, so the program stopped, with exit code 1. Then come the exception's class, `java.lang.IllegalStateException`, and its message, `Bad row 3 in orders.csv`. That message is from the program's own code: line 19 of OrderLoader.java caught one error and threw this one in its place.",
+        text: "`Exception in thread \"main\"` means nothing caught the exception, so the main thread ended, and with no other threads running, the program stopped with exit code 1. Then come the exception's class, `java.lang.IllegalStateException`, and its message, `Bad row 3 in orders.csv`. That message is from the program's own code: inside a `catch`, line 19 of OrderLoader.java threw this exception in place of the one it caught.",
       },
       {
         concept: "frames",
-        text: "Each `at` line is a method that was still running, the newest first: `OrderLoader.load` at line 19 was called by `Main.run` at line 12, which was called by `Main.main` at line 8. Frames that start with `java.base/` are inside Java's own library, like the two `Integer.parseInt` lines. The first frame from the program's own package, `com.example.shop`, is the place to start reading.",
+        text: "Each `at` line is a method that was still running, the newest first: `OrderLoader.load` at line 19 was called by `Main.run` at line 12, which was called by `Main.main` at line 8. Frames that start with `java.base/` are inside Java's own library, like the 2 `Integer.parseInt` lines. The first frame from the program's own package, `com.example.shop`, is the place to start reading.",
       },
       {
         concept: "Caused by",
-        text: "`Caused by:` is the error that started it, printed because the code passed it along when it threw the new one. `NumberFormatException: For input string: \" 3\"` means `Integer.parseInt` got text that isn't a whole number, and the quotes show the space before the 3. Row 3 of orders.csv is `A1002,TEE-M, 3`, and `split(\",\")` keeps that space. The first frame from the program in this block, `OrderLoader.parseQty` at line 26, is the line that called `parseInt`.",
+        text: "`Caused by:` is the error that started it, printed because the code passed it along when it threw the new one. `NumberFormatException: For input string: \" 3\"` means `Integer.parseInt` got text that isn't a whole number, and the quotes show the space before the 3. Row 3 of orders.csv, counting the header as row 1 the way the message does, is `A1002,TEE-M, 3`, and `split(\",\")` keeps that space. The first frame from the program in this block, `OrderLoader.parseQty` at line 26, is the line that called `parseInt`.",
       },
       {
         concept: "... N more",
@@ -4339,7 +4339,7 @@ Caused by: java.lang.NumberFormatException: For input string: " 3"
       },
     ],
     notes: [
-      "Run with OpenJDK 21.0.13.1 (Temurin) on Linux, in a test project with 3 files in the package com.example.shop and an orders.csv with a header and 3 rows. Java prints file names and line numbers, not folders, so no paths appear.",
+      "Run with OpenJDK 21.0.13.1 (Temurin) on Linux, in a test project with 3 files in the package com.example.shop and an orders.csv with a header line and 3 orders. Java prints file names and line numbers, not folders, so no paths appear.",
       "Removing the space from row 3 printed `3 orders, 6 units` and exited with code 0. So did keeping the space and changing line 26 to `Integer.parseInt(raw.trim())`.",
     ],
     watchOut:
