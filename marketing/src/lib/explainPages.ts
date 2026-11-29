@@ -4334,6 +4334,167 @@ print(f"total {time.perf_counter() - START:.1f}s")`,
       "One ordinary blocking call inside async code slows every task, with no error. `time.sleep`, `requests.get` or a heavy loop in an `async def` holds the program the same way `time.sleep(1.0)` held users here: the other loads waited, and a timeout couldn't fire until the call returned. In async code, use the awaitable version, such as `await asyncio.sleep` or an async HTTP client, or hand the blocking call to `asyncio.to_thread`.",
   },
   {
+    id: "git-detached-head",
+    fileName: "git-checkout.txt",
+    sampleIsOutput: true,
+    published: "2026-11-29",
+    heading: "git detached HEAD",
+    title: "You are in 'detached HEAD' state in git, explained",
+    related: ["git-log", "git-rebase", "git-merge-conflict", "git-diff"],
+    lead: "Paste a git detached HEAD message, such as You are in 'detached HEAD' state, and Vibe explains it in plain English: what HEAD points at, why commits made there sit on no branch and how to keep them.",
+    description:
+      "Paste git's detached HEAD message or its leaving commits behind warning and get it explained in plain English. The sample is a checkout of a v1.0 tag.",
+    sampleSummary: "What git 2.55 printed when a test repository's v1.0 tag was checked out: the detached HEAD advice, the switch commands it suggests and the commit HEAD now points at. Nothing is left out.",
+    sample: `$ git checkout v1.0
+Note: switching to 'v1.0'.
+
+You are in 'detached HEAD' state. You can look around, make experimental
+changes and commit them, and you can discard any commits you make in this
+state without impacting any branches by switching back to a branch.
+
+If you want to create a new branch to retain commits you create, you may
+do so (now or later) by using -c with the switch command. Example:
+
+  git switch -c <new-branch-name>
+
+Or undo this operation with:
+
+  git switch -
+
+Turn off this advice by setting config variable advice.detachedHead to false
+
+HEAD is now at 328e60d Add the cart total`,
+    shows: [
+      {
+        concept: "the message",
+        text: "`You are in 'detached HEAD' state.` means HEAD, the pointer to what you have checked out, now points at a commit, `HEAD is now at 328e60d Add the cart total`, instead of at a branch. Checking out a tag, as here, or a commit hash does this. Nothing has gone wrong yet: the checkout ended with exit code 0.",
+      },
+      {
+        concept: "commits on no branch",
+        text: "A commit made here, `[detached HEAD 1252a80] Round the cart total`, moves HEAD and nothing else. `git status` then says `HEAD detached from v1.0`, and in the log only `(HEAD)` points at 1252a80 while main stays at 9aa988e.",
+      },
+      {
+        concept: "the fix that worked",
+        text: "`git switch -c round-total`, run before leaving, put a branch on the current commit: `Switched to a new branch 'round-total'`, and the log showed `(HEAD -> round-total)` on 1252a80. The commit now belongs to a branch like any other.",
+      },
+      {
+        concept: "getting it back",
+        text: "Already switched away? The commit still exists. `git reflog -4` listed `1252a80 HEAD@{1}: commit: Round the cart total`, and `git branch round-total 1252a80`, the command git's warning suggests, put a branch back on it.",
+      },
+    ],
+    notes: [
+      "Run with git 2.55.0 on Linux in a test repository at /home/dev/shop with 3 commits and a v1.0 tag on the second. Fixed commit dates keep the hashes the same on every run; yours will differ.",
+      "`git push` while detached stops with `fatal: You are not currently on a branch.` and suggests `git push origin HEAD:<name-of-remote-branch>`. Filled in as `git push origin HEAD:main`, it was rejected, `HEAD -> main (non-fast-forward)`, and `git push origin HEAD:round-total` failed with `not a full refname`. `git switch -c round-total` and then `git push -u origin round-total` worked.",
+    ],
+    watchOut:
+      "`git switch main` right after the commit looks like getting back to normal, but git printed `Warning: you are leaving 1 commit behind` and switched anyway, exit code 0. `git branch` then listed only main and `git log --oneline main` had no Round the cart total: the work was reachable only by its hash.",
+  },
+  {
+    id: "node-econnrefused",
+    fileName: "npm-start.log",
+    sampleIsOutput: true,
+    published: "2026-11-29",
+    heading: "Node ECONNREFUSED",
+    title: "connect ECONNREFUSED in Node.js, explained",
+    related: ["javascript", "npm-error", "sql", "curl"],
+    lead: "Paste a Node.js connection error, such as ECONNREFUSED 127.0.0.1:5432, and Vibe explains it in plain English: which address and port refused, why nothing was listening there and what to start first.",
+    description:
+      "Paste Node's connect ECONNREFUSED error for a database or API and get it explained in plain English. The sample is an app started before its Postgres database.",
+    sampleSummary: "What npm start printed when a Node.js app using pg 8.23.1 queried PostgreSQL on 127.0.0.1:5432 before any database was running: npm's script lines, where the error was thrown, the error with its fields, and Node's version line. Nothing is left out.",
+    sample: `$ npm start
+
+> shop@1.0.0 start
+> node app.js
+
+/home/dev/shop/node_modules/pg-pool/index.js:45
+    Error.captureStackTrace(err)
+          ^
+
+Error: connect ECONNREFUSED 127.0.0.1:5432
+    at /home/dev/shop/node_modules/pg-pool/index.js:45:11
+    at process.processTicksAndRejections (node:internal/process/task_queues:104:5)
+    at async file:///home/dev/shop/app.js:6:18 {
+  errno: -111,
+  code: 'ECONNREFUSED',
+  syscall: 'connect',
+  address: '127.0.0.1',
+  port: 5432
+}
+
+Node.js v25.7.0`,
+    shows: [
+      {
+        concept: "the message",
+        text: "`connect ECONNREFUSED 127.0.0.1:5432` means nothing was listening on that address and port, so the connection was refused (`errno: -111`). The app started before its database, and its first query, at `app.js:6:18`, failed with exit code 1.",
+      },
+      {
+        concept: "check the port",
+        text: "`pg_isready -h 127.0.0.1 -p 5432` asks the same address without the app: `127.0.0.1:5432 - no response`, exit code 2. For any server the question is the same: is the program you connect to running, on that address and port?",
+      },
+      {
+        concept: "the fix that worked",
+        text: "Starting PostgreSQL first fixed it. `pg_ctl` with `-w` waits until the server is ready, `pg_isready` then printed `127.0.0.1:5432 - accepting connections`, and the app printed `Connected. Orders in the database: 3`.",
+      },
+      {
+        concept: "localhost vs 127.0.0.1",
+        text: "A database on another address gives the same error. With Postgres listening on ::1 only, the IPv6 form of localhost, the app still got `connect ECONNREFUSED 127.0.0.1:5432`, while `pg_isready -h ::1` printed `::1:5432 - accepting connections`. The host in the URL has to be an address the server listens on.",
+      },
+    ],
+    notes: [
+      "Run with Node.js 25.7.0, npm 11.10.1, pg 8.23.1 and PostgreSQL 19.0 on Linux, with the project in a test folder mounted at /home/dev/shop. Each run had a network of its own with only 127.0.0.1 and ::1, so nothing else on the machine could answer.",
+      "A fetch to `http://localhost:3000/health` with no API running failed with `TypeError: fetch failed`, caused by `connect ECONNREFUSED ::1:3000` and the same for 127.0.0.1. With the API listening on 127.0.0.1, or on ::1, the same fetch got `200 ok`: Node 25 tries both addresses for localhost.",
+    ],
+    watchOut:
+      "Swapping 127.0.0.1 for localhost doesn't help while the database is down. Node tried both addresses localhost has, and the error became `AggregateError [ECONNREFUSED]` listing `connect ECONNREFUSED ::1:5432` and `connect ECONNREFUSED 127.0.0.1:5432`: the same cause in a longer message.",
+  },
+  {
+    id: "react-objects-child",
+    fileName: "objects-child.log",
+    sampleIsOutput: true,
+    published: "2026-11-29",
+    heading: "React child errors",
+    title: "Objects are not valid as a React child, explained",
+    related: ["react-useeffect", "javascript", "json", "js-typeerror"],
+    lead: "Paste a React render error, such as Objects are not valid as a React child, and Vibe explains it in plain English: which value in your JSX is an object, how to find it and what to render instead.",
+    description:
+      "Paste React's Objects are not valid as a React child error and get it explained in plain English. The sample is a Next.js page that renders an API object.",
+    sampleSummary: "What next dev 16.4.6 printed when a server component rendered {order.customer}, an object: the error with the object's keys, the error digest, the 500 response and the same error from the browser, marked [browser]. next dev's first 3 lines, which include the machine's network address, are left out.",
+    sample: `$ npx next dev
+✓ Ready in 193ms
+✓ Running next.config took 12ms
+
+⨯ Error: Objects are not valid as a React child (found: object with keys {name, email}). If you meant to render a collection of children, use an array instead.
+    at ignore-listed frames {
+  digest: '2676138308'
+}
+ GET / 500 in 643ms (next.js: 182ms, application-code: 461ms)
+[browser] Uncaught Error: Objects are not valid as a React child (found: object with keys {name, email}). If you meant to render a collection of children, use an array instead.`,
+    shows: [
+      {
+        concept: "the message",
+        text: "`Objects are not valid as a React child (found: object with keys {name, email})` means JSX tried to show a whole object, here `{order.customer}`. React renders text, numbers, elements and arrays of those, not a plain object, so the render failed with `GET / 500` and the page showed none of its content.",
+      },
+      {
+        concept: "finding the line",
+        text: "This error came with no file or line: the stack was `at ignore-listed frames`. The keys are the clue. {name, email} is the shape of customer in what getOrder returns, so the bad spot is wherever JSX uses `order.customer` on its own.",
+      },
+      {
+        concept: "the fix that worked",
+        text: "`{order.customer.name}` renders one field of the object, a string. The page returned `GET / 200` and showed `Customer: Dev Team`.",
+      },
+      {
+        concept: "Dates",
+        text: "A Date is an object too: `{order.placedAt}` gave `(found: [object Date])`. With `toLocaleDateString(\"en-US\")` on it, the page showed `Placed: 11/28/2026`.",
+      },
+    ],
+    notes: [
+      "Run with Next.js 16.4.6 (Turbopack), React 19.3.1 and Node.js 25.7.0 on Linux, with next dev in a test folder mounted at /home/dev/shop and Chromium 159 as the browser. getOrder stands in for an API call. The ready and request times change on every run.",
+      "An array of objects fails on its first item: `{order.items}` gave `(found: object with keys {item, qty})`, and for this one the browser error did point at the line, `at Page (app/page.js:10:7)`. Map the array to elements instead.",
+    ],
+    watchOut:
+      "`{String(order.customer)}` makes the error go away, and the page returned `GET / 200`, but it showed `Customer: [object Object]`. Turning the object into a string hides the problem from React; render the field you want instead.",
+  },
+  {
     id: "tar",
     fileName: "backup-site.sh",
     published: "2026-11-06",
