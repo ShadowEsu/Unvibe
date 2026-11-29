@@ -93,10 +93,10 @@ export default function UnderstandAiCodePage() {
 
         <h3 className="explain-faq__q">2. Run it once on an ordinary input</h3>
         <p>
-          2 items at 12.50 and 1 at 5.00 make 30.00, and SAVE10 takes 10% off:
+          2 items at 12.50 and 1 at 5.00 make 30.00, and <code>SAVE10</code> takes 10% off:
         </p>
         <UseCaseSample file="try_cart.py" code={TRY_CART} />
-        <UseCaseSample file="Terminal" code={TRY_CART_OUT} />
+        <UseCaseSample file="Terminal" code={TRY_CART_OUT} label="Terminal output of try_cart.py, scrolls sideways" />
         <p>
           27.0 is right. It also shows something the sentence didn&apos;t: <code>round</code> returns a number, so the
           result prints as 27.0, not 27.00. Showing it as money is left to whatever calls it.
@@ -115,7 +115,7 @@ export default function UnderstandAiCodePage() {
           each of those:
         </p>
         <UseCaseSample file="try_users.py" code={TRY_USERS} />
-        <UseCaseSample file="Terminal" code={TRY_USERS_OUT} />
+        <UseCaseSample file="Terminal" code={TRY_USERS_OUT} label="Terminal output of try_users.py, scrolls sideways" />
         <ul className="explain-notes">
           <li>
             <code>save10</code> and <code>SAVE10 </code> with a trailing space both came to 30.0: no discount and no
@@ -144,7 +144,7 @@ export default function UnderstandAiCodePage() {
 
         <h3 className="explain-faq__q">6. Predict before you run</h3>
         <p>
-          Close the chat and say what one change will do before you try it. HALF takes 50% off, so the same cart should
+          Close the chat and say what one change will do before you try it. <code>HALF</code> takes 50% off, so the same cart should
           come to 15.0. It did. When your guesses keep matching the runs, you understand the code; when one doesn&apos;t,
           that line is the next thing to read.
         </p>

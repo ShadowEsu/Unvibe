@@ -88,7 +88,7 @@ export const useCases: readonly UseCase[] = [
       "Say what it should do, run it once, trace one input, then try what real users send. Six steps on a Python function, every output from a real run.",
     summary: "Your AI wrote it and it seems to work. Six steps to understand what it does, each tried on a real function.",
     explainId: "python",
-    pillLabel: "Understand code your AI wrote",
+    pillLabel: "Understand AI code",
   },
 ];
 
