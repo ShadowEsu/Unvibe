@@ -5022,15 +5022,15 @@ FATAL ERROR: Ineffective mark-compacts near heap limit Allocation failed - JavaS
     shows: [
       {
         concept: "the message",
-        text: "The job got to `loaded 1000000 orders`, then V8 stopped it with `Ineffective mark-compacts near heap limit Allocation failed - JavaScript heap out of memory`, exit code 134. The last garbage collection freed almost nothing, because every order was still held in the rows array.",
+        text: "The job got to `loaded 1000000 orders`, then V8 stopped it with `Ineffective mark-compacts near heap limit Allocation failed - JavaScript heap out of memory`, exit code 134. The last garbage collection freed almost nothing, because every order was still held in the `rows` array.",
       },
       {
         concept: "the limit",
-        text: "NODE_OPTIONS=--max-old-space-size=128 caps the heap's main space at 128 MB; the total limit came out at 320 MB with it and 4288 MB without it on this laptop. Default limits follow the machine's memory, so a job can pass on a laptop and fail in a small container.",
+        text: "`NODE_OPTIONS=--max-old-space-size=128` caps the heap's main space at 128\u00a0MB; the total limit came out at 320\u00a0MB with it and 4288\u00a0MB without it on this laptop. Default limits follow the machine's memory, so a job can pass on a laptop and fail in a small container.",
       },
       {
         concept: "the fix that worked",
-        text: "Writing each batch of 10000 rows as it arrives keeps one batch in memory instead of every order. Under the same 128 MB limit the job printed `wrote 3000000 orders to orders.csv`, and wc -l counted 3000000 lines.",
+        text: "Writing each batch of 10,000 rows as it arrives keeps one batch in memory instead of every order. Under the same 128\u00a0MB limit the job printed `wrote 3000000 orders to orders.csv`, and `wc -l` counted 3,000,000 lines.",
       },
       {
         concept: "a cache that never forgets",
@@ -5038,11 +5038,11 @@ FATAL ERROR: Ineffective mark-compacts near heap limit Allocation failed - JavaS
       },
     ],
     notes: [
-      "Run with Node.js 25.7.0 on Linux in a test folder mounted at /home/dev/orders-export, with NODE_OPTIONS=--max-old-space-size=128. The GC timings and addresses change on every run.",
-      "Keeping the cache to its 1000 most recent entries fixed the server: all 5000000 requests went through, with `cache holds 1000` at every checkpoint.",
+      "Run with Node.js 25.7.0 on Linux in a test folder mounted at /home/dev/orders-export, with `NODE_OPTIONS=--max-old-space-size=128`. The GC timings and addresses change on every run.",
+      "Keeping the cache to its 1,000 most recent entries fixed the server: all 5 million requests went through, with `cache holds 1000` at every checkpoint.",
     ],
     watchOut:
-      "Doubling the limit to 256 MB only moved the crash: the job loaded 2000000 orders instead of 1000000, then failed with the same fatal error. Memory that grows with the input runs out at some size, whatever the limit.",
+      "Doubling the limit to 256\u00a0MB only moved the crash: the job loaded 2 million orders instead of 1 million, then failed with the same fatal error. Memory that grows with the input runs out at some size, whatever the limit.",
   },
   {
     id: "sql-group-by",
@@ -5050,7 +5050,7 @@ FATAL ERROR: Ineffective mark-compacts near heap limit Allocation failed - JavaS
     sampleIsOutput: true,
     published: "2026-11-29",
     heading: "SQL GROUP BY errors",
-    title: "Must appear in the GROUP BY clause, explained",
+    title: "SQL: must appear in the GROUP BY clause, explained",
     related: ["sql", "sql-joins", "sqlite", "supabase-rls"],
     lead: "Paste a SQL GROUP BY error, such as column must appear in the GROUP BY clause, and Vibe explains it in plain English: why the column has no single value per group and the fixes that keep your totals right.",
     description:
@@ -5069,7 +5069,7 @@ LINE 1: SELECT c.name, o.status, SUM(o.total) AS revenue
     shows: [
       {
         concept: "the message",
-        text: "`column \"o.status\" must appear in the GROUP BY clause or be used in an aggregate function` marks `o.status` on line 1. GROUP BY c.name folds each customer's orders into one row, and the query asks that row for a status without saying which one.",
+        text: "`column \"o.status\" must appear in the GROUP BY clause or be used in an aggregate function` marks `o.status` on line 1. `GROUP BY c.name` folds each customer's orders into one row, and the query asks that row for a status without saying which one.",
       },
       {
         concept: "one row, many values",
@@ -5081,7 +5081,7 @@ LINE 1: SELECT c.name, o.status, SUM(o.total) AS revenue
       },
       {
         concept: "grouping by the key",
-        text: "Grouping by the customer's primary key, `GROUP BY c.id`, lets the query select c.name and c.email as well, since each id has exactly one of each. PostgreSQL accepted it and returned the same 3 totals.",
+        text: "Grouping by the customer's primary key, `GROUP BY c.id`, lets the query select `c.name` and `c.email` as well, since each id has exactly one of each. PostgreSQL accepted it and returned the same 3 totals.",
       },
     ],
     notes: [
@@ -5133,7 +5133,7 @@ fatal: not a git repository (or any of the parent directories): .git`,
     ],
     notes: [
       "Run with git 2.55.0, Node.js 25.7.0 and npm 11.10.1 on Linux, in a test folder mounted at /home/dev; the repository's commit dates are fixed, so the commit id is the same on every run.",
-      "The failed step still left something behind: the redirect created an empty COMMIT file before git failed, and `ls -a` listed it afterwards.",
+      "The failed step still left something behind: the redirect created an empty `COMMIT` file before git failed, and `ls -a` listed it afterwards.",
     ],
     watchOut:
       "Running `git init` makes the not a git repository error go away, but the new repository has no commits yet. The build failed at the same step with a different message, `fatal: Needed a single revision`, exit code 128.",
