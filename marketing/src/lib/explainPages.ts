@@ -4349,7 +4349,7 @@ Caused by: java.lang.NumberFormatException: For input string: " 3"
     id: "docker-compose",
     fileName: "docker-compose.yml",
     published: "2026-11-28",
-    heading: "docker-compose.yml files",
+    heading: "Docker Compose files",
     title: "docker-compose.yml explained, line by line",
     related: ["yaml", "env", "sql", "bash"],
     lead: "Paste the docker-compose.yml your AI wrote and Vibe explains what each service runs, where its settings come from and what starts first, so you can tell whether it does what you asked.",
