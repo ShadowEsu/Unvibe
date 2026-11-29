@@ -5975,7 +5975,7 @@ Total billed: 77.50`,
   },
   {
     id: "sql-count-null",
-    fileName: "orders-per-customer.txt",
+    fileName: "order-counts.txt",
     sampleIsOutput: true,
     published: "2026-11-29",
     heading: "SQL COUNT and NULL",

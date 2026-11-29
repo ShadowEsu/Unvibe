@@ -48,7 +48,7 @@ export const EXPLAIN_CARD_FILES: Readonly<Record<string, string>> = {
   bashrc: "/og/og-explain-bashrc-6b3bd189.png",
   chmod: "/og/og-explain-chmod-8b08365a.png",
   "python-zip-truncation": "/og/og-explain-python-zip-truncation-173695e0.png",
-  "sql-count-null": "/og/og-explain-sql-count-null-66926249.png",
+  "sql-count-null": "/og/og-explain-sql-count-null-a47e1462.png",
   "sql-having": "/og/og-explain-sql-having-fc92c470.png",
   find: "/og/og-explain-find-00cd4952.png",
   c: "/og/og-explain-c-fbf7085c.png",
