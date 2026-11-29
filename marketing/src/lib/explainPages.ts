@@ -5929,6 +5929,143 @@ Vary: Origin
       "An error status doesn't make curl fail. For a missing page the server answered `HTTP/1.1 404 Not Found` and curl exited with code 0, so a script that checks only the exit code sees success. With `-f`, curl exited with code 22 on the 404.",
   },
   {
+    id: "python-zip-truncation",
+    fileName: "billing-run.txt",
+    sampleIsOutput: true,
+    published: "2026-11-29",
+    heading: "Python zip lengths",
+    title: "Python zip with different lengths, explained",
+    related: ["python", "python-traceback", "csv", "json"],
+    lead: "Paste a Python loop where zip loses items, such as zip(customers, amounts), and Vibe explains it in plain English: why zip stops at the shortest list, how strict=True catches it and what zip_longest does.",
+    description:
+      "Paste a Python zip loop that skips items and get it explained in plain English. The sample is a billing run that bills 3 of 4 customers without an error.",
+    sampleSummary: "What Python 3.14 printed when a billing script read 4 customer names and 3 amounts and paired them with zip: the counts it read, the invoices it wrote and the total. Nothing is left out.",
+    sample: `$ python3 bill.py
+Reading customers.txt: 4 names
+Reading amounts.txt: 3 amounts
+  ana: 40.00
+  ben: 15.50
+  cho: 22.00
+Invoices written: 3
+Total billed: 77.50`,
+    shows: [
+      {
+        concept: "what happened",
+        text: "The script read `4 names` and `3 amounts`, printed `Invoices written: 3` and never mentioned dee. zip raised no error and the exit code was 0, so the missing invoice shows up only if you compare the counts.",
+      },
+      {
+        concept: "shortest wins",
+        text: "zip pairs items until the shortest input runs out and drops the rest without a word: 4 names and 3 amounts gave `[('ana', 40.0), ('ben', 15.5), ('cho', 22.0)]`.",
+      },
+      {
+        concept: "the fix that worked",
+        text: "`zip(customers, amounts, strict=True)` turns the silent drop into an error once the short list runs out: `zip() argument 2 is shorter than argument 1`, exit code 1. Then fix the data, here dee's missing line in amounts.txt.",
+      },
+      {
+        concept: "zip_longest",
+        text: "itertools.zip_longest goes on to the end of the longest input and fills the gaps with None. With a check for None, the run printed `dee: no amount, invoice not written` and still billed the other 3.",
+      },
+    ],
+    notes: [
+      "Run with Python 3.14.7 on Linux in a test folder mounted at /home/dev/billing, with no packages installed.",
+      "map over 2 lists stops at the shortest the same way: adding [1, 2, 3] and [10, 20] item by item gave `[11, 22]`.",
+    ],
+    watchOut:
+      "zip_longest on its own swaps one bug for another: dee's amount arrives as None, and formatting it stopped the run with `unsupported format string passed to NoneType.__format__` after 3 invoices.",
+  },
+  {
+    id: "sql-count-null",
+    fileName: "orders-per-customer.txt",
+    sampleIsOutput: true,
+    published: "2026-11-29",
+    heading: "SQL COUNT and NULL",
+    title: "SQL COUNT(*) vs COUNT(column): NULLs, explained",
+    related: ["sql", "sql-joins", "sqlite", "supabase-rls"],
+    lead: "Paste a SQL count that looks wrong, such as COUNT(*) over a LEFT JOIN, and Vibe explains it in plain English: which rows COUNT(*) counts, which NULLs COUNT(column) skips and which one your report needs.",
+    description:
+      "Paste a SQL query whose COUNT looks wrong and get it explained in plain English. The sample is a LEFT JOIN report that gives a customer with no orders 1.",
+    sampleSummary: "What PostgreSQL 19 returned for a report of orders per customer using COUNT(*) over a LEFT JOIN, where dee has no orders: the 4 customers and their counts. Nothing is left out.",
+    sample: `$ psql -f orders-per-customer.sql
+ name | orders 
+------+--------
+ ana  |      3
+ ben  |      1
+ cho  |      1
+ dee  |      1
+(4 rows)`,
+    shows: [
+      {
+        concept: "what happened",
+        text: "dee has no orders, yet the report gave dee 1, the same as ben and cho, with no error. The LEFT JOIN keeps dee as one row with NULL in every orders column, and COUNT(*) counts that row.",
+      },
+      {
+        concept: "star versus column",
+        text: "COUNT(*) counts rows; COUNT(column) counts rows where that column isn't NULL. On 4 customers, 2 of them without a phone, the query gave `all_rows` 4 and `with_phone` 2.",
+      },
+      {
+        concept: "the fix that worked",
+        text: "Counting a column from the joined table, `COUNT(o.id)`, skips dee's NULL row. The report gave dee 0 and kept ana at 3.",
+      },
+      {
+        concept: "AVG skips them too",
+        text: "AVG skipped the NULLs the same way. Only 2 of the 5 orders have a rating, so `AVG(rating)` gave 4.0000000000000000, while the sum spread over all 5 orders gave 1.6000000000000000.",
+      },
+    ],
+    notes: [
+      "Run with PostgreSQL 19.0 and psql on Linux, with a new database for each run, in a test folder mounted at /home/dev/shop.",
+      "To count only some rows in PostgreSQL, `COUNT(*) FILTER (WHERE total > 20)` gave 3 of the 5 orders in the same query as the full count.",
+    ],
+    watchOut:
+      "Wrapping it as `COALESCE(COUNT(*), 0)` changes nothing: COUNT returns a number even for dee, and the extra row is still counted, so dee stayed at 1.",
+  },
+  {
+    id: "sql-having",
+    fileName: "top-customers.txt",
+    sampleIsOutput: true,
+    published: "2026-11-29",
+    heading: "SQL WHERE vs HAVING",
+    title: "SQL WHERE vs HAVING: filtering on SUM and COUNT",
+    related: ["sql", "sql-joins", "sqlite", "supabase-rls"],
+    lead: "Paste a SQL error about aggregates, such as aggregate functions are not allowed in WHERE, and Vibe explains it in plain English: when WHERE runs, when HAVING runs and which filter goes where.",
+    description:
+      "Paste a SQL aggregate error or a WHERE vs HAVING question and get it explained in plain English. The sample filters customers by total spent in WHERE.",
+    sampleSummary: "What PostgreSQL 19 printed for a query meant to list customers who spent more than 100, with SUM(total) > 100 in the WHERE clause: the query as psql read it, then the error and the position it marks. Nothing is left out.",
+    sample: `$ psql -a -f top-customers.sql
+-- customers who spent more than 100
+SELECT customer, SUM(total) AS spent
+FROM orders
+WHERE SUM(total) > 100
+GROUP BY customer
+ORDER BY spent DESC;
+psql:top-customers.sql:6: ERROR:  aggregate functions are not allowed in WHERE
+LINE 3: WHERE SUM(total) > 100
+              ^`,
+    shows: [
+      {
+        concept: "the message",
+        text: "`aggregate functions are not allowed in WHERE` points at line 3 of the query, `WHERE SUM(total) > 100`. WHERE looks at one order row at a time, before GROUP BY has formed the customers, so there's no SUM yet to compare.",
+      },
+      {
+        concept: "WHERE comes first",
+        text: "WHERE filters rows before grouping. With `WHERE status = 'paid'`, ben's refunded order was gone before the sum, so ben came out with 1 order and 90.00.",
+      },
+      {
+        concept: "the fix that worked",
+        text: "`HAVING SUM(total) > 100` after GROUP BY filters the groups once their sums exist. The query returned dee at 130.00, ben at 120.00 and ana at 115.00.",
+      },
+      {
+        concept: "both together",
+        text: "WHERE and HAVING can work in one query: WHERE status = 'paid' dropped the refund first, then HAVING kept customers over 100. Ben fell to 90.00 and left the list; dee and ana stayed.",
+      },
+    ],
+    notes: [
+      "Run with PostgreSQL 19.0 and psql on Linux, with a new database for each run, in a test folder mounted at /home/dev/shop. psql printed the error but exited 0: a script run with -f carries on past errors unless ON_ERROR_STOP is set.",
+      "SQLite accepted the alias: the same `HAVING spent > 100` query returned dee, ben and ana there, so a query tested on SQLite can fail on PostgreSQL.",
+    ],
+    watchOut:
+      "Using the alias, `HAVING spent > 100`, fails in PostgreSQL, which stopped with `column \"spent\" does not exist`. Repeat the expression, SUM(total), in HAVING.",
+  },
+  {
     id: "dns-records",
     fileName: "notes-app.zone",
     heading: "DNS records",
