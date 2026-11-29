@@ -3949,7 +3949,7 @@ create policy "update own todos" on todos
     heading: "Java null pointer errors",
     title: "Java NullPointerException: Cannot invoke, explained",
     related: ["java-stack-trace", "java", "kotlin", "csv"],
-    lead: "Paste a Java NullPointerException, such as Cannot invoke \"String.length()\" because \"<local1>\" is null, and Vibe explains it in plain English: which value was null, where it came from and what to do when it's missing.",
+    lead: "Paste a Java NullPointerException, such as Cannot invoke \"String.length()\", and Vibe explains it in plain English: which value was null, where it came from and what to do when it's missing.",
     description:
       "Paste a Java NullPointerException with a Cannot invoke message and get it explained in plain English, free online. The sample is a Map lookup that was null.",
     sampleSummary: "What Java 25 printed when a shipping CLI looked up a country that had no entry in a Map of zones: the 2 labels printed before it, the helpful NullPointerException message, and the stack from the lookup down to main. Nothing is left out.",
