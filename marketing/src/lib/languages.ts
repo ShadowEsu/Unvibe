@@ -721,7 +721,7 @@ export const languages: Language[] = [
     id: "js-max-call-stack",
     name: "JS call stack error",
     categories: ["web", "backend"],
-    blurb: "What JavaScript prints when calls nest without end: RangeError: Maximum call stack size exceeded, from recursion with no way out or a setter that sets itself.",
+    blurb: "What JavaScript prints when calls nest too deep: RangeError: Maximum call stack size exceeded, from recursion with no way out or a setter that sets itself.",
     concepts: ["the message", "reading the stack", "the fix that worked", "a setter calling itself"],
     frameworks: ["Node.js", "React", "Next.js", "Express"],
     learningPath: ["Spot the repeated frame", "Find the exit condition", "Detect cycles in data", "Use a loop for deep lists"],

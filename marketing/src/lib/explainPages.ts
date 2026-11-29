@@ -3789,7 +3789,7 @@ Node.js v25.7.0`,
     shows: [
       {
         concept: "the message",
-        text: "`RangeError: Maximum call stack size exceeded` means a function called itself so many times, without returning, that Node hit its limit on nested calls. The first 3 paths printed; then `path` met Sale, whose parent Clearance has Sale as its parent, so it never reached a category without one.",
+        text: "`RangeError: Maximum call stack size exceeded` usually means a function kept calling itself without returning, until Node hit its limit on nested calls. The first 3 paths printed; then `path` met Sale, whose parent Clearance has Sale as its parent, so it never reached a category without one.",
       },
       {
         concept: "reading the stack",
@@ -3847,12 +3847,12 @@ ValueError: invalid literal for int() with base 10: 'qty'`,
       },
       {
         concept: "typed input",
-        text: "Typed input fails the same way: `int(input())` given 2.5 raised `invalid literal for int() with base 10: '2.5'`, and an empty line raised it with `''`. int() takes whole numbers only, so check typed input before converting it.",
+        text: "Typed input fails the same way: `int(input())` given 2.5 raised `invalid literal for int() with base 10: '2.5'`, and an empty line raised it with `''`. int() reads only whole-number text, so check typed input before converting it.",
       },
     ],
     notes: [
       "Run with Python 3.14.7 on Linux in a test folder mounted at /home/dev/shop. The input() answers came through a pipe, so the prompt and the traceback share a line.",
-      "`int()` ignores spaces and a trailing newline, so `\" 3\\n\"` gave 3, but a thousands separator isn't a digit: `int(\"3,000\")` raised `invalid literal for int() with base 10: '3,000'`.",
+      "`int()` ignores spaces and newlines around the number, so `\" 3\\n\"` gave 3, but a thousands separator isn't a digit: `int(\"3,000\")` raised `invalid literal for int() with base 10: '3,000'`.",
     ],
     watchOut:
       "`int(float(input()))` lets 2.5 through but drops the .5 without a word: the order became `Ordering 2 mugs at $12.50: $25.00`, exit code 0. Decide what 2.5 mugs should mean instead of letting int() cut it.",
@@ -3909,7 +3909,7 @@ https://nextjs.org/docs/messages/module-not-found`,
       "Import paths are case-sensitive on Linux: `import Notes from \"./notes\"` with the file named Notes.js gave `Can't resolve './notes'`. macOS and Windows usually ignore case, so this can break only on a Linux build server.",
     ],
     watchOut:
-      "The webpack answer found online, `config.resolve.fallback` with `fs: false` in next.config.mjs, no longer applies. `next dev` in Next.js 16 runs Turbopack, and with that config it stopped right after starting, saying the build uses Turbopack with a webpack config and no turbopack config. The page never loaded.",
+      "The webpack answer found online, `config.resolve.fallback` with `fs: false` in next.config.mjs, doesn't apply to next dev's default build in Next.js 16. `next dev` in Next.js 16 runs Turbopack, and with that config it stopped right after starting, saying the build uses Turbopack with a webpack config and no turbopack config. The page never loaded.",
   },
   {
     id: "tailwind",
