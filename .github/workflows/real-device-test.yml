@@ -1134,7 +1134,8 @@ jobs:
       # removed nothing); the script adds it again for its last launch, as the install step does. The raw net log stays in
       # $RUNNER_TEMP/netlog-d5 (never uploaded); the script keeps only time, method, path and status.
       - name: Walk the D5 button rows (d5 rows)
-        if: inputs.d5 != '' && env.UNVIBE_EXE != '' && env.VSCODE != ''
+        # The Defender modes on Windows walk in the step after next instead (snapshots while it runs).
+        if: inputs.d5 != '' && env.UNVIBE_EXE != '' && env.VSCODE != '' && !((inputs.d5 == 'auto-defender' || inputs.d5 == 'anywhere-av') && matrix.label == 'windows')
         # Ends before the job does (anywhere: 60 minutes), so the uploads after it still run (run 46216566166's Windows
         # job hit its limit inside this step and uploaded nothing).
         timeout-minutes: ${{ startsWith(inputs.d5, 'anywhere') && inputs.d5 != 'anywhere-ai' && 50 || 300 }}
@@ -1165,6 +1166,32 @@ jobs:
           rm -rf "$NETLOG_DIR"
           cat "$SHOTS_DIR/report-d5-$UNVIBE_OS.txt" || true
           exit $status
+
+      # d5=anywhere-av and auto-defender, Windows: runs 46236799620 and 44982193648 lost their runner inside the walk
+      # and left no log or artifact. The same walk runs inside a local JavaScript action (.github/actions/qa-av-walk),
+      # which uploads the walk's text files and a machine-load log (av-load.txt) every 2 minutes as
+      # unvibe-windows-av-snap-<nn>; only an action gets the artifact service's token, and the harness never sees it.
+      - name: Get the artifact client for the walk's snapshots (d5=anywhere-av or auto-defender, Windows)
+        if: (inputs.d5 == 'auto-defender' || inputs.d5 == 'anywhere-av') && matrix.label == 'windows' && env.UNVIBE_EXE != '' && env.VSCODE != ''
+        shell: bash
+        run: |
+          mkdir -p "$RUNNER_TEMP/av-art" && cd "$RUNNER_TEMP/av-art"
+          npm init -y > /dev/null && npm install --no-audit --no-fund @actions/artifact@6.3.1 > /dev/null
+          cd "$GITHUB_WORKSPACE" && cp app/e2e/d5-button.mjs app/e2e/png.mjs app/e2e/netlog.mjs app/e2e/cdp-launch.mjs "$RUNNER_TEMP/pw/"
+
+      - name: Walk the D5 rows with snapshots (d5=anywhere-av or auto-defender, Windows)
+        if: (inputs.d5 == 'auto-defender' || inputs.d5 == 'anywhere-av') && matrix.label == 'windows' && env.UNVIBE_EXE != '' && env.VSCODE != ''
+        timeout-minutes: ${{ inputs.d5 == 'anywhere-av' && 50 || 300 }}
+        uses: ./.github/actions/qa-av-walk
+        env:
+          SHOTS_DIR: ${{ runner.temp }}/d5
+          UNVIBE_OS: ${{ matrix.label }}
+          D5: ${{ inputs.d5 }}
+          D5_ROWS: ${{ inputs.d5_rows }}
+          D5_PROFILE: ${{ runner.temp }}/d5-profile
+          D5_ID: qa-d5-${{ github.run_id }}-${{ github.run_attempt }}-${{ matrix.label }}
+          NETLOG_DIR: ${{ runner.temp }}/netlog-d5
+          VSCODE_DATA: ${{ runner.temp }}/d5-vscode
 
       # d5=auto-defender (SHOULD-384c) and anywhere-av (SHOULD-402e), Windows, judged: the reads (auto-reads.txt: launch
       # X's auto reads, at least 10; anywhere-reads.txt: select anywhere's reads in Chrome and Notepad, at least 20), then

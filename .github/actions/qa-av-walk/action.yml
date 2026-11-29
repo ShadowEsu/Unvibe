@@ -1,0 +1,8 @@
+name: QA D5 walk with snapshots (Defender modes, Windows)
+description: >-
+  QA only (real-device-test.yml, d5=anywhere-av and d5=auto-defender on Windows). Runs app/e2e/d5-button.mjs and, while
+  it runs, uploads its text files and a machine-load log every 2 minutes as artifacts, so a runner that is lost inside
+  the walk still leaves its last snapshot.
+runs:
+  using: node24
+  main: index.mjs
