@@ -5576,7 +5576,7 @@ Imported 0 orders, 0 units`,
       },
       {
         concept: "sum, then max",
-        text: "The same thing happens inside one line of math. `sum(quantities)` used up the generator and printed `Total units: 7`, so `max(quantities)` got nothing and stopped with `max() iterable argument is empty`, exit code 1.",
+        text: "The same thing happens with 2 calls on one generator expression. `sum(quantities)` used up the generator and printed `Total units: 7`, so `max(quantities)` on the next line got nothing and stopped with `max() iterable argument is empty`, exit code 1.",
       },
     ],
     notes: [
