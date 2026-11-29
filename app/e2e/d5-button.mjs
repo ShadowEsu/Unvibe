@@ -3594,6 +3594,13 @@ async function runZ(app, companion) {
 // taking turns (16 s apart, as launch Z), Unvibe's reads counted, and the titled windows listed every 5 selections.
 const AV_N = 20;
 async function runAv(ctx) {
+  // d5_rows=idle (a diagnosis: runs 46258943734 and 46281163298 lost their runner within a minute of the first
+  // selection, the machine idle at the last sample): 10 minutes with Unvibe running, auto mode on and no selection,
+  // before the passes, so a runner lost during them was not lost to the reads.
+  if (ZROWS.includes('idle')) {
+    note('SHOULD-402e idle first', '10 minutes with Unvibe running, auto mode on and no selection, before the passes (d5_rows=idle)');
+    for (let m = 1; m <= 10; m++) { await sleep(60000); progress(`.. SHOULD-402e idle: ${m} of 10 minutes, no selection yet`); }
+  }
   const winKey = (w) => `${w.name}|${w.title}`;
   const wins = () => {
     try { const v = win32('wins', 'all'); return Array.isArray(v) ? v : v ? [v] : []; } catch (e) { note('SHOULD-402e windows', `not listed: ${short(e)}`); return []; }

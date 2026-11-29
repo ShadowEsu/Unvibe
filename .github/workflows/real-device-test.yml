@@ -132,7 +132,7 @@ on:
         required: false
         default: ""
       d5_rows:
-        description: "d5=anywhere launch Z sections, comma separated: chrome, native (or one app: textedit, notes, terminal, notepad, console), cost. Empty: all"
+        description: "d5=anywhere launch Z sections, comma separated: chrome, native (or one app: textedit, notes, terminal, notepad, console), cost. Empty: all. d5=anywhere-av: idle waits 10 minutes before the selections (diagnosis)"
         required: false
         default: ""
 
