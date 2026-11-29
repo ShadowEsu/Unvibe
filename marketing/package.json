@@ -11,7 +11,8 @@
     "test": "tsx --test 'src/**/*.test.ts'",
     "check:canonicals": "node scripts/check-canonicals.mjs",
     "diagnose:waitlist": "tsx scripts/diagnose-waitlist.ts",
-    "verify:supabase-waitlist": "tsx scripts/verify-supabase-waitlist.ts"
+    "verify:supabase-waitlist": "tsx scripts/verify-supabase-waitlist.ts",
+    "pages:counted": "tsx scripts/counted-pages.ts"
   },
   "dependencies": {
     "@hookform/resolvers": "^5.4.0",
