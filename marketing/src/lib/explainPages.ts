@@ -5206,7 +5206,7 @@ Total          46.69`,
     ],
     notes: [
       "Run with Node.js 25.7.0 on Linux in a test folder mounted at /home/dev/shop, with no packages installed.",
-      "`??` can't be mixed with || or && without parentheses: `s.discountPercent ?? s.legacyDiscount || 10` stopped with `Nullish coalescing operator(??) requires parens when mixing with logical operators`. Write `(a ?? b) || c` or `a ?? (b || c)`.",
+      "`??` can't be mixed with || or && without parentheses. With `settings.discountPercent ?? settings.legacyDiscount || 10` in checkout.js, Node stopped before printing anything: `SyntaxError: Unexpected token '||'`. Write `(a ?? b) || c` or `a ?? (b || c)`.",
     ],
     watchOut:
       "Rewriting the defaults as ternaries, `settings.discountPercent ? settings.discountPercent : 10`, tests truthiness the same way `||` does. The output matched the bug line for line: 10% off, 3.00 gift wrap, 4.99 shipping, total 46.69.",
