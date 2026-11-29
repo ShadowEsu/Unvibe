@@ -37,3 +37,8 @@
     gap: 2rem;
   }
 }
+
+/* Sources: one line per product, its pages separated by " · ", links at the text's size. */
+.vs-sources li .paper-text-link {
+  font-size: inherit;
+}

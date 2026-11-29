@@ -51,7 +51,9 @@ export default function FaqPage() {
                 <p>{item.answer}</p>
                 {item.more ? (
                   <p>
-                    <Link href={item.more.href}>{item.more.label}</Link>
+                    <Link className="dg-faq__more" href={item.more.href}>
+                      {item.more.label} <span aria-hidden="true">→</span>
+                    </Link>
                   </p>
                 ) : null}
               </details>

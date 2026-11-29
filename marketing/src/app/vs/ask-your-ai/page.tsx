@@ -1,6 +1,6 @@
 import type { Metadata } from "next";
 import Link from "next/link";
-import type { ReactNode } from "react";
+import { Fragment, type ReactNode } from "react";
 import { UseCaseFacts } from "@/components/paper/UseCaseParts";
 import { FREE_MONTHLY_ALLOWANCE, SIGNED_OUT_ALLOWANCE } from "@/lib/allowance";
 import { breadcrumbJsonLd, jsonLdScript } from "@/lib/jsonLd";
@@ -24,27 +24,52 @@ const PATH = "/vs/ask-your-ai";
  */
 const CHECKED = "28 Nov 2026";
 
-/** Their own pages: every sentence here about another product rests on one of these. */
+/** Their own pages, by product: every sentence here about another product rests on one of these. */
 const SOURCES = [
-  { label: "Cursor: Ask mode", href: "https://cursor.com/help/ai-features/ask-mode.md" },
-  { label: "Cursor: code understanding", href: "https://cursor.com/for/code-understanding" },
-  { label: "Cursor: conversation search", href: "https://cursor.com/help/ai-features/conversation-search.md" },
-  { label: "Cursor: install", href: "https://cursor.com/help/getting-started/install.md" },
-  { label: "Cursor: pricing", href: "https://cursor.com/pricing" },
-  { label: "GitHub Copilot: Chat cheat sheet", href: "https://docs.github.com/en/copilot/reference/chat-cheat-sheet" },
-  { label: "GitHub Copilot: Chat in your IDE", href: "https://docs.github.com/en/copilot/how-tos/copilot-in-your-ide/chat-with-copilot/chat-in-ide" },
-  { label: "GitHub Copilot: Chat on GitHub", href: "https://docs.github.com/en/copilot/how-tos/copilot-on-github/chat-with-copilot/chat-in-github" },
-  { label: "GitHub Copilot: plans", href: "https://github.com/features/copilot/plans" },
-  { label: "ChatGPT: using ChatGPT", href: "https://learn.chatgpt.com/docs/use-chatgpt" },
-  { label: "ChatGPT: code blocks", href: "https://help.openai.com/en/articles/20001246-working-with-writing-blocks-and-code-blocks-in-chatgpt" },
-  { label: "ChatGPT: work with apps on macOS", href: "https://help.openai.com/en/articles/10119604-work-with-apps-on-macos" },
-  { label: "ChatGPT: browser extension", href: "https://learn.chatgpt.com/docs/chrome-extension" },
-  { label: "ChatGPT: study mode", href: "https://help.openai.com/en/articles/11780217-using-study-mode-in-chatgpt" },
-  { label: "ChatGPT: pricing", href: "https://chatgpt.com/pricing" },
-  { label: "Claude Code: VS Code", href: "https://code.claude.com/docs/en/vs-code" },
-  { label: "Claude Code: output styles", href: "https://code.claude.com/docs/en/output-styles" },
-  { label: "Claude: chat search and memory", href: "https://support.claude.com/en/articles/11817273-use-claude-s-chat-search-and-memory-to-build-on-previous-context" },
-  { label: "Claude: pricing", href: "https://claude.com/pricing" },
+  {
+    product: "Cursor",
+    links: [
+      { label: "Ask mode", href: "https://cursor.com/help/ai-features/ask-mode.md" },
+      { label: "code understanding", href: "https://cursor.com/for/code-understanding" },
+      { label: "conversation search", href: "https://cursor.com/help/ai-features/conversation-search.md" },
+      { label: "install", href: "https://cursor.com/help/getting-started/install.md" },
+      { label: "pricing", href: "https://cursor.com/pricing" },
+    ],
+  },
+  {
+    product: "GitHub Copilot",
+    links: [
+      { label: "Chat cheat sheet", href: "https://docs.github.com/en/copilot/reference/chat-cheat-sheet" },
+      { label: "Chat in your IDE", href: "https://docs.github.com/en/copilot/how-tos/copilot-in-your-ide/chat-with-copilot/chat-in-ide" },
+      { label: "Chat on GitHub", href: "https://docs.github.com/en/copilot/how-tos/copilot-on-github/chat-with-copilot/chat-in-github" },
+      { label: "plans", href: "https://github.com/features/copilot/plans" },
+    ],
+  },
+  {
+    product: "ChatGPT",
+    links: [
+      { label: "using ChatGPT", href: "https://learn.chatgpt.com/docs/use-chatgpt" },
+      { label: "code blocks", href: "https://help.openai.com/en/articles/20001246-working-with-writing-blocks-and-code-blocks-in-chatgpt" },
+      { label: "work with apps on macOS", href: "https://help.openai.com/en/articles/10119604-work-with-apps-on-macos" },
+      { label: "browser extension", href: "https://learn.chatgpt.com/docs/chrome-extension" },
+      { label: "study mode", href: "https://help.openai.com/en/articles/11780217-using-study-mode-in-chatgpt" },
+      { label: "pricing", href: "https://chatgpt.com/pricing" },
+    ],
+  },
+  {
+    product: "Claude Code",
+    links: [
+      { label: "VS Code", href: "https://code.claude.com/docs/en/vs-code" },
+      { label: "output styles", href: "https://code.claude.com/docs/en/output-styles" },
+    ],
+  },
+  {
+    product: "Claude",
+    links: [
+      { label: "chat search and memory", href: "https://support.claude.com/en/articles/11817273-use-claude-s-chat-search-and-memory-to-build-on-previous-context" },
+      { label: "pricing", href: "https://claude.com/pricing" },
+    ],
+  },
 ] as const;
 
 const title = "Unvibe vs. asking Cursor, Copilot, ChatGPT or Claude";
@@ -138,10 +163,12 @@ export default async function VsAskYourAiPage() {
           heading="Where it works"
           ai={
             <>
-              Each works in its own editor, terminal, chat app or website, and some reach further. ChatGPT Classic for
-              macOS can read code you select in editors such as VS Code and Xcode and in Terminal, and its browser
-              extension brings text you highlight on a web page into a chat. Copilot Chat is available from any page on
-              GitHub, and Claude Code sees the code you highlight in VS Code.
+              Each works in the editors, terminals, chat apps or websites it supports. GitHub Copilot, for example,
+              works in VS Code, Visual Studio, JetBrains IDEs, Xcode and other editors, and in its own CLI and apps.
+              Some reach further. ChatGPT Classic for macOS can read code you select in editors such as VS Code and
+              Xcode and in Terminal, and its browser extension brings text you highlight on a web page into a chat.
+              Copilot Chat is available from any page on GitHub, and Claude Code sees the code you highlight in VS
+              Code.
             </>
           }
           unvibe={
@@ -156,10 +183,10 @@ export default async function VsAskYourAiPage() {
           heading="Your level"
           ai={
             <>
-              You say it in your own words, for example &ldquo;explain it like I&apos;m new to Python,&rdquo; and ask
+              You say it in your own words, for example &quot;explain it like I&apos;m new to Python,&quot; and ask
               follow-ups to go deeper. ChatGPT&apos;s study mode suggests telling it your level, and Claude Code&apos;s
               Explanatory style adds notes on the choices behind the code it writes. A depth setting is not listed on
-              Cursor&apos;s or Copilot&apos;s pages.
+              the Cursor and Copilot pages in Sources below (as of {CHECKED}).
             </>
           }
           unvibe={
@@ -176,14 +203,14 @@ export default async function VsAskYourAiPage() {
             <>
               ChatGPT&apos;s study mode can quiz you one question at a time when you ask it to. Claude Code&apos;s
               Learning style leaves small pieces of code for you to write. A quiz on code they explained is not listed
-              on Cursor&apos;s or Copilot&apos;s pages (as of {CHECKED}).
+              on the Cursor and Copilot pages in Sources below (as of {CHECKED}).
             </>
           }
           unvibe={
             <>
               Test me asks up to 3 questions about the exact code you selected. When an explanation finishes,
-              &ldquo;Question it&rdquo; offers &ldquo;Why this way?&rdquo;, &ldquo;What breaks if I remove it?&rdquo;
-              and &ldquo;What would a reviewer flag?&rdquo;
+              &quot;Question it&quot; offers &quot;Why this way?&quot;, &quot;What breaks if I remove it?&quot; and
+              &quot;What would a reviewer flag?&quot;
             </>
           }
         />
@@ -193,7 +220,7 @@ export default async function VsAskYourAiPage() {
           ai={
             <>
               ChatGPT and Claude keep your chats in your history, Cursor lets you search past conversations, Copilot in
-              your editor keeps each session as a conversation you can resume, and Copilot Chat on github.com keeps
+              VS Code keeps each session as a conversation you can resume, and Copilot Chat on github.com keeps
               messages for 28 days.
             </>
           }
@@ -271,9 +298,16 @@ export default async function VsAskYourAiPage() {
         <h2 id="vs-sources">Sources</h2>
         <p>Details about Cursor, GitHub Copilot, ChatGPT and Claude come from their own pages, checked {CHECKED}:</p>
         <ul className="explain-notes">
-          {SOURCES.map((source) => (
-            <li key={source.href}>
-              <a className="paper-text-link" href={source.href} rel="noopener">{source.label}</a>
+          {SOURCES.map((group) => (
+            <li key={group.product}>
+              {group.product}:{" "}
+              {group.links.map((link, i) => (
+                <Fragment key={link.href}>
+                  {/* the no-break space keeps each "·" at the end of a line, never the start of the next */}
+                  {i > 0 ? "\u00a0· " : null}
+                  <a className="paper-text-link" href={link.href} rel="noopener">{link.label}</a>
+                </Fragment>
+              ))}
             </li>
           ))}
         </ul>
