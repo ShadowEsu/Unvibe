@@ -36,7 +36,7 @@
 }
 
 /* "Unvibe is ours": the disclosure sits under the tool's heading, in the muted label style. */
-.alt-ours {
+.explain-card .alt-ours {
   margin: 0.2rem 0 0;
   color: var(--explain-muted);
   font-size: 0.85rem;

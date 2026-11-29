@@ -2,13 +2,14 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { Fragment, type ReactNode } from "react";
 import { UseCaseFacts } from "@/components/paper/UseCaseParts";
-import { FREE_MONTHLY_ALLOWANCE, SIGNED_OUT_ALLOWANCE } from "@/lib/allowance";
+import { ALLOWANCE, FREE_MONTHLY_ALLOWANCE, SIGNED_OUT_ALLOWANCE, TRIAL_ALLOWANCE } from "@/lib/allowance";
 import { breadcrumbJsonLd, faqPageJsonLd, jsonLdScript } from "@/lib/jsonLd";
 import { pageMetadata } from "@/lib/pageMeta";
 import { fetchPaymentsOpen } from "@/lib/paymentsStatus";
 import { PRICING } from "@/lib/pricing";
 import { pricingCopy } from "@/lib/pricingCopy";
 import { SHORTCUTS } from "@/lib/shortcuts";
+import { SITE_URL } from "@/lib/siteUrl";
 import { D_NAV_CTA } from "@/site/dia/content";
 import { DownloadCta } from "@/site/dia/DownloadCta";
 import { explainMono } from "../../explain/mono";
@@ -25,6 +26,8 @@ const PATH = "/alternatives/ai-code-explainers";
  * Evidence: agents/unvibe-content/alternatives/competitor-facts.md (quotes, URLs, the date).
  */
 const CHECKED = "28 Nov 2026";
+/** CHECKED as a date, for the Article data's dateModified: change the two together. */
+const CHECKED_ISO = "2026-11-28";
 
 /** Their own pages, by product: every sentence here about another product rests on one of these. */
 const SOURCES = [
@@ -48,6 +51,8 @@ const SOURCES = [
     product: "GitHub Copilot",
     links: [
       { label: "Chat cheat sheet (VS Code)", href: "https://docs.github.com/en/copilot/reference/chat-cheat-sheet?tool=vscode" },
+      { label: "Chat cheat sheet (JetBrains)", href: "https://docs.github.com/en/copilot/reference/chat-cheat-sheet?tool=jetbrains" },
+      { label: "Chat cheat sheet (Visual Studio)", href: "https://docs.github.com/en/copilot/reference/chat-cheat-sheet?tool=visualstudio" },
       { label: "Chat cheat sheet (Xcode)", href: "https://docs.github.com/en/copilot/reference/chat-cheat-sheet?tool=xcode" },
       { label: "plans", href: "https://docs.github.com/en/copilot/get-started/plans" },
       { label: "pricing", href: "https://github.com/features/copilot/plans" },
@@ -67,7 +72,7 @@ const SOURCES = [
       { label: "work with apps on macOS", href: "https://help.openai.com/en/articles/10119604-work-with-apps-on-macos" },
       { label: "study mode", href: "https://help.openai.com/en/articles/11780217-using-study-mode-in-chatgpt" },
       { label: "how your data is used", href: "https://help.openai.com/en/articles/5722486-how-your-data-is-used-to-improve-model-performance" },
-      { label: "pricing", href: "https://chatgpt.com/pricing" },
+      { label: "pricing", href: "https://chatgpt.com/pricing/" },
     ],
   },
 ] as const;
@@ -87,18 +92,17 @@ const FAQ = [
     id: "alt-wrong",
     question: "Can AI code explainers be wrong?",
     answer:
-      "Yes. Contral's own FAQ says its explanations \"can be wrong, especially about subtle edge cases\", and ours says the same about Unvibe. Read the explanation next to the code and check what it says against what the code does.",
+      "Yes. Contral's FAQ says its explanations \"can be wrong, especially about subtle edge cases\", OpenAI's guide to using ChatGPT says a response \"can still be incomplete or wrong\", and our FAQ says Unvibe's explanations can be wrong too. Check what an explanation says against what the code does.",
   },
   {
     id: "alt-free",
     question: "Which ones are free?",
-    answer: `All 6 have a free way in. CodeConvert explains up to 2 snippets a day without an account, Contral's web tool a limited number a day, and GitHub Copilot, Cursor and ChatGPT each have a Free plan with limits. Unvibe gives ${SIGNED_OUT_ALLOWANCE}, then ${FREE_MONTHLY_ALLOWANCE} when you sign in.`,
+    answer: `All 6 have a free way in. CodeConvert gives up to 2 a day without an account, Contral's web tool a limited number a day, and GitHub Copilot, Cursor and ChatGPT each have a Free plan with limits. Unvibe gives ${SIGNED_OUT_ALLOWANCE}, then ${FREE_MONTHLY_ALLOWANCE} when you sign in.`,
   },
   {
     id: "alt-account",
     question: "Do I need an account?",
-    answer:
-      "Not for CodeConvert's 2 a day, Contral's web tool or Unvibe's first 30 days. For GitHub Copilot, Cursor and ChatGPT, their own plan pages say what each plan needs.",
+    answer: `Not for CodeConvert's 2 a day, Contral's web tool or Unvibe's first ${ALLOWANCE.trialExplanations} explanations in ${ALLOWANCE.trialDays} days. Whether a Free plan needs an account is not listed on the GitHub Copilot, Cursor and ChatGPT pages in Sources below (as of ${CHECKED}).`,
   },
 ] as const;
 
@@ -144,6 +148,18 @@ export default async function AlternativesAiCodeExplainersPage() {
           type="application/ld+json"
           dangerouslySetInnerHTML={{ __html: jsonLdScript(faqPageJsonLd(FAQ.map(({ question, answer }) => ({ question, answer })))) }}
         />
+        <script
+          type="application/ld+json"
+          dangerouslySetInnerHTML={{
+            __html: jsonLdScript({
+              "@context": "https://schema.org",
+              "@type": "Article",
+              headline: "AI code explainers compared",
+              dateModified: CHECKED_ISO,
+              mainEntityOfPage: `${SITE_URL}${PATH}`,
+            }),
+          }}
+        />
         <nav aria-label="Breadcrumb" className="explain-crumb">
           <Link href="/">Home</Link> <span aria-hidden="true">/</span> AI code explainers compared
         </nav>
@@ -157,8 +173,9 @@ export default async function AlternativesAiCodeExplainersPage() {
         <h2 id="alt-short">The short answer</h2>
         <p>
           Paste-box tools such as CodeConvert and Contral&apos;s free web tool are the quickest way to explain a one-off
-          snippet in your browser. GitHub Copilot Chat and Cursor&apos;s Ask mode answer inside those editors, and ChatGPT
-          answers in a chat and, on a Mac, can read code in your editor. Unvibe explains code you select in any app on Mac
+          snippet in your browser. GitHub Copilot Chat answers in the editors and apps GitHub lists for it, and Cursor&apos;s
+          Ask mode in the Cursor editor. ChatGPT answers in a chat and, on a Mac, ChatGPT Classic can read code in supported
+          editors and terminals. Unvibe explains code you select in any app on Mac
           or Windows, at the depth you pick, then checks you with Test me.
         </p>
       </section>
@@ -180,7 +197,8 @@ export default async function AlternativesAiCodeExplainersPage() {
         intro={
           <>
             CodeConvert&apos;s free code explainer is a web page: &quot;Paste your code and get a clear, line-by-line
-            explanation.&quot; It lists over 50 languages and takes anything from a short snippet to a complete program.
+            explanation instantly.&quot; It lists over 50 languages and takes anything from a short snippet to a complete
+            program.
           </>
         }
         facts={[
@@ -191,7 +209,7 @@ export default async function AlternativesAiCodeExplainersPage() {
           [
             "Free",
             <>
-              Up to 2 a day without an account. A free account adds 5 credits, with up to 25,000 characters of
+              Up to 2 a day without an account. Signing in for free gives 5 credits, with up to 25,000 characters of
               code per explanation; each completed explanation uses a credit.
             </>,
           ],
@@ -273,7 +291,11 @@ export default async function AlternativesAiCodeExplainersPage() {
         facts={[
           [
             "Where it runs",
-            <>VS Code, Visual Studio, JetBrains IDEs, Xcode, Vim, Neovim, Zed and Eclipse, and also the terminal, a desktop app, the web, mobile, Slack and Teams.</>,
+            <>
+              GitHub says Copilot is available in VS Code, Visual Studio, JetBrains IDEs, Xcode, Vim, Neovim, Zed and
+              Eclipse, and also in the terminal, a desktop app, the web, mobile, Slack and Teams. Its Chat cheat sheet
+              lists <code>/explain</code> for VS Code, JetBrains IDEs, Visual Studio and Xcode.
+            </>,
           ],
           [
             "How you give it code",
@@ -282,13 +304,14 @@ export default async function AlternativesAiCodeExplainersPage() {
               and on the selected code in Xcode. In VS Code, <code>#selection</code> adds the selected text to a question.
             </>,
           ],
-          ["Levels", <>A depth setting is {notListed("Copilot")}</>],
-          ["A check you understood", <>A quiz is {notListed("Copilot")}</>],
+          ["Levels", <>A depth setting is {notListed("GitHub Copilot")}</>],
+          ["A check you understood", <>A quiz is {notListed("GitHub Copilot")}</>],
           [
             "Free",
             <>
               Copilot Free is $0 with no card, for people who don&apos;t get Copilot through an organization. Chat is
-              limited and uses AI credits; their pages give no number. Verified students get Copilot Student free.
+              limited and uses AI credits; a number of free chat messages is {notListed("GitHub Copilot")} Verified
+              students get Copilot Student free.
             </>,
           ],
           ["Paid", <>Copilot Pro is $10 a month, free for some users.</>],
@@ -296,7 +319,8 @@ export default async function AlternativesAiCodeExplainersPage() {
             "Your code",
             <>
               Prompts and their context are sent to Copilot&apos;s AI. On individual plans, GitHub may use prompts,
-              suggestions and code snippets to train models, and you can opt out in your Copilot settings.
+              suggestions and code snippets generated during Copilot sessions to train models, and you can opt out in
+              your Copilot settings.
             </>,
           ],
           ["Good for", <>An explanation inside the editor you already use, especially if you already have Copilot.</>],
@@ -361,7 +385,7 @@ export default async function AlternativesAiCodeExplainersPage() {
           [
             "Your code",
             <>
-              On Free, Plus and Pro, OpenAI may use your content to train its models unless you turn off Improve the model
+              On Free, Go, Plus and Pro, OpenAI may use your content to train its models unless you turn off Improve the model
               for everyone in Settings. Code read from your Mac apps is saved in your chat history until you delete it.
             </>,
           ],
@@ -389,7 +413,7 @@ export default async function AlternativesAiCodeExplainersPage() {
             "A check you understood",
             <>Test me asks up to 3 questions about the exact code you selected, and &quot;Question it&quot; offers 3 follow-up questions.</>,
           ],
-          ["Free", <>{SIGNED_OUT_ALLOWANCE}, then {FREE_MONTHLY_ALLOWANCE} when you sign in, with no card and no API key.</>],
+          ["Free", <>{TRIAL_ALLOWANCE} without signing in, then {FREE_MONTHLY_ALLOWANCE} when you sign in, with no card and no API key.</>],
           [
             "Paid",
             <>
@@ -400,7 +424,8 @@ export default async function AlternativesAiCodeExplainersPage() {
             "Your code",
             <>
               Checked for keys and tokens on your computer first, then sent to a cloud AI model to write the explanation.
-              Explanations and notes stay on your computer; details under What leaves your computer below.
+              Your code, explanations and notes stay on your computer; signed in, a record of each explanation, without
+              the code, syncs to our backend. Details under What leaves your computer below.
             </>,
           ],
           [
