@@ -619,7 +619,7 @@ export const languages: Language[] = [
   },
   {
     id: "eacces",
-    name: "EACCES permission denied",
+    name: "EACCES error",
     categories: ["backend", "systems"],
     blurb: "What Node.js prints when the system refuses something to the user running it, such as opening port 80 or writing in a root-owned folder: the call, the target and the code.",
     concepts: ["the message", "why port 80", "the second EACCES", "the fix that worked"],
@@ -629,7 +629,7 @@ export const languages: Language[] = [
   },
   {
     id: "ssl-certificate-error",
-    name: "Certificate errors",
+    name: "TLS certificate error",
     categories: ["web", "backend"],
     blurb: "What Node.js and curl print when a server's certificate can't be trusted: the failed request, the cause and a code such as UNABLE_TO_GET_ISSUER_CERT_LOCALLY.",
     concepts: ["the message", "the chain", "the fix that worked", "expired certificates"],
@@ -639,7 +639,7 @@ export const languages: Language[] = [
   },
   {
     id: "python-indentationerror",
-    name: "Python indentation errors",
+    name: "Python indentation error",
     categories: ["scripting", "backend"],
     blurb: "What Python prints when indentation breaks a file: the file and line, the line itself, and IndentationError or TabError with the reason.",
     concepts: ["the message", "seeing the whitespace", "the fix that worked", "tabs and spaces"],
