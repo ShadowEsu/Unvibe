@@ -4430,13 +4430,16 @@ export function explainHeading(page: ExplainPage): string {
  * "ps aux") gets a no-break space so a narrow screen never breaks "Explain git / log output" (Design S-1 on #283);
  * a hyphen inside a file name or flag ("package-lock.json", "-i") gets a word joiner after it, and the space before a
  * flag becomes no-break, so neither "package- / lock.json" nor "rebase / -i" happens at 390 px (Design on heading 2).
+ * A hyphenated file name may break before its extension instead (a zero-width space), because "docker-compose.yml"
+ * kept whole runs past the card at 390 px (Design S-1 on #403); where it fits, nothing changes.
  * Plain-text uses (<title>, card alt, llms-full.txt) keep explainHeading().
  */
 export function explainHeadingText(page: ExplainPage): string {
   return explainHeading(page)
     .replace(/^(git|ps) /, "$1\u00a0")
     .replace(/ (-[a-z])\b/g, "\u00a0$1")
-    .replace(/-(\S)/g, "-\u2060$1");
+    .replace(/-(\S)/g, "-\u2060$1")
+    .replace(/(-\u2060\w+)\.([a-z]+)\b/g, "$1\u200b.$2");
 }
 
 /** The other pages a page links to: its related pages in the order given, then every remaining page in data order. */

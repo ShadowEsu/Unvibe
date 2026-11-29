@@ -104,10 +104,12 @@ describe("explain pages", () => {
     }
   });
 
-  it("keeps commands, flags and hyphenated names whole on a narrow screen", () => {
+  it("keeps commands, flags and hyphenated names whole on a narrow screen, breaking a long file name only before its extension", () => {
     const text = (id: string) => explainHeadingText(explainPages.find((page) => page.id === id)!);
     assert.equal(text("git-rebase"), "git\u00a0rebase\u00a0-\u2060i todo lists");
-    assert.equal(text("package-lock"), "package-\u2060lock.json files");
+    assert.equal(text("package-lock"), "package-\u2060lock\u200b.json files");
+    assert.equal(text("docker-compose"), "docker-\u2060compose\u200b.yml files");
+    assert.equal(text("env"), ".env files");
     assert.equal(text("ps-aux"), "ps\u00a0aux output");
     assert.equal(text("python"), "Python code");
   });
