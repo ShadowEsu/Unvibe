@@ -6003,7 +6003,7 @@ ORDER BY name;
     shows: [
       {
         concept: "what happened",
-        text: "dee and eli have never ordered, yet the query returned `(0 rows)` with no error. The subquery's list of customer IDs includes the guest order's NULL, and that one NULL is enough to empty the result.",
+        text: "Customers dee and eli have never ordered, yet the query returned `(0 rows)` with no error. The subquery's list of customer IDs includes the guest order's NULL, and that one NULL is enough to empty the result.",
       },
       {
         concept: "why one NULL",
@@ -6019,7 +6019,7 @@ ORDER BY name;
       },
     ],
     notes: [
-      "Run with PostgreSQL 19.0 and psql on Linux, with a new database for each run, in a test folder mounted at /home/dev/shop. Order 104, a guest checkout, is the only one with no customer_id.",
+      "Run with PostgreSQL 19.0 and psql on Linux, on one new database built from schema.sql, in a test folder mounted at /home/dev/shop. Order 104, a guest checkout, is the only one with no customer_id.",
       "IN without NOT isn't affected: the same subquery with IN returned ana, ben and cho, because a match is found before the NULL matters.",
     ],
     watchOut:
@@ -6048,7 +6048,7 @@ WHERE phone = NULL;
     shows: [
       {
         concept: "what happened",
-        text: "ben and dee have no phone, yet the query returned `(0 rows)` with no error or warning. `WHERE phone = NULL` is never true, for any row.",
+        text: "Customers ben and dee have no phone, yet the query returned `(0 rows)` with no error or warning. `WHERE phone = NULL` is never true, for any row.",
       },
       {
         concept: "NULL means unknown",
@@ -6060,11 +6060,11 @@ WHERE phone = NULL;
       },
       {
         concept: "not equal skips NULLs",
-        text: "The same rule hides rows from <>: `phone <> '555-0101'` returned only cho, leaving out ben and dee. `IS DISTINCT FROM '555-0101'` treats NULL as a value and returned ben, cho and dee.",
+        text: "The same rule hides rows from `<>`: `phone <> '555-0101'` returned only cho, leaving out ben and dee. `IS DISTINCT FROM '555-0101'` treats NULL as a value and returned ben, cho and dee.",
       },
     ],
     notes: [
-      "Run with PostgreSQL 19.0 and psql on Linux, with a new database for each run, in a test folder mounted at /home/dev/shop. psql shows NULL as an empty cell by default, so ben's and dee's phones look blank.",
+      "Run with PostgreSQL 19.0 and psql on Linux, on one new database built from schema.sql, in a test folder mounted at /home/dev/shop. psql shows NULL as an empty cell by default, so ben's and dee's phones look blank.",
       "SQLite behaves the same: `phone = NULL` counted 0 rows and `phone IS NULL` counted 2.",
     ],
     watchOut:
@@ -6626,12 +6626,14 @@ export function explainHeading(page: ExplainPage): string {
  * "ps aux") gets a no-break space so a narrow screen never breaks "Explain git / log output" (Design S-1 on #283);
  * a hyphen inside a file name or flag ("package-lock.json", "-i") gets a word joiner after it, and the space before a
  * flag becomes no-break, so neither "package- / lock.json" nor "rebase / -i" happens at 390 px (Design on heading 2).
+ * SQL's 2-word operator "NOT IN" gets a no-break space too, so it never reads "SQL NOT / IN" (Design SHOULD-428b).
  * Plain-text uses (<title>, card alt, llms-full.txt) keep explainHeading().
  */
 export function explainHeadingText(page: ExplainPage): string {
   return explainHeading(page)
     .replace(/^(git|ps) /, "$1\u00a0")
     .replace(/ (-[a-z])\b/g, "\u00a0$1")
+    .replace(/\bNOT IN\b/g, "NOT\u00a0IN")
     .replace(/-(\S)/g, "-\u2060$1");
 }
 
