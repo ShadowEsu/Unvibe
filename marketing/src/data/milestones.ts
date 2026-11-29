@@ -24,10 +24,13 @@ export const milestones: Milestone[] = [
     date: "28 NOV 2026",
     category: "PRODUCT",
     title: "Unvibe vs. asking your AI",
-    summary: "A new page compares Unvibe with asking Cursor, GitHub Copilot, ChatGPT or Claude to explain your code. It starts by saying all 4 explain code, then sets the two side by side: where each works, setting your level, checking that you understood, keeping the answer and cost. It also says when asking your AI is the better choice and how to use both. Every detail about the other tools comes from their own pages, checked 28 Nov 2026 and listed under Sources. The FAQ answer to \"Why not ask my AI to explain the code?\" links to it, and so do the Cursor, GitHub Copilot and ChatGPT use-case pages; the Cursor and Copilot pages no longer say a chat answer scrolls away.",
+    summary: "A new page compares Unvibe with asking Cursor, GitHub Copilot, ChatGPT or Claude to explain your code. It starts by saying all 4 explain code, then sets Unvibe and asking your AI side by side: explaining code, where each works, your level, checking that you understood, keeping the answer and what each costs. It also says when asking your AI is the better choice and how to use both. Every detail about the other tools comes from their own pages, checked 28 Nov 2026 and listed under Sources. The FAQ answer to \"Why not ask my AI to explain the code?\" links to it, and so do the Cursor, GitHub Copilot and ChatGPT use-case pages; the FAQ answer and the Cursor and Copilot pages no longer say a chat answer vanishes or scrolls away.",
     links: [
       { href: "/vs/ask-your-ai", label: "Unvibe vs. asking your AI" },
       { href: "/faq", label: "FAQ" },
+      { href: "/use-cases/explain-cursor-code", label: "Explain the code Cursor wrote" },
+      { href: "/use-cases/explain-copilot-code", label: "Explain the code GitHub Copilot wrote" },
+      { href: "/use-cases/explain-chatgpt-code", label: "Explain the code ChatGPT wrote" },
       { href: "https://github.com/ShadowEsu/Unvibe/pull/394", label: "PR #394" },
     ],
   },
@@ -35,7 +38,7 @@ export const milestones: Milestone[] = [
     date: "28 NOV 2026",
     category: "PRODUCT",
     title: "Spot the problem in this AI code",
-    summary: "7 short puzzles, each a piece of JavaScript, TypeScript, Python, SQL or Bash with one mistake left in on purpose, such as a function meant to return the top 3 players by score. Pick one of 4 answers and the page marks it and shows what goes wrong and the fix; nothing is sent. The snippets were written with an AI tool for the page, and we ran every snippet and every fix to check them.",
+    summary: "7 short puzzles, such as a function meant to return the top 3 players by score, each a piece of JavaScript, TypeScript, Python, SQL or Bash with one mistake left in on purpose. Pick 1 of 4 answers and the page marks it and shows what goes wrong and the fix. Checking your pick sends nothing; the Try it box under each puzzle sends the snippet for an explanation only when you press Explain it. The snippets were written with an AI tool for the page, and we ran every snippet and every fix to check them.",
     links: [
       { href: "/spot-the-problem", label: "Spot the problem" },
       { href: "https://github.com/ShadowEsu/Unvibe/pull/392", label: "PR #392" },
@@ -57,7 +60,7 @@ export const milestones: Milestone[] = [
     date: "28 NOV 2026",
     category: "DISTRIBUTION",
     title: "DodoDirectory and SumoDir come off the listings",
-    summary: "The footer and the Listed on page no longer show DodoDirectory's or SumoDir's badge. On 28 Nov neither site had an Unvibe listing: the listing page was gone, and a search for Unvibe on each found nothing.",
+    summary: "The footer and the Listed on page no longer show DodoDirectory's or SumoDir's badge. On 28 Nov neither site had an Unvibe listing: each site's Unvibe page was gone, and a search for Unvibe on each found nothing.",
     links: [
       { href: "/listed-on", label: "Listed on" },
       { href: "https://github.com/ShadowEsu/Unvibe/pull/390", label: "PR #390" },
