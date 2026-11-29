@@ -63,7 +63,7 @@ export const INSTALL_COPY: Record<InstallOs, {
     stepShots: [
       { src: "/unvibe/install/macos26-not-opened.webp", width: 260, height: 268, alt: "macOS dialog: “Unvibe” Not Opened, with a blue Move to Trash button on top and Done under it", caption: "Real screen, macOS 26", note: "On macOS 15 the two buttons sit side by side." },
       { src: "/unvibe/install/macos15-open-anyway.webp", width: 476, height: 174, alt: "macOS Privacy & Security, Security section: Unvibe was blocked to protect your Mac, with the Open Anyway button", caption: "Real screen, macOS 15" },
-      { src: "/unvibe/install/macos26-unvibe-opened.webp", width: 420, height: 234, alt: "Unvibe's first window: Vibe says Hey! I'm Vibe. I explain the code AI writes for you, right beside your editor, over the title Understand the code AI writes", caption: "Real screen, Unvibe 0.1.51 on macOS 26" },
+      { src: "/unvibe/install/macos26-unvibe-opened.webp", width: 420, height: 237, alt: "Unvibe's first window: Vibe says Hey! I'm Vibe. I explain the code AI writes for you, right beside your editor, over the title Understand the code AI writes", caption: "Real screen, Unvibe 0.1.51 on macOS 26" },
     ],
     note: "The Terminal line checks the download against the published SHA-256 and Unvibe's self-signed signature before it installs anything.",
   },
@@ -75,7 +75,7 @@ export const INSTALL_COPY: Record<InstallOs, {
     fileLink: "Or download the .exe",
     fileHref: BETA_WINDOWS_DIRECT_DOWNLOAD,
     stepsTitle: "Opening the .exe the first time",
-    why: "Unvibe isn't signed with a paid Windows certificate yet, so SmartScreen warns the first time you run it.",
+    why: "Unvibe's Windows build isn't code-signed yet, so SmartScreen warns the first time you run it.",
     steps: [
       "Run the .exe you downloaded. If your browser warns, choose Keep. If Windows says it protected your PC, click More info.",
       "Click Run anyway.",
@@ -83,7 +83,7 @@ export const INSTALL_COPY: Record<InstallOs, {
     ],
     stepShots: [
       { src: "/unvibe/install/windows-smartscreen-more-info.webp", width: 532, height: 498, alt: "Windows dialog: Windows protected your PC, with the More info link and Don't run", caption: "Real screen, Windows" },
-      { src: "/unvibe/install/windows-smartscreen-run-anyway.webp", width: 532, height: 498, alt: "Windows dialog after More info: App Unvibe-0.1.49-win-x64-portable.exe, Publisher Unknown publisher, with Run anyway and Don't run", caption: "Real screen, Windows" },
+      { src: "/unvibe/install/windows-smartscreen-run-anyway.webp", width: 532, height: 498, alt: "Windows dialog after More info: App Unvibe-0.1.49-win-x64-portable.exe, Publisher Unknown publisher, with Run anyway and Don't run", caption: "Real screen, Windows, Unvibe 0.1.49" },
       { src: "/unvibe/install/windows-unvibe-opened.webp", width: 420, height: 204, alt: "Unvibe's first window on Windows: Vibe says Hey! I'm Vibe. I explain your AI's code, over the title Understand the code AI writes", caption: "Real screen, Unvibe 0.1.54 on Windows" },
     ],
     note: "No Run anyway button? Work and school PCs can remove it, and Smart App Control (Windows 11) blocks apps that aren't signed and can't make an exception for one app. Email support@unvibe.site and we'll help.",
