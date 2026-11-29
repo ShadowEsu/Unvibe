@@ -53,7 +53,7 @@ export default function SpotPuzzlePage({ params }: Params) {
         </nav>
         <h1>Spot the problem in this AI code</h1>
         <p>
-          {puzzle.language}. The request was: &quot;{puzzle.prompt}.&quot; Read the code, then pick what goes wrong.
+          {puzzle.language}. The task: &quot;{puzzle.prompt}.&quot; Read the code, then pick what goes wrong.
         </p>
       </div>
 
@@ -75,7 +75,7 @@ export default function SpotPuzzlePage({ params }: Params) {
 
       <section className="explain-card spot-try" aria-labelledby="spot-try-title">
         <h2 id="spot-try-title">Explain it at your depth</h2>
-        <p>The code is already in the box below. Pick Beginner, Intermediate or Advanced and press Explain it, and Vibe explains it in plain English. Free, no account.</p>
+        <p>The code is already in the box below. Pick a level and press Explain it, and Vibe explains it in plain English. Free, no account.</p>
       </section>
       <section aria-label={`Try it with ${puzzle.fileName}`}>
         <TryIt sample={puzzle.code} fileName={puzzle.fileName} answerSurface="spot_answer" errorSurface="spot_try" emailHref="/beta#email-link" />

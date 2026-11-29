@@ -8,7 +8,7 @@ import "../explain/explain.css";
 import "./spot.css";
 
 const title = "Spot the problem in this AI code";
-const description = `${spotPuzzles.length} short puzzles, each with one mistake in code an AI tool wrote. Pick an answer, then see what goes wrong and the fix. Free, no account.`;
+const description = `${spotPuzzles.length} short puzzles, each a short piece of AI-written code with one mistake left in on purpose. Pick an answer, then see what goes wrong and the fix. Free, no account.`;
 
 export const metadata: Metadata = pageMetadata({ path: SPOT_INDEX_PATH, title, description, card: OG_CARDS.explain });
 
@@ -19,7 +19,8 @@ export default function SpotIndexPage() {
         <h1>{title}</h1>
         <p>
           {spotPuzzles.length} short snippets, each with one mistake that is easy to miss when you accept code without reading it. Pick an
-          answer and the page shows what goes wrong and the fix. We ran every snippet and every fix to check them.
+          answer and the page shows what goes wrong and the fix. Each snippet was written with an AI tool for this page, with one mistake
+          left in on purpose. We ran every snippet and every fix to check them.
         </p>
       </div>
 
@@ -31,7 +32,7 @@ export default function SpotIndexPage() {
               <Link href={spotPath(puzzle)}>
                 Puzzle {spotNumber(puzzle)}: {puzzle.language}
               </Link>
-              <span>{puzzle.question}</span>
+              <span>{puzzle.prompt}</span>
             </li>
           ))}
         </ul>

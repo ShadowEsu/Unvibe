@@ -50,6 +50,7 @@
   list-style: none;
 }
 
+/* A div until SpotQuiz mounts (no JavaScript: plain text, nothing to press), then a button; same look either way. */
 .spot-option {
   display: grid;
   grid-template-columns: auto 1fr;
@@ -64,15 +65,18 @@
   color: var(--v-ink);
   font: 500 1.02rem / 1.45 var(--font-sans);
   text-align: left;
-  cursor: pointer;
   transition: background-color 0.15s ease;
 }
 
-.spot-option:not([aria-disabled="true"]):hover {
+button.spot-option {
+  cursor: pointer;
+}
+
+button.spot-option:not([aria-disabled="true"]):hover {
   background: color-mix(in srgb, var(--v-ink) 6%, var(--v-card));
 }
 
-.spot-option[aria-disabled="true"] {
+button.spot-option[aria-disabled="true"] {
   cursor: default;
 }
 
@@ -110,9 +114,13 @@
 }
 
 .explain-card .spot-result {
-  min-height: 1.5em;
   margin: 1rem 0 0.5rem;
   font-weight: 700;
+}
+
+/* Before a pick the line is empty; it stays in the page so the result is announced when it appears. */
+.explain-card .spot-result:empty {
+  margin: 0.75rem 0 0.25rem;
 }
 
 .spot-answer summary {
@@ -133,6 +141,12 @@
 
 .spot-answer[open] summary {
   margin-bottom: 1.2rem;
+}
+
+/* The toggle's label follows the open state with or without JavaScript. */
+.spot-answer[open] .when-closed,
+.spot-answer:not([open]) .when-open {
+  display: none;
 }
 
 .explain-card.spot-try p {
