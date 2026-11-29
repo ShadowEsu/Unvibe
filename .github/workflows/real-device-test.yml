@@ -80,6 +80,12 @@ name: Real device test
 # d5=anywhere-windows run the same on one system. Launch Z ends with SHOULD-402c (the lead's review of #402): Slack
 # (installed below, no account: its sign-in window) and Chrome each get 20 selections with auto mode off, then 20 with
 # it on; their CPU and memory, Unvibe's readers, and mouse-up-to-panel times for code go to z12-cost.txt.
+# d5=anywhere-av (with build_run, ai off) is Security's SHOULD-402e, on the windows-11-arm runner (its image leaves
+# Microsoft Defender on, tamper protection included; x64 Unvibe runs emulated): Defender's controls as for
+# auto-defender, then launch Z's setup and 20 selections in Chrome and 20 in Notepad with auto mode on (Unvibe's reads
+# counted, titled windows listed: a prompt is a fail), then Defender's history and log (any detection is a fail) and
+# a ClamAV signature scan of Unvibe's install, its setup and the read's command line. ClamAV on Windows has no
+# on-access scanning, so a third-party antivirus watching the selections stays NOT TESTABLE here (a real-PC row).
 # d5=anywhere-ai (ai on) runs only launch W: code in Chrome (and VS Code on the Mac)
 # explained for real, a sentence in Notes / Notepad does nothing, at most 2 hosted calls on the Mac and 1 on Windows;
 # the Mac's screen is recorded (select-anywhere.mov).
@@ -122,7 +128,7 @@ on:
         required: false
         default: ""
       d5:
-        description: "D5 rows: 'rows' runs app/e2e/d5-button.mjs (#366 button rows) with VS Code on the Mac and Windows; 'fade' runs only its launch F (#378 panel fade) on the Mac; 'auto' runs its launch X (#384 auto mode, VS Code and Cursor) on both with no hosted-AI call (needs ai off), 'auto-mac' the same on the Mac only; 'auto-defender' runs launch X's reads on Windows with Microsoft Defender at its defaults (SHOULD-384c, ai off); 'auto-ai' runs its launch Y, at most 1 hosted call per system (needs ai on); 'anywhere' runs its launch Z (select anywhere, ledger 655, with SHOULD-402c's Slack and Chrome cost rows) on both with no hosted-AI call (needs ai off), 'anywhere-mac' and 'anywhere-windows' the same on one system; 'anywhere-ai' runs its launch W, at most 2 hosted calls on the Mac and 1 on Windows (needs ai on). All need build_run, rc0154, rc0155 and rc0157 empty. Empty: off"
+        description: "D5 rows: 'rows' runs app/e2e/d5-button.mjs (#366 button rows) with VS Code on the Mac and Windows; 'fade' runs only its launch F (#378 panel fade) on the Mac; 'auto' runs its launch X (#384 auto mode, VS Code and Cursor) on both with no hosted-AI call (needs ai off), 'auto-mac' the same on the Mac only; 'auto-defender' runs launch X's reads on Windows with Microsoft Defender at its defaults (SHOULD-384c, ai off); 'auto-ai' runs its launch Y, at most 1 hosted call per system (needs ai on); 'anywhere' runs its launch Z (select anywhere, ledger 655, with SHOULD-402c's Slack and Chrome cost rows) on both with no hosted-AI call (needs ai off), 'anywhere-mac' and 'anywhere-windows' the same on one system; 'anywhere-av' runs launch Z's Defender passes on windows-11-arm (SHOULD-402e: 20 selections in Chrome and 20 in Notepad, Defender's logs, a ClamAV scan; ai off); 'anywhere-ai' runs its launch W, at most 2 hosted calls on the Mac and 1 on Windows (needs ai on). All need build_run, rc0154, rc0155 and rc0157 empty. Empty: off"
         required: false
         default: ""
       d5_rows:
@@ -144,7 +150,7 @@ jobs:
       fail-fast: false
       matrix:
         # rc0154=ai-<os>-<plan> and rc0155=ai-<os> run on that one system: their hosted calls are planned per system.
-        include: ${{ fromJSON((startsWith(inputs.rc0154, 'ai-mac-') || inputs.rc0154 == 'hero' || inputs.rc0155 == 'ai-mac' || inputs.d5 == 'fade' || inputs.d5 == 'auto-mac' || inputs.d5 == 'anywhere-mac') && '[{"os":"macos-latest","label":"mac"}]' || (startsWith(inputs.rc0154, 'ai-windows-') || inputs.rc0155 == 'ai-windows' || inputs.rc0155 == 'link' || inputs.d5 == 'auto-defender' || inputs.d5 == 'anywhere-windows') && '[{"os":"windows-latest","label":"windows"}]' || '[{"os":"macos-latest","label":"mac"},{"os":"windows-latest","label":"windows"}]') }}
+        include: ${{ fromJSON((startsWith(inputs.rc0154, 'ai-mac-') || inputs.rc0154 == 'hero' || inputs.rc0155 == 'ai-mac' || inputs.d5 == 'fade' || inputs.d5 == 'auto-mac' || inputs.d5 == 'anywhere-mac') && '[{"os":"macos-latest","label":"mac"}]' || inputs.d5 == 'anywhere-av' && '[{"os":"windows-11-arm","label":"windows"}]' || (startsWith(inputs.rc0154, 'ai-windows-') || inputs.rc0155 == 'ai-windows' || inputs.rc0155 == 'link' || inputs.d5 == 'auto-defender' || inputs.d5 == 'anywhere-windows') && '[{"os":"windows-latest","label":"windows"}]' || '[{"os":"macos-latest","label":"mac"},{"os":"windows-latest","label":"windows"}]') }}
     runs-on: ${{ matrix.os }}
     # rc0155=walk adds the last release first and two sets of RC rows to the usual walk; d5=anywhere* adds the
     # SHOULD-402c passes (about 12 minutes) to launch Z.
@@ -165,7 +171,7 @@ jobs:
           OS_LABEL: ${{ matrix.label }}
         run: |
           case "$RC0154$RC0155$RC0157$D5" in
-            ai-*|hero|setup|rows|fade|auto|auto-defender|auto-ai|anywhere|anywhere-ai) ;;
+            ai-*|hero|setup|rows|fade|auto|auto-defender|auto-ai|anywhere|anywhere-av|anywhere-ai) ;;
             *)
               if [ "$QA_AI_OK" = 1 ]; then
                 echo "Mode: ai=true: the walkthrough explains for real (4 hosted calls on this system); the Mac also records the website media"
@@ -249,12 +255,17 @@ jobs:
               if [ "$QA_AI_OK" = 1 ]; then echo "::error::d5=anywhere makes no hosted-AI call: run it with ai off"; exit 1; fi
               if [ -z "$BUILD_RUN" ]; then echo "::error::d5=anywhere needs build_run (the build-only run under test)"; exit 1; fi
               echo "Mode: select anywhere (ledger 655; app/e2e/d5-button.mjs launch Z) in Chrome and the native apps on $OS_LABEL; no hosted-AI call (the API host blocked in the hosts file). The usual walk, the website media and the portable exe are skipped" ;;
+            anywhere-av)
+              if [ "$QA_AI_OK" = 1 ]; then echo "::error::d5=anywhere-av makes no hosted-AI call: run it with ai off"; exit 1; fi
+              if [ -z "$BUILD_RUN" ]; then echo "::error::d5=anywhere-av needs build_run (the build-only run under test)"; exit 1; fi
+              if [ "$OS_LABEL" != windows ]; then echo "::error::d5=anywhere-av is Windows only"; exit 1; fi
+              echo "Mode: Security's SHOULD-402e on $RUNNER_ARCH Windows: Microsoft Defender's controls, select anywhere's reads in Chrome and Notepad (app/e2e/d5-button.mjs launch Z, 20 selections each), Defender's logs, then a ClamAV scan; no hosted-AI call (the API host blocked in the hosts file). The usual walk, the website media and the portable exe are skipped" ;;
             anywhere-ai)
               if [ "$QA_AI_OK" != 1 ]; then echo "::error::d5=anywhere-ai sends real explanations: run it with ai on"; exit 1; fi
               if [ -z "$BUILD_RUN" ]; then echo "::error::d5=anywhere-ai needs build_run (the build-only run under test)"; exit 1; fi
               if [ -n "$MEDIA_SAMPLES" ]; then echo "::warning::media_samples is ignored with d5=anywhere-ai (no website media)"; fi
               echo "Mode: select anywhere with real answers (app/e2e/d5-button.mjs launch W) on $OS_LABEL; at most $([ "$OS_LABEL" = mac ] && echo 2 || echo 1) hosted call(s) on this system. The usual walk, the website media and the portable exe are skipped" ;;
-            *) echo "::error::d5 must be empty, rows, fade, auto, auto-defender, auto-ai, anywhere or anywhere-ai"; exit 1 ;;
+            *) echo "::error::d5 must be empty, rows, fade, auto, auto-defender, auto-ai, anywhere, anywhere-av or anywhere-ai"; exit 1 ;;
           esac
 
       # Every install this run makes must be flagged as QA, or it counts as a real install in the
@@ -306,7 +317,7 @@ jobs:
           # The mode check above lets only one of rc0154, rc0155, rc0157 and d5 be set.
           case "$RC0154$RC0155$RC0157$D5" in
             # d5: only d5-button.mjs launches the app (one id for its profiles a, b (Windows), f, c, x, y, z and w).
-            rows|fade|auto|auto-defender|auto-ai|anywhere|anywhere-ai) ids="$D5_ID" ;;
+            rows|fade|auto|auto-defender|auto-ai|anywhere|anywhere-av|anywhere-ai) ids="$D5_ID" ;;
             # rc0157 setup: only setup-0157.mjs launches the app (one id for its profiles: Mac one, Windows 100 % and 150 %).
             setup) ids="$SETUP57_ID" ;;
             # rc0155 ai: only rc-0155-ai.mjs launches the app (the walk, media and portable steps are skipped).
@@ -973,8 +984,8 @@ jobs:
       # scanning, cloud and block at first sight off; C:\ and D:\ excluded). Each is set back one at a time, every
       # exclusion removed, the signatures updated, and the AMSI test sample run in powershell.exe as the control: it must
       # be blocked and logged, or a quiet log after the reads proves nothing. The check's window opens after the control.
-      - name: Turn Microsoft Defender back on (d5=auto-defender, Windows)
-        if: inputs.d5 == 'auto-defender' && matrix.label == 'windows'
+      - name: Turn Microsoft Defender back on (d5=auto-defender or anywhere-av, Windows)
+        if: (inputs.d5 == 'auto-defender' || inputs.d5 == 'anywhere-av') && matrix.label == 'windows'
         shell: pwsh
         run: |
           $out = "$env:RUNNER_TEMP\d5"; New-Item -ItemType Directory -Force $out | Out-Null
@@ -1030,7 +1041,7 @@ jobs:
           $names = @($ev | ForEach-Object { (($_.Message -split "`n") | Where-Object { $_ -match '^\s*Name:' } | Select-Object -First 1) -replace '^\s*Name:\s*', '' } | ForEach-Object { $_.Trim() } | Sort-Object -Unique)
           Say "control: powershell.exe given the AMSI test sample: $(if ($blocked) { "blocked (try $tries)" } else { "NOT blocked in $tries tries over about $($tries * 15) s ($($res.Substring(0, [Math]::Min(120, $res.Length))))" }); the EICAR test file $(if ($eicarGone) { 'removed' } else { 'NOT removed' }) 8 s after it was written; Defender/Operational 1116/1117 since: $($ev.Count)$(if ($names) { " ($($names -join ', '))" })"
           if ($st.RealTimeProtectionEnabled -and $st.AMRunningMode -eq 'Normal' -and $blocked -and $ev.Count -gt 0) { 'ready' | Set-Content "$env:RUNNER_TEMP\defender-ready.txt" }
-          else { Say 'NOTE  Defender is not in a working real-time state on this runner (above), so SHOULD-384c will be untestable; the auto rows still run' }
+          else { Say 'NOTE  Defender is not in a working real-time state on this runner (above), so the Defender row will be untestable; the rows still run' }
           Start-Sleep -Seconds 2
           $t0 = (Get-Date).ToUniversalTime().ToString('o')
           $t0 | Set-Content "$env:RUNNER_TEMP\defender-t0.txt"
@@ -1042,7 +1053,7 @@ jobs:
       # SLACK_EXE (an MSIX install gives its shell:AppsFolder id instead). A failed install leaves the Slack rows NOT
       # TESTABLE, nothing else.
       - name: Install Slack (d5=anywhere, Mac)
-        if: startsWith(inputs.d5, 'anywhere') && inputs.d5 != 'anywhere-ai' && matrix.label == 'mac'
+        if: startsWith(inputs.d5, 'anywhere') && inputs.d5 != 'anywhere-ai' && inputs.d5 != 'anywhere-av' && matrix.label == 'mac'
         timeout-minutes: 8
         shell: bash
         run: |
@@ -1059,7 +1070,7 @@ jobs:
             echo "::warning::Slack is not installed; SHOULD-402c's Slack rows will be NOT TESTABLE"
           fi
       - name: Install Slack (d5=anywhere, Windows)
-        if: startsWith(inputs.d5, 'anywhere') && inputs.d5 != 'anywhere-ai' && matrix.label == 'windows'
+        if: startsWith(inputs.d5, 'anywhere') && inputs.d5 != 'anywhere-ai' && inputs.d5 != 'anywhere-av' && matrix.label == 'windows'
         timeout-minutes: 8
         shell: pwsh
         run: |
@@ -1121,26 +1132,32 @@ jobs:
           cat "$SHOTS_DIR/report-d5-$UNVIBE_OS.txt" || true
           exit $status
 
-      # d5=auto-defender (Windows), SHOULD-384c judged: launch X's auto reads (auto-reads.txt, at least 10), then Protection
-      # history (Get-MpThreatDetection) and Defender/Operational since the window opened: no detection, and no event naming
-      # Unvibe or powershell.exe. PowerShell's own script-block warnings (4104, level 3) are counted too, not judged.
-      - name: Check Microsoft Defender after the auto reads (d5=auto-defender, Windows)
-        if: always() && inputs.d5 == 'auto-defender' && matrix.label == 'windows'
+      # d5=auto-defender (SHOULD-384c) and anywhere-av (SHOULD-402e), Windows, judged: the reads (auto-reads.txt: launch
+      # X's auto reads, at least 10; anywhere-reads.txt: select anywhere's reads in Chrome and Notepad, at least 20), then
+      # Protection history (Get-MpThreatDetection) and Defender/Operational since the window opened. SHOULD-384c: no
+      # detection or event naming Unvibe or powershell.exe; SHOULD-402e: no detection at all. PowerShell's own
+      # script-block warnings (4104, level 3) are counted too, not judged.
+      - name: Check Microsoft Defender after the reads (d5=auto-defender or anywhere-av, Windows)
+        if: always() && (inputs.d5 == 'auto-defender' || inputs.d5 == 'anywhere-av') && matrix.label == 'windows'
         shell: pwsh
+        env:
+          D5: ${{ inputs.d5 }}
         run: |
           $out = "$env:RUNNER_TEMP\d5"; New-Item -ItemType Directory -Force $out | Out-Null
           $rep = "$out\report-defender.txt"
           function Say([string]$s) { $s; Add-Content -Path $rep -Value $s -Encoding utf8 }
+          $av = $env:D5 -eq 'anywhere-av'
+          $row = if ($av) { 'SHOULD-402e' } else { 'SHOULD-384c' }
           $t0f = "$env:RUNNER_TEMP\defender-t0.txt"
-          if (-not (Test-Path $t0f)) { Say 'FAIL  SHOULD-384c: the Defender step did not run'; exit 1 }
+          if (-not (Test-Path $t0f)) { Say "FAIL  ${row}: the Defender step did not run"; exit 1 }
           $t0 = [datetime]::Parse((Get-Content $t0f -Raw).Trim(), [Globalization.CultureInfo]::InvariantCulture, [Globalization.DateTimeStyles]::RoundtripKind).ToLocalTime()
-          $readsF = "$out\auto-reads.txt"
+          $readsF = if ($av) { "$out\anywhere-reads.txt" } else { "$out\auto-reads.txt" }
+          $min = if ($av) { 20 } else { 10 }
           $reads = if (Test-Path $readsF) { [int](Get-Content $readsF -TotalCount 1) } else { 0 }
           $st = Get-MpComputerStatus
           $det = @(Get-MpThreatDetection -ErrorAction SilentlyContinue | Where-Object { $_.InitialDetectionTime -ge $t0 })
           $ev = @(Get-WinEvent -FilterHashtable @{ LogName = 'Microsoft-Windows-Windows Defender/Operational'; StartTime = $t0 } -ErrorAction SilentlyContinue)
           $ids = ($ev | Group-Object Id | Sort-Object { [int]$_.Name } | ForEach-Object { "$($_.Name) x$($_.Count)" }) -join ', '
-          # Security's row: nothing for Unvibe or powershell.exe. Any other detection in the window is listed, not judged.
           $named = '(?i)unvibe|powershell'
           $bad = @(1006, 1007, 1008, 1015, 1116, 1117, 1118, 1119, 1120, 1121, 1122, 1125, 1126, 1127, 1128, 1160)
           $hits = @($ev | Where-Object { $_.Message -match $named })
@@ -1149,13 +1166,64 @@ jobs:
           foreach ($h in @($hits + $other) | Select-Object -First 8) { $m = $h.Message -replace '\s+', ' '; Say "  event $($h.Id) at $($h.TimeCreated.ToUniversalTime().ToString('HH:mm:ss'))Z: $($m.Substring(0, [Math]::Min(300, $m.Length)))" }
           foreach ($d in $det | Select-Object -First 5) { $th = Get-MpThreat -ThreatID $d.ThreatID -ErrorAction SilentlyContinue; Say "  detection $($th.ThreatName) at $($d.InitialDetectionTime.ToUniversalTime().ToString('HH:mm:ss'))Z: $($d.ProcessName) $(@($d.Resources) -join ' ')" }
           $ps = @(Get-WinEvent -FilterHashtable @{ LogName = 'Microsoft-Windows-PowerShell/Operational'; Id = 4104; Level = 3; StartTime = $t0 } -ErrorAction SilentlyContinue)
-          $psU = @($ps | Where-Object { $_.Message -match 'GetClipboardSequenceNumber|GetLastInputInfo' })
-          Say "NOTE  PowerShell/Operational in the window: $($ps.Count) script-block warning(s) (4104, level 3), $($psU.Count) of them Unvibe's auto script (GetLastInputInfo / GetClipboardSequenceNumber in it); not part of the row"
-          $detail = "$reads auto read(s) started an explanation (auto-reads.txt) from $($t0.ToUniversalTime().ToString('HH:mm:ss'))Z; Defender at the end: mode $($st.AMRunningMode), real-time $($st.RealTimeProtectionEnabled), cloud (MAPS) $((Get-MpPreference).MAPSReporting); Protection history in the window: $($det.Count) detection(s), $($detU.Count) for Unvibe/powershell; Defender/Operational in the window: $($ev.Count) event(s)$(if ($ids) { " ($ids)" }), $($hits.Count) naming Unvibe/powershell, $($other.Count) other detection(s)"
-          if (-not (Test-Path "$env:RUNNER_TEMP\defender-ready.txt") -or -not $st.RealTimeProtectionEnabled -or $st.AMRunningMode -ne 'Normal') { Say "NOT TESTABLE  SHOULD-384c: Defender was not in a working real-time state (see the control); $detail"; exit 1 }
-          if ($reads -lt 10) { Say "FAIL  SHOULD-384c: fewer than 10 auto reads; $detail"; exit 1 }
-          if ($detU.Count -or $hits.Count) { Say "FAIL  SHOULD-384c: Defender logged Unvibe or powershell.exe in the window; $detail"; exit 1 }
-          Say "PASS  SHOULD-384c: Defender at its defaults saw the auto reads and logged nothing for Unvibe or powershell.exe; $detail"
+          $psU = @($ps | Where-Object { $_.Message -match 'GetClipboardSequenceNumber|GetLastInputInfo|UvWalk' })
+          Say "NOTE  PowerShell/Operational in the window: $($ps.Count) script-block warning(s) (4104, level 3), $($psU.Count) of them Unvibe's scripts (GetLastInputInfo / GetClipboardSequenceNumber / UvWalk in it); not part of the row"
+          $what = if ($av) { 'select-anywhere read(s) in Chrome and Notepad (anywhere-reads.txt, each a powershell.exe running UvWalk)' } else { 'auto read(s) started an explanation (auto-reads.txt)' }
+          $detail = "$reads $what from $($t0.ToUniversalTime().ToString('HH:mm:ss'))Z; Defender at the end: mode $($st.AMRunningMode), real-time $($st.RealTimeProtectionEnabled), cloud (MAPS) $((Get-MpPreference).MAPSReporting), tamper protected $($st.IsTamperProtected); Protection history in the window: $($det.Count) detection(s), $($detU.Count) for Unvibe/powershell; Defender/Operational in the window: $($ev.Count) event(s)$(if ($ids) { " ($ids)" }), $($hits.Count) naming Unvibe/powershell, $($other.Count) other detection(s)"
+          if (-not (Test-Path "$env:RUNNER_TEMP\defender-ready.txt") -or -not $st.RealTimeProtectionEnabled -or $st.AMRunningMode -ne 'Normal') { Say "NOT TESTABLE  ${row}: Defender was not in a working real-time state (see the control); $detail"; exit 1 }
+          if ($reads -lt $min) { Say "FAIL  ${row}: fewer than $min reads; $detail"; exit 1 }
+          if ($detU.Count -or $hits.Count) { Say "FAIL  ${row}: Defender logged Unvibe or powershell.exe in the window; $detail"; exit 1 }
+          if ($av -and ($det.Count -or $other.Count)) { Say "FAIL  ${row}: Defender detected something in the window (any detection is a fail); $detail"; exit 1 }
+          Say "PASS  ${row}: Defender at its defaults saw the reads and logged nothing for Unvibe or powershell.exe$(if ($av) { ', and detected nothing at all' }); $detail"
+
+      # d5=anywhere-av, SHOULD-402e's third-party antivirus: ClamAV (Cisco Talos, GPL; the zip for this runner's
+      # architecture from its GitHub release, sha256 printed), signatures fresh from freshclam, scanning Unvibe's install,
+      # its setup and the read's command line (uia-read-cmdline.txt). ClamAV on Windows has no on-access scanning, so it
+      # does not watch the selections: that part is reported NOT TESTABLE (a real-PC row).
+      - name: Scan Unvibe with ClamAV (d5=anywhere-av, Windows)
+        if: always() && inputs.d5 == 'anywhere-av' && matrix.label == 'windows'
+        timeout-minutes: 20
+        shell: pwsh
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          $out = "$env:RUNNER_TEMP\d5"; New-Item -ItemType Directory -Force $out | Out-Null
+          $rep = "$out\report-defender.txt"
+          function Say([string]$s) { $s; Add-Content -Path $rep -Value $s -Encoding utf8 }
+          $row = "SHOULD-402e third party: ClamAV's signature scan of Unvibe's install, its setup and the read's command line"
+          $status = 0
+          try {
+            $rel = Invoke-RestMethod 'https://api.github.com/repos/Cisco-Talos/clamav/releases/latest' -Headers @{ Authorization = "Bearer $env:GH_TOKEN" }
+            $arch = if ($env:PROCESSOR_ARCHITECTURE -eq 'ARM64') { 'arm64' } else { 'x64' }
+            $asset = $rel.assets | Where-Object { $_.name -like "*.win.$arch.zip" } | Select-Object -First 1
+            if (-not $asset) { throw "no win.$arch.zip in ClamAV $($rel.tag_name)" }
+            $zip = "$env:RUNNER_TEMP\clamav.zip"
+            Invoke-WebRequest $asset.browser_download_url -OutFile $zip -UseBasicParsing
+            Say "NOTE  ClamAV $($rel.tag_name): $($asset.name) from github.com/Cisco-Talos/clamav, sha256 $((Get-FileHash $zip -Algorithm SHA256).Hash.ToLower())"
+            Expand-Archive $zip -DestinationPath "$env:RUNNER_TEMP\clamav" -Force
+            $dir = (Get-ChildItem "$env:RUNNER_TEMP\clamav" -Recurse -Filter clamscan.exe | Select-Object -First 1).DirectoryName
+            $db = "$env:RUNNER_TEMP\clamav-db"; New-Item -ItemType Directory -Force $db | Out-Null
+            $conf = "$env:RUNNER_TEMP\freshclam.conf"
+            Set-Content $conf -Encoding ascii -Value @("DatabaseDirectory $db", 'DatabaseMirror database.clamav.net')
+            $fc = (& "$dir\freshclam.exe" "--config-file=$conf" --stdout 2>&1 | Out-String)
+            $fcRc = $LASTEXITCODE
+            "freshclam exit $fcRc"; ($fc.Trim() -split "`n") | Select-Object -Last 8
+            $sigs = @(Get-ChildItem $db -File | Where-Object { $_.Extension -in '.cvd', '.cld' })
+            if (-not $sigs) { throw "no signatures (freshclam exit $fcRc)" }
+            Say "NOTE  ClamAV signatures: $(($sigs | ForEach-Object { "$($_.Name) $([Math]::Round($_.Length / 1MB)) MB" }) -join ', ')"
+            $targets = @((Split-Path $env:UNVIBE_EXE), "$env:RUNNER_TEMP\Unvibe-setup.exe") + @(Get-Item "$out\uia-read-cmdline.txt" -ErrorAction SilentlyContinue | ForEach-Object { $_.FullName })
+            $scan = (& "$dir\clamscan.exe" "--database=$db" -r --stdout @targets 2>&1 | Out-String)
+            $rc = $LASTEXITCODE
+            $found = @(($scan -split "`n") | Where-Object { $_ -match 'FOUND\s*$' })
+            $sum = (($scan -split "`n") | Where-Object { $_ -match '^(Known viruses|Engine version|Scanned files|Infected files|Data scanned):' } | ForEach-Object { $_.Trim() }) -join '; '
+            foreach ($f in $found | Select-Object -First 10) { Say "  $($f.Trim())" }
+            $what = "scanned: $($targets -join ', '); $sum"
+            if ($rc -eq 0) { Say "PASS  ${row}: nothing found; $what" }
+            elseif ($rc -eq 1) { Say "FAIL  ${row}: $($found.Count) found; $what"; $status = 1 }
+            else { Say "NOT TESTABLE  ${row}: clamscan exit $rc; $what"; $status = 1 }
+          } catch { Say "NOT TESTABLE  ${row}: $($_.Exception.Message)"; $status = 1 }
+          Say "NOT TESTABLE  SHOULD-402e third party watching the selections: ClamAV on Windows has no on-access scanning, and the consumer antiviruses that watch processes need a personal licence and an account, so a hosted runner can't run one; a real-PC row"
+          exit $status
 
       # d5: whatever happened above, the hosts file holds none of this run's lines (the script put it back from its copy
       # and checked it byte for byte; a stopped script's copy is put back here), and no raw net log is left.

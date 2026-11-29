@@ -152,6 +152,11 @@
 //   Z4 Chrome: a drag in a password field: nothing. Z5 Chrome: code with a made-up AWS key id: the secret check's
 //      question, nothing sent. Z10: Chrome's page saw no copy or cut event in the launch (D4).
 //   Z8 after the app closes: none of the prose rows' made-up words is anywhere in Unvibe's folder.
+// d5=anywhere-av (Windows only, the windows-11-arm runner, where Microsoft Defender is on): Security's SHOULD-402e.
+//   Launch Z's setup, then 20 selections in Chrome and 20 in Notepad (code and prose taking turns) with auto mode on;
+//   Unvibe's reads are counted (each a powershell.exe running UvWalk; the first one's command line is kept in
+//   uia-read-cmdline.txt) and every titled window is listed before, during and after (a prompt is a fail). The
+//   workflow's steps judge Defender (its controls before, its history and log after) and scan with ClamAV.
 // d5=anywhere-ai: launch W only (ai on): code in Chrome explained with no press (Suggested fixes), a sentence in
 //   Notes (Mac) or Notepad (Windows) does nothing, and on the Mac code in VS Code explained; auto off after the last
 //   planned start: at most 2 hosted calls on the Mac, 1 on Windows. The Mac's screen is recorded for Preston
@@ -185,16 +190,17 @@ const base = process.env.D5_PROFILE ?? mkdtempSync(path.join(tmpdir(), 'unvibe-d
 const installId = process.env.D5_ID ?? `qa-d5-local-${Date.now()}`;
 // 'rows' (the default): launches A, F and C on the Mac, A, B and C on Windows; 'fade': launch F only (Mac); 'auto':
 // launch X only (VS Code and Cursor); 'auto-defender': launch X's reads only (VS Code, Windows); 'auto-ai': launch Y
-// only (VS Code on the Mac, Cursor on Windows); 'anywhere': launch Z only; 'anywhere-ai': launch W only.
+// only (VS Code on the Mac, Cursor on Windows); 'anywhere': launch Z only; 'anywhere-av': launch Z's antivirus passes
+// only (Windows); 'anywhere-ai': launch W only.
 const D5 = process.env.D5 || 'rows';
-const MODES = ['rows', 'fade', 'auto', 'auto-defender', 'auto-ai', 'anywhere', 'anywhere-ai'];
+const MODES = ['rows', 'fade', 'auto', 'auto-defender', 'auto-ai', 'anywhere', 'anywhere-av', 'anywhere-ai'];
 if (!MODES.includes(D5)) throw new Error(`D5 must be one of ${MODES.join(', ')}, not ${D5}`);
 if (!exe) throw new Error('UNVIBE_EXE is not set');
 if (!code) throw new Error('VSCODE is not set');
 if (D5 === 'auto' && !process.env.CURSOR) throw new Error('CURSOR is not set');
 if (os !== 'mac' && os !== 'windows') throw new Error('the Unvibe button exists on a Mac and on Windows only');
 if (D5 === 'fade' && os !== 'mac') throw new Error('D5=fade (launch F, the Mac panel fade) runs on a Mac only');
-if (D5 === 'auto-defender' && os !== 'windows') throw new Error('D5=auto-defender (Security SHOULD-384c, Microsoft Defender) runs on Windows only');
+if ((D5 === 'auto-defender' || D5 === 'anywhere-av') && os !== 'windows') throw new Error(`D5=${D5} (Security's Microsoft Defender rows) runs on Windows only`);
 // The one switch for a hosted call: only D5=auto-ai (one call at most) and anywhere-ai (2 on the Mac, 1 on Windows)
 // run with ai on, every other mode with it off.
 const AI_MODE = D5 === 'auto-ai' || D5 === 'anywhere-ai';
@@ -2895,11 +2901,15 @@ if (os === 'windows') writeFileSync(winScript, [
   '  @{ busy = [Math]::Round(($kern + $user - $idle) / 1e7, 2); all = [Math]::Round(($kern + $user) / 1e7, 2); apps = $apps } | ConvertTo-Json -Compress -Depth 4; exit 0',
   '}',
   "if ($Cmd -eq 'kids') { ConvertTo-Json -Compress -InputObject @(Get-CimInstance Win32_Process -Filter \"ParentProcessId=$Who\" | ForEach-Object { [int]$_.ProcessId }); exit 0 }",
+  '# SHOULD-402e: every process with a titled main window (a prompt from Defender, SmartScreen or anything else shows here).',
+  "if ($Cmd -eq 'wins') { ConvertTo-Json -Compress -InputObject @(Get-Process | Where-Object { $_.MainWindowHandle -ne 0 -and $_.MainWindowTitle } | ForEach-Object { @{ pid = $_.Id; name = $_.ProcessName; title = $_.MainWindowTitle } }); exit 0 }",
   "if ($Cmd -eq 'watch') {",
   '  $seen = @{}',
   '  while ($true) {',
   '    foreach ($c in @(Get-CimInstance Win32_Process -Filter "ParentProcessId=$Who" -ErrorAction SilentlyContinue)) {',
-  "      if (-not $seen.ContainsKey([int]$c.ProcessId)) { $seen[[int]$c.ProcessId] = 1; $k = if ([string]$c.CommandLine -like '*UvWalk*') { 'uiaread' } else { $c.Name }; [Console]::Out.WriteLine(\"$($c.ProcessId) $k\"); [Console]::Out.Flush() }",
+  "      if (-not $seen.ContainsKey([int]$c.ProcessId)) { $seen[[int]$c.ProcessId] = 1; $k = if ([string]$c.CommandLine -like '*UvWalk*') { 'uiaread' } else { $c.Name }; [Console]::Out.WriteLine(\"$($c.ProcessId) $k\"); [Console]::Out.Flush()",
+  '        # SHOULD-402e: the first read\'s whole command line (the script Unvibe runs), for the third-party scan after.',
+  "        if ($k -eq 'uiaread' -and $env:QA_UIA_CMD -and -not (Test-Path $env:QA_UIA_CMD)) { [IO.File]::WriteAllText($env:QA_UIA_CMD, [string]$c.CommandLine) } }",
   '    }',
   '    Start-Sleep -Milliseconds 300',
   '  }',
@@ -3227,6 +3237,7 @@ async function runZ(app, companion) {
   await watchReads(app);
   startClipWatch();
   const ctx = { app, companion, tag: 'z', lastUp: 0, seen: 0, times: [], z0: Date.now() };
+  if (D5 === 'anywhere-av') { try { await runAv(ctx); } finally { await closeChrome(); stopClipWatch(); } return; }
   const det = [];
   try {
     // Chrome: the held-out set, each item a row; "not" rows count once a code row in Chrome has started.
@@ -3363,6 +3374,85 @@ async function runZ(app, companion) {
   }
   if (zWant('cost')) await runCost(app, companion, zTimesNote(ctx.times));
   else zTimesNote(ctx.times);
+}
+
+// --- SHOULD-402e (Security's review of #402, d5=anywhere-av): select anywhere's reads under Microsoft Defender -------
+// The workflow turns Defender's settings back to their defaults and runs its controls (the AMSI test sample, the EICAR
+// file) before this launch, and reads its history and log after, against anywhere-reads.txt; it also scans Unvibe's
+// install and the read's command line with ClamAV. Here: 20 selections in Chrome and 20 in Notepad, code and prose
+// taking turns (16 s apart, as launch Z), Unvibe's reads counted, and the titled windows listed every 5 selections.
+const AV_N = 20;
+async function runAv(ctx) {
+  const winKey = (w) => `${w.name}|${w.title}`;
+  const wins = () => {
+    try { const v = win32('wins', 'all'); return Array.isArray(v) ? v : v ? [v] : []; } catch (e) { note('SHOULD-402e windows', `not listed: ${short(e)}`); return []; }
+  };
+  const before = new Set(wins().map(winKey));
+  const fresh = new Map();
+  const look = () => { for (const w of wins()) if (!before.has(winKey(w)) && !/^(chrome|notepad|unvibe)$/i.test(w.name)) fresh.set(winKey(w), w); };
+  const cmdFile = path.join(out, 'uia-read-cmdline.txt');
+  process.env.QA_UIA_CMD = cmdFile;
+  const stop = watchKids(ctx.app.process.pid);
+  const t0 = Date.now();
+  const passes = [];
+  const pass = async (name, one) => {
+    const p = { name, n: 0, code: 0, codeStarts: 0, prose: 0, proseStarts: 0, stopped: '' };
+    try {
+      for (let i = 0; i < AV_N; i++) {
+        if (i % 5 === 0) { progress(`.. SHOULD-402e ${name}: selection ${i + 1} of ${AV_N}`); look(); }
+        const { isCode, got } = await one(i);
+        p.n++;
+        if (isCode) { p.code++; p.codeStarts += got.starts.length ? 1 : 0; } else { p.prose++; p.proseStarts += got.starts.length ? 1 : 0; }
+      }
+    } catch (e) { p.stopped = short(e); }
+    look();
+    desktop(`av-${name.toLowerCase()}`);
+    passes.push(p);
+  };
+  const codeIt = ZSET.filter((i) => i.expect === 'code');
+  const proseIt = ZSET.filter((i) => i.expect === 'not' && i.id !== 'n-regex');
+  try {
+    await openChrome([...codeIt, ...proseIt], true);
+    await pass('Chrome', async (i) => {
+      const it = i % 2 === 0 ? codeIt[(i / 2) % codeIt.length] : proseIt[((i - 1) / 2) % proseIt.length];
+      await chromeFront();
+      const b = await chromeBox(it.id);
+      await chromeS.page.evaluate(() => getSelection().removeAllRanges());
+      const got = await zSelect(ctx, it.g === 'triple' ? { g: 'triple', x: b.tx, y: b.ty } : { g: 'drag', x1: b.x1, y1: b.y1, x2: b.x2, y2: b.y2 });
+      return { isCode: it.expect === 'code', got };
+    });
+  } catch (e) { untestable('SHOULD-402e Chrome', `not set up: ${short(e)}`); desktop('av-chrome-setup'); }
+  await closeChrome();
+  const nat = NATIVE.find((x) => x.key === 'notepad');
+  let h = null;
+  try {
+    h = await nat.open(`${nativeCode(nat.key)}\n\n${nativeProse(nat.word)}`);
+    await h.front();
+    const codeLines = nativeCode(nat.key).split('\n');
+    const start = h.find(codeLines[0]);
+    const end = h.find(codeLines.at(-1) === '}' ? codeLines.at(-2) : codeLines.at(-1));
+    const prose = h.find(nativeProse(nat.word));
+    if (!start || !end || !prose) throw new Error(`its text not found through UI Automation: code ${Boolean(start && end)}, sentence ${Boolean(prose)}`);
+    pointer.click(prose.a.x + 4, prose.a.y + prose.a.h * 2.5);
+    await sleep(600);
+    await pass('Notepad', async (i) => {
+      await h.front();
+      const got = await zSelect(ctx, i % 2 === 0 ? nativeHow(start, end, 'drag') : nativeHow(prose, prose, 'triple'));
+      return { isCode: i % 2 === 0, got };
+    });
+  } catch (e) { untestable('SHOULD-402e Notepad', `not set up: ${short(e)}`); desktop('av-notepad-setup'); nat.kill(); } finally { h?.close(); }
+  await sleep(4000);
+  look();
+  const kids = stop();
+  const reads = kids.filter((k) => k.name === 'uiaread').length;
+  const total = passes.reduce((s, p) => s + p.n, 0);
+  const said = passes.map((p) => `${p.name}: ${p.n} of ${AV_N} selections${p.stopped ? ` (stopped: ${p.stopped})` : ''}, code ${p.code} (${p.codeStarts} started), prose ${p.prose} (${p.proseStarts} started)`);
+  writeFileSync(path.join(out, 'anywhere-reads.txt'), `${reads}\n${new Date(t0).toISOString()} ${new Date().toISOString()}\n${said.join('\n')}\n`);
+  for (const s of said) note('SHOULD-402e pass', s);
+  log(total === 2 * AV_N && reads >= total, `SHOULD-402e: the ${2 * AV_N} selections in Chrome and Notepad were each read (a powershell.exe running UvWalk), so Defender watched the reads`,
+    `${total} selection(s) made, ${reads} read(s); Unvibe's other new child processes: ${kids.filter((k) => k.name !== 'uiaread').map((k) => k.name).join(', ') || 'none'}; the first read's command line ${existsSync(cmdFile) ? 'kept in uia-read-cmdline.txt' : 'NOT caught'}`);
+  log(fresh.size === 0, 'SHOULD-402e: no prompt: no new titled window from any process but Chrome, Notepad and Unvibe during the selections',
+    fresh.size ? [...fresh.values()].map((w) => `${w.name} "${w.title}"`).join('; ') : `windows listed ${2 * Math.ceil(AV_N / 5) + 3} times`);
 }
 
 // --- SHOULD-402c (the lead's review of #402): what select anywhere costs the apps it reads ---------------------------
@@ -3770,7 +3860,7 @@ if (os === 'windows') {
 }
 vsSettings('light');
 let failedLaunch = false;
-const plan = D5 === 'auto' || D5 === 'auto-defender' ? ['x'] : D5 === 'auto-ai' ? ['y'] : D5 === 'anywhere' ? ['z'] : D5 === 'anywhere-ai' ? ['w']
+const plan = D5 === 'auto' || D5 === 'auto-defender' ? ['x'] : D5 === 'auto-ai' ? ['y'] : D5 === 'anywhere' || D5 === 'anywhere-av' ? ['z'] : D5 === 'anywhere-ai' ? ['w']
   : os === 'windows' ? ['a', 'b', 'c'] : D5 === 'fade' ? ['f'] : ['a', 'f', 'c'];
 for (const tag of plan) {
   let app = null;
@@ -3824,12 +3914,13 @@ if (D5 === 'auto-ai') {
   log(ai.length <= cap && ai.every((q) => q.tag === 'w'), `At most ${cap} hosted call(s) (launch W: Chrome${os === 'mac' ? ' and VS Code' : ''})`, `the app's net logs: ${requests.length} request(s) to ${host}; ${aiList}`);
 } else {
   log(answered.length === 0 && ai.every((q) => ['c', 'x', 'z'].includes(q.tag)), 'No hosted-AI call: nothing reached the server',
-    `the app's net logs: ${requests.length} request(s) to ${host}; ${aiList}. Launch${D5 === 'auto' || D5 === 'auto-defender' ? ' X' : D5 === 'anywhere' ? ' Z' : ' C'} ran behind the hosts block`);
+    `the app's net logs: ${requests.length} request(s) to ${host}; ${aiList}. Launch${D5 === 'auto' || D5 === 'auto-defender' ? ' X' : D5 === 'anywhere' || D5 === 'anywhere-av' ? ' Z' : ' C'} ran behind the hosts block`);
 }
 const title = D5 === 'auto' ? 'D5 auto mode (#384) rows, VS Code and Cursor, no hosted AI'
   : D5 === 'auto-defender' ? 'D5 auto mode (#384) reads in VS Code with Microsoft Defender at its defaults (SHOULD-384c), no hosted AI'
     : D5 === 'auto-ai' ? 'D5 auto mode (#384) with Suggested fixes (#383), at most one hosted call'
       : D5 === 'anywhere' ? 'Select anywhere (ledger 655): Chrome, the native apps, the detector on QA\'s held-out set, no hosted AI'
+        : D5 === 'anywhere-av' ? 'Select anywhere (ledger 655) under Microsoft Defender (SHOULD-402e): 20 selections in Chrome and 20 in Notepad, no hosted AI'
         : D5 === 'anywhere-ai' ? `Select anywhere (ledger 655) with real answers, at most ${os === 'mac' ? 2 : 1} hosted call(s)` : 'D5 #366 button rows';
-writeFileSync(path.join(out, `report-d5-${os}.txt`), `Unvibe ${version}: ${title} (${os})${AI_MODE || D5 === 'auto' || D5 === 'auto-defender' || D5 === 'anywhere' ? '' : ', no hosted AI'}\n\n${report.join('\n')}\n`);
+writeFileSync(path.join(out, `report-d5-${os}.txt`), `Unvibe ${version}: ${title} (${os})${AI_MODE || ['auto', 'auto-defender', 'anywhere', 'anywhere-av'].includes(D5) ? '' : ', no hosted AI'}\n\n${report.join('\n')}\n`);
 process.exit(failedLaunch || report.some((l) => l.startsWith('FAIL')) ? 1 : 0);
