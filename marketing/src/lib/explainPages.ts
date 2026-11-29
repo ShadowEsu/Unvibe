@@ -3173,6 +3173,147 @@ src/invoice.ts(25,36): error TS2339: Property 'total' does not exist on type 'In
       "Silencing the errors keeps the wrong numbers. With `\"12000\" as any`, `invoice.discount!` and a `// @ts-ignore` line, tsc printed nothing, and the run printed the same `Subtotal $12000240030.00`, `Discount $NaN` and `Total $NaN` with exit code 0. When an AI tool fixes type errors this way, run the code and read what it prints.",
   },
   {
+    id: "csharp-nullreference",
+    fileName: "order-labels.txt",
+    sampleIsOutput: true,
+    published: "2026-11-29",
+    heading: "C# null references",
+    title: "NullReferenceException in C#, explained",
+    related: ["csharp", "java-stack-trace", "js-typeerror", "json"],
+    lead: "Paste a C# null reference error, such as NullReferenceException, and Vibe explains it in plain English: which line read through a null, why that value was never set and how to handle it.",
+    description:
+      "Paste C#'s NullReferenceException, Object reference not set to an instance of an object, and get it explained in plain English. The sample is a dotnet run.",
+    sampleSummary: "What dotnet run printed with .NET SDK 10.0.404 when the fifth order in a list had no customer: the compiler's nullable warning, the 4 lines printed before the crash, and the exception with its 2 stack frames. Nothing is left out.",
+    sample: `$ dotnet run
+/home/dev/orders/Program.cs(20,21): warning CS8618: Non-nullable property 'Customer' must contain a non-null value when exiting constructor. Consider adding the 'required' modifier or declaring the property as nullable. [/home/dev/orders/orders.csproj]
+Order 1042: Dev Team
+Order 1043: Ops Team
+Order 1044: Dev Team
+Order 1045: QA Team
+Unhandled exception. System.NullReferenceException: Object reference not set to an instance of an object.
+   at Program.<<Main>$>g__Label|0_0(Order order) in /home/dev/orders/Program.cs:line 15
+   at Program.<Main>$(String[] args) in /home/dev/orders/Program.cs:line 12`,
+    shows: [
+      {
+        concept: "the message",
+        text: "`Object reference not set to an instance of an object.` means code read a member through a variable that held null. Order 1046 was created without a Customer, so `order.Customer.Name` read Name from nothing. The top frame, `Program.cs:line 15`, is where it failed, inside Label; `line 12` is the call in the loop. Exit code 134.",
+      },
+      {
+        concept: "the warnings before it",
+        text: "The compiler saw it coming. `warning CS8618` said Customer is never given a value, and with the property declared as `Customer?` the warning moved to the line itself: `warning CS8602: Dereference of a possibly null reference.` The build still succeeded, and the run crashed the same way.",
+      },
+      {
+        concept: "the fix that worked",
+        text: "With Customer declared as `Customer?`, `order.Customer?.Name ?? \"no customer\"` reads Name only when there is a customer and falls back otherwise. Every order printed, ending with `Order 1046: no customer`, exit code 0.",
+      },
+      {
+        concept: "FirstOrDefault",
+        text: "`FirstOrDefault` returns null when nothing matches. Looking up order 2000 and printing `order.Id` crashed with the same exception at `Program.cs:line 8`, after the same CS8602 warning on that line. Check the result for null before using it.",
+      },
+    ],
+    notes: [
+      "Run with .NET SDK 10.0.404 (net10.0, from dotnet new console, Nullable enabled) on Linux, in a test folder mounted at /home/dev/orders, with telemetry and the first-run message turned off.",
+      "Marking the property `required` moves the check to build time: `error CS9035: Required member 'Order.Customer' must be set in the object initializer` pointed at `Program.cs(7,5)`, the order with no customer, and the build failed.",
+    ],
+    watchOut:
+      "`order.Customer!.Name` makes the warnings go away: the build reported `0 Warning(s)`. The `!` only tells the compiler to stop checking. At run time the same order crashed with the same NullReferenceException at line 15.",
+  },
+  {
+    id: "java-classnotfound",
+    fileName: "report-run.txt",
+    sampleIsOutput: true,
+    published: "2026-11-29",
+    heading: "Java classpath errors",
+    title: "ClassNotFoundException in Java, explained",
+    related: ["java", "java-stack-trace", "kotlin", "sql"],
+    lead: "Paste a Java class loading error, such as ClassNotFoundException, and Vibe explains it in plain English: which class Java looked for, where it looked and what to add to the classpath.",
+    description:
+      "Paste Java's ClassNotFoundException, NoClassDefFoundError or Could not find or load main class and get it explained in plain English. The sample loads a driver.",
+    sampleSummary: "What Temurin JDK 25 printed when a report program compiled into out/ loaded the PostgreSQL JDBC driver with Class.forName and ran with only out/ on the classpath: the exception and its 7-frame stack trace, after the javac and java command. Nothing is left out.",
+    sample: `$ javac -d out $(find src -name "*.java") && java -cp out com.example.report.Main
+Exception in thread "main" java.lang.ClassNotFoundException: org.postgresql.Driver
+	at java.base/jdk.internal.loader.BuiltinClassLoader.loadClass(BuiltinClassLoader.java:580)
+	at java.base/java.lang.ClassLoader.loadClass(ClassLoader.java:490)
+	at java.base/java.lang.Class.forName0(Native Method)
+	at java.base/java.lang.Class.forName(Class.java:467)
+	at java.base/java.lang.Class.forName(Class.java:458)
+	at com.example.report.Db.loadDriver(Db.java:5)
+	at com.example.report.Main.main(Main.java:5)`,
+    shows: [
+      {
+        concept: "the message",
+        text: "`java.lang.ClassNotFoundException: org.postgresql.Driver` means Java searched the classpath for that class and didn't find it. The classpath was only `-cp out`, the program's own compiled classes, and the driver lives in a jar. The last 2 frames show who asked: `Db.loadDriver(Db.java:5)`, called from `Main.main(Main.java:5)`.",
+      },
+      {
+        concept: "where Java looked",
+        text: "The jar was right there: `ls` listed `postgresql-42.7.15.jar` in lib. Java doesn't look inside lib on its own. It reads only the paths given with -cp, and here that was out.",
+      },
+      {
+        concept: "the fix that worked",
+        text: "`-cp out:lib/postgresql-42.7.15.jar` lists both, separated by a colon (a semicolon on Windows). The driver loaded, `Loaded org.postgresql.Driver 42.7.15`, and the report printed `Total: $152.75`.",
+      },
+      {
+        concept: "NoClassDefFoundError",
+        text: "`NoClassDefFoundError: com/example/report/Money` is the same problem for a class that existed at compile time. With Money.class deleted after javac, `Main.java:6` failed when it first used Money, and the `Caused by: java.lang.ClassNotFoundException` line names the class.",
+      },
+    ],
+    notes: [
+      "Run with Eclipse Temurin JDK 25.0.5.1 on Linux, in a test folder mounted at /home/dev/report, with postgresql-42.7.15.jar from Maven Central. Nothing connected to a database.",
+      "The main class needs its package: `java -cp out:lib/postgresql-42.7.15.jar Main` gave `Error: Could not find or load main class Main`, because the class is com.example.report.Main.",
+    ],
+    watchOut:
+      "Setting `-cp` to the driver jar alone leaves out the program's own classes: `Error: Could not find or load main class com.example.report.Main`, exit code 1. List every folder and jar the program needs.",
+  },
+  {
+    id: "python-unicodedecodeerror",
+    fileName: "expenses-report.txt",
+    sampleIsOutput: true,
+    published: "2026-11-29",
+    heading: "Python decode errors",
+    title: "UnicodeDecodeError: 'utf-8' codec, explained",
+    related: ["python", "python-traceback", "csv", "pip-error"],
+    lead: "Paste a Python decode error, such as UnicodeDecodeError, and Vibe explains it in plain English: which byte broke the read, what encoding the file is really in and how to open it right.",
+    description:
+      "Paste Python's UnicodeDecodeError, 'utf-8' codec can't decode byte, and get it explained in plain English. The sample reads a CSV saved as Windows-1252.",
+    sampleSummary: "What Python 3.14 printed when a script read a 4-line expenses CSV, saved as Windows-1252, with csv.DictReader and the default UTF-8: the traceback through the csv module and the error naming byte 0xe9 at position 31. Nothing is left out.",
+    sample: `$ python3 report.py
+Traceback (most recent call last):
+  File "/home/dev/budget/report.py", line 4, in <module>
+    for row in csv.DictReader(f):
+               ~~~~~~~~~~~~~~^^^
+  File "/usr/lib/python3.14/csv.py", line 176, in __next__
+    self.fieldnames
+  File "/usr/lib/python3.14/csv.py", line 163, in fieldnames
+    self._fieldnames = next(self.reader)
+                       ~~~~^^^^^^^^^^^^^
+  File "<frozen codecs>", line 325, in decode
+UnicodeDecodeError: 'utf-8' codec can't decode byte 0xe9 in position 31: invalid continuation byte`,
+    shows: [
+      {
+        concept: "the message",
+        text: "`'utf-8' codec can't decode byte 0xe9 in position 31: invalid continuation byte` means Python read the file as UTF-8, its default here, and byte 31 isn't valid UTF-8. The file was saved as Windows-1252, where 0xe9 is é, the é in Café. Your own code is the first frame: `line 4, in <module>`.",
+      },
+      {
+        concept: "finding the encoding",
+        text: "`file expenses.csv` said `CSV ISO-8859 text`, so not UTF-8, and `xxd` showed the byte in place: `Caf.`, with `66e9` for f and é. UTF-8 stores é as 2 bytes, c3 a9, so a lone e9 breaks it.",
+      },
+      {
+        concept: "the fix that worked",
+        text: "`encoding=\"cp1252\"` tells open() how the file was written. All 3 rows printed, `Café latte` and `Crème brûlée` included, exit code 0.",
+      },
+      {
+        concept: "pandas read_csv",
+        text: "`pd.read_csv` fails the same way inside pandas' C parser: `can't decode byte 0xe9 in position 3`, counted from the start of the field this time. The same `encoding=\"cp1252\"` fixed it there, and the table printed.",
+      },
+    ],
+    notes: [
+      "Run with Python 3.14.7, pandas 3.1.1 and numpy 2.5.5 on Linux with LANG=C.UTF-8, in a test folder mounted at /home/dev/budget. The CSV was written as Windows-1252.",
+      "A UTF-16 file fails at the first byte: `file` said `UTF-16, little-endian text`, and Python gave `can't decode byte 0xff in position 0: invalid start byte`, 0xff being the start of the byte order mark. With `encoding=\"utf-16\"` the first row read correctly.",
+    ],
+    watchOut:
+      "`errors=\"ignore\"` makes the error go away by dropping every byte it can't read. The script ran with exit code 0 and printed `Caf latte` and `Crme brle`: the data is quietly wrong.",
+  },
+  {
     id: "package-lock",
     fileName: "package-lock.json",
     sampleIsOutput: true,
