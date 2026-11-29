@@ -234,7 +234,9 @@ func axFrame(_ e: AXUIElement) -> CGRect? {
   return CGRect(origin: origin, size: size)
 }
 /// Plain static text under `e` with its screen box, at most 60: none inside a link, button or field, where a drag
-/// could press or change something.
+/// could press or change something. A plain (not secure) text field is listed too, as "[field]": the helper reports a
+/// selection only when the press starts on an I-beam, which a web page's static text often doesn't show (Slack's
+/// sign-in page, run 46231146476), while a field always does.
 func axTexts(_ e: AXUIElement, _ inControl: Bool, _ depth: Int, _ out: inout [(CGRect, String)]) {
   if depth > 60 || out.count >= 60 { return }
   let role = axValue(e, kAXRoleAttribute) as? String ?? ""
@@ -242,6 +244,10 @@ func axTexts(_ e: AXUIElement, _ inControl: Bool, _ depth: Int, _ out: inout [(C
   if role == "AXStaticText", !control, let v = axValue(e, kAXValueAttribute) as? String,
      v.trimmingCharacters(in: .whitespacesAndNewlines).count >= 12, let r = axFrame(e), r.width >= 60, r.height >= 8 {
     out.append((r, v))
+  }
+  if role == "AXTextField", !inControl, (axValue(e, kAXSubroleAttribute) as? String) != "AXSecureTextField",
+     let r = axFrame(e), r.width >= 160, r.height >= 14 {
+    out.append((r, "[field]"))
   }
   for c in (axValue(e, kAXChildrenAttribute) as? [AXUIElement]) ?? [] { axTexts(c, control, depth + 1, &out) }
 }

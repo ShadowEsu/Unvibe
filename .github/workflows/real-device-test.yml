@@ -125,6 +125,10 @@ on:
         description: "D5 rows: 'rows' runs app/e2e/d5-button.mjs (#366 button rows) with VS Code on the Mac and Windows; 'fade' runs only its launch F (#378 panel fade) on the Mac; 'auto' runs its launch X (#384 auto mode, VS Code and Cursor) on both with no hosted-AI call (needs ai off), 'auto-mac' the same on the Mac only; 'auto-defender' runs launch X's reads on Windows with Microsoft Defender at its defaults (SHOULD-384c, ai off); 'auto-ai' runs its launch Y, at most 1 hosted call per system (needs ai on); 'anywhere' runs its launch Z (select anywhere, ledger 655, with SHOULD-402c's Slack and Chrome cost rows) on both with no hosted-AI call (needs ai off), 'anywhere-mac' and 'anywhere-windows' the same on one system; 'anywhere-ai' runs its launch W, at most 2 hosted calls on the Mac and 1 on Windows (needs ai on). All need build_run, rc0154, rc0155 and rc0157 empty. Empty: off"
         required: false
         default: ""
+      d5_rows:
+        description: "d5=anywhere launch Z sections, comma separated: chrome, native (or one app: textedit, notes, terminal, notepad, console), cost. Empty: all"
+        required: false
+        default: ""
 
 permissions:
   contents: read
@@ -1094,6 +1098,7 @@ jobs:
           SHOTS_DIR: ${{ runner.temp }}/d5
           UNVIBE_OS: ${{ matrix.label }}
           D5: ${{ inputs.d5 == 'auto-mac' && 'auto' || (inputs.d5 == 'anywhere-mac' || inputs.d5 == 'anywhere-windows') && 'anywhere' || inputs.d5 }}
+          D5_ROWS: ${{ inputs.d5_rows }}
           D5_PROFILE: ${{ runner.temp }}/d5-profile
           # Seeded into each new profile and pre-flagged above.
           D5_ID: qa-d5-${{ github.run_id }}-${{ github.run_attempt }}-${{ matrix.label }}
