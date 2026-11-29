@@ -75,6 +75,8 @@ test('what is code: a statement, a function, a shell command, a stack trace, con
     'def greet(name):\n    return f"Hello, {name}"',
     'npm install --save-dev typescript',
     'TypeError: Cannot read properties of undefined (reading \'map\')\n    at App (App.tsx:12:15)\n    at renderWithHooks (react-dom.development.js:16305:18)',
+    // Jest's failure: its indented Expected and Received lines count as output (the indent survives the squash).
+    'expect(received).toBe(expected) // Object.is equality\n\n    Expected: 3\n    Received: 5',
     '{\n  "name": "unvibe",\n  "private": true\n}',
     'SELECT id, email FROM users WHERE created_at > now() - interval \'7 days\';',
   ]) {
@@ -131,6 +133,9 @@ test('selections shaped to make line patterns backtrack are still judged quickly
     Array.from({ length: 19 }, () => `except\t${' '.repeat(490)}s${' '.repeat(490)}\t(:`).join('\n'),
     Array.from({ length: 19 }, () => `at async\t${' '.repeat(490)}n${'0'.repeat(490)}0`).join('\n'),
     `div${' '.repeat(450)}a${' '.repeat(450)}x`,
+    // Two shapes still quadratic in a line's length (Security NIT on 38e4e0b8): closing brackets, and a CSS-like id.
+    Array.from({ length: 19 }, () => `${')'.repeat(999)}x`).join('\n'),
+    Array.from({ length: 19 }, () => `#${'l'.repeat(998)}x`).join('\n'),
   ];
   for (const text of nasty) {
     const started = performance.now();

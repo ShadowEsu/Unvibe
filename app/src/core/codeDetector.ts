@@ -265,12 +265,13 @@ function strongLine(line: string): boolean {
 }
 
 /**
- * Every run of whitespace as one space. The line patterns read `\s+` and `\s*` side by side, so a line padded with long
- * runs of spaces or tabs could make them backtrack for seconds (Security FIX-402h); squashed, the same patterns match
- * the same lines in linear-ish time.
+ * Every run of whitespace after the line's first non-space character as one space; the leading indent is kept (a Jest
+ * "  Expected:" line is told apart by it). The line patterns read `\s+` and `\s*` side by side, so a line padded with
+ * long runs of spaces or tabs could make them backtrack for seconds (Security FIX-402h); squashed, the same patterns
+ * match the same lines in linear-ish time. A leading run meets only one quantifier (`^\s*`, `^\s{2,}`), so it stays.
  */
 function squash(line: string): string {
-  return line.replace(/\s+/g, ' ');
+  return line.replace(/(\S)\s+/g, '$1 ');
 }
 
 /**
