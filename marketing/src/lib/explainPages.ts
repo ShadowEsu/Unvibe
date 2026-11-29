@@ -3909,7 +3909,7 @@ https://nextjs.org/docs/messages/module-not-found`,
       "Import paths are case-sensitive on Linux: `import Notes from \"./notes\"` with the file named Notes.js gave `Can't resolve './notes'`. macOS and Windows usually ignore case, so this can break only on a Linux build server.",
     ],
     watchOut:
-      "The webpack answer found online, `config.resolve.fallback` with `fs: false` in next.config.mjs, doesn't apply to next dev's default build in Next.js 16. `next dev` in Next.js 16 runs Turbopack, and with that config it stopped right after starting, saying the build uses Turbopack with a webpack config and no turbopack config. The page never loaded.",
+      "The webpack answer found online, `config.resolve.fallback` with `fs: false` in next.config.mjs, doesn't apply to next dev's default build in Next.js 16. `next dev` runs Turbopack by default, and with that config it stopped right after starting, saying the build uses Turbopack with a webpack config and no turbopack config. The page never loaded.",
   },
   {
     id: "tailwind",
