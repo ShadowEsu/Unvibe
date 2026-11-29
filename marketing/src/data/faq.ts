@@ -17,6 +17,8 @@ export interface FaqItem {
   question: string;
   answer: string;
   category: "product" | "privacy" | "platform" | "pricing";
+  /** A page that answers the question in full, linked after the answer on /faq. */
+  more?: { href: string; label: string };
 }
 
 export const faqCategories: Record<FaqItem["category"], string> = {
@@ -43,10 +45,11 @@ export const faqItems: FaqItem[] = [
   },
   {
     id: "vs-cursor",
-    question: "Why not just ask the agent to explain itself?",
+    question: "Why not ask my AI to explain the code?",
     answer:
-      "Agent chat answers vanish when you move on. Unvibe opens beside the code, explains it at five depths, saves it to your Library and checks you got it with Test me.",
+      "You can, and often that's enough: Cursor, GitHub Copilot, ChatGPT and Claude all explain code when you ask. Unvibe works on code you select in any app with one shortcut, explains it at the depth you pick, checks you got it with Test me and keeps the lesson in your Library.",
     category: "product",
+    more: { href: "/vs/ask-your-ai", label: "Unvibe vs. asking your AI" },
   },
   {
     id: "editors",

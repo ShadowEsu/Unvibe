@@ -96,6 +96,11 @@
   margin: 0 0 1rem;
 }
 
+/* A link inside a sentence is as big as the sentence (paper.css sets .paper-text-link to 0.9rem for standalone links). */
+.explain-page p .paper-text-link {
+  font-size: inherit;
+}
+
 .explain-card code {
   padding: 0.05em 0.35em;
   border-radius: calc(6px * var(--squircle-k, 1)); corner-shape: squircle;
