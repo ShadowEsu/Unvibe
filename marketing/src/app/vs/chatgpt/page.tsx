@@ -45,7 +45,7 @@ const SOURCES = [
   { label: "pricing", href: "https://chatgpt.com/pricing/" },
 ] as const;
 
-const title = "Unvibe vs ChatGPT for Explaining Code: An Honest Comparison";
+const title = "Unvibe vs ChatGPT for Explaining Code, Side by Side";
 const description =
   "ChatGPT can explain code, and its desktop app can read code from other apps. What Unvibe does differently, where ChatGPT fits better, and a prompt to try.";
 
@@ -240,8 +240,9 @@ export default async function VsChatGptPage() {
               Only what you ask about: the code you select and its language, the file&apos;s path in your project when
               Unvibe knows it, your project folder&apos;s name and any question you type, plus some nearby code or the git
               changes you ask about on Pro. Keys and tokens are checked for on your computer first. Your repo is never
-              uploaded, and your Library keeps the code, the explanations and your notes on your computer. The full list is
-              in our <Link className="paper-text-link" href="/faq">FAQ</Link>.
+              uploaded, and your Library keeps the code, the explanations and your notes on your computer. Unvibe
+              doesn&apos;t build a training dataset from your code. The full list is in our{" "}
+              <Link className="paper-text-link" href="/faq">FAQ</Link>.
             </>
           }
         />
