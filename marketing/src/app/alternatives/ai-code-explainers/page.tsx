@@ -69,6 +69,8 @@ const SOURCES = [
     product: "ChatGPT",
     links: [
       { label: "using ChatGPT", href: "https://learn.chatgpt.com/docs/use-chatgpt" },
+      { label: "desktop app", href: "https://help.openai.com/en/articles/20001276-moving-to-the-new-chatgpt-desktop-app" },
+      { label: "appshots", href: "https://learn.chatgpt.com/docs/appshots" },
       { label: "work with apps on macOS", href: "https://help.openai.com/en/articles/10119604-work-with-apps-on-macos" },
       { label: "study mode", href: "https://help.openai.com/en/articles/11780217-using-study-mode-in-chatgpt" },
       { label: "how your data is used", href: "https://help.openai.com/en/articles/5722486-how-your-data-is-used-to-improve-model-performance" },
@@ -173,9 +175,9 @@ export default async function AlternativesAiCodeExplainersPage() {
         <p>
           Paste-box tools such as CodeConvert and Contral&apos;s free web tool are the quickest way to explain a one-off
           snippet in your browser. GitHub Copilot Chat answers in the editors and apps GitHub lists for it, and Cursor&apos;s
-          Ask mode in the Cursor editor. ChatGPT answers in a chat and, on a Mac, ChatGPT Classic can read code in supported
-          editors and terminals. Unvibe explains code you select in any app on Mac
-          or Windows, at the depth you pick, and Test me can check you.
+          Ask mode in the Cursor editor. ChatGPT answers in a chat; its desktop app on macOS and Windows can send it the
+          front window, and on a Mac ChatGPT Classic can read code in supported editors and terminals. Unvibe explains code
+          you select in any app on Mac or Windows, at the depth you pick, and Test me can check you.
         </p>
       </section>
 
@@ -360,15 +362,17 @@ export default async function AlternativesAiCodeExplainersPage() {
           [
             "Where it runs",
             <>
-              On the web, iOS and Android. On a Mac, ChatGPT Classic&apos;s Work with Apps can read code in Xcode, VS Code,
-              Cursor, Windsurf, JetBrains IDEs and terminals such as Terminal, iTerm and Warp.
+              On the web, iOS and Android, and in a desktop app for macOS and Windows. On a Mac, ChatGPT Classic&apos;s Work
+              with Apps can read code in Xcode, VS Code, Cursor, Windsurf, JetBrains IDEs and terminals such as Terminal, iTerm
+              and Warp.
             </>,
           ],
           [
             "How you give it code",
             <>
-              Paste it or add a file in a chat. With Work with Apps, it reads the last 200 lines of open panes, and when you
-              select text it focuses on the selection; VS Code needs an extension for this.
+              Paste it or add a file in a chat. In the desktop app, an appshot sends the front app window to a chat: an image
+              of it and the text the app makes available. With Work with Apps, it reads the last 200 lines of open panes, and
+              when you select text it focuses on the selection; VS Code needs an extension for this.
             </>,
           ],
           ["Levels", <>Study mode suggests telling it your level, such as beginner or advanced, and goes deeper when you ask.</>],
