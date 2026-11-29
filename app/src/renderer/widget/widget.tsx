@@ -37,7 +37,7 @@ import { ShortcutGuide, turnOnShortcut } from '../shared/shortcutGuide';
 import { ConsentForm } from '../shared/consentForm';
 import { CONSENT_PROVIDERS } from '../../core/consent';
 import type { PmfDraft } from '../../core/pmf';
-import { PmfCard, type PmfCardModel } from './pmfCard';
+import { PmfCard, pmfOnNextExplanation, type PmfCardModel } from './pmfCard';
 import { freshState, heldFollowUp, reduceEvent, type PanelState, type Phase } from './panelState';
 import '../shared/tokens.css';
 
@@ -681,15 +681,14 @@ function Widget() {
     }).catch(() => undefined);
     return () => { live = false; };
   }, [answerReady, pmf]);
-  // The next explanation starts without the card: it is asked once. After the thanks it just goes;
-  // an unsent form is closed like Not now (draft deleted, nothing sent). A send in flight or a failed
-  // send stays, so its result and the answers are never lost.
+  // The next explanation starts without the card when nothing would be lost (pmfOnNextExplanation).
   useEffect(() => {
     if (phase !== 'streaming' || !pmf) return;
-    if (pmf.stage === 'thanks') {
+    const next = pmfOnNextExplanation(pmf);
+    if (next === 'close') {
       pmfClosed.current = true;
       setPmf(null);
-    } else if (pmf.stage === 'form' && !pmf.error) dismissPmf();
+    } else if (next === 'dismiss') dismissPmf();
   }, [phase, pmf]);
   const flushPmfDraft = () => {
     window.clearTimeout(pmfSaveTimer.current);
