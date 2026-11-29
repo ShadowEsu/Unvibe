@@ -197,6 +197,11 @@ const installId = process.env.D5_ID ?? `qa-d5-local-${Date.now()}`;
 const D5 = process.env.D5 || 'rows';
 const MODES = ['rows', 'fade', 'auto', 'auto-defender', 'auto-ai', 'anywhere', 'anywhere-av', 'anywhere-ai'];
 if (!MODES.includes(D5)) throw new Error(`D5 must be one of ${MODES.join(', ')}, not ${D5}`);
+// D5_RELEASE=1 (the workflow, when no build_run is given): a published release, which has no select anywhere (0.1.56
+// and older). Only d5=anywhere with d5_rows=cost runs on one, as a baseline for SHOULD-402c's numbers (the lead, 29 Nov:
+// Unvibe's idle CPU on the Mac); launch Z's any-app answer (Z0) and Z13 are notes there, not rows.
+const RELEASE = process.env.D5_RELEASE === '1';
+if (RELEASE && D5 === 'anywhere' && (process.env.D5_ROWS ?? '').trim() !== 'cost') throw new Error('a published release runs d5=anywhere with d5_rows=cost only');
 if (!exe) throw new Error('UNVIBE_EXE is not set');
 if (!code) throw new Error('VSCODE is not set');
 if (D5 === 'auto' && !process.env.CURSOR) throw new Error('CURSOR is not set');
@@ -2181,7 +2186,8 @@ async function autoOn(app, companion, tag) {
   const g = rec.find((c) => c.item === 'ghost');
   const a = rec.find((c) => c.item === 'auto');
   const helper = await waitFor(async () => { const h = processTree(app.process.pid).filter(isHelper); return h.length ? h : null; }, 10000, 500);
-  const anywhere = tag === 'z' || tag === 'w';
+  const anywhere = (tag === 'z' || tag === 'w') && !RELEASE;
+  if (RELEASE && tag === 'z') note('Z0 on a published release', `every app: ${both?.anywhere} (it has no select anywhere; a note, not a row)`);
   log(alone?.ghost === false && alone?.auto === false && !file0 && both?.ghost === true && both?.auto === true && rec.length === 2
     && g?.on === true && a?.on === true && g.copyVersion === a.copyVersion && a.copyVersion >= '2026-11-21' && g.at === a.at && Boolean(helper)
     && (!anywhere || both?.anywhere === true),
@@ -3907,10 +3913,14 @@ async function runCost(app, companion, timeLines) {
       const z13 = `Z13 ${a.name}: with auto mode off nothing reads it; with it on, one read per selection`;
       const z13detail = `${a.what}, ${COST_N} a pass: Unvibe's ${reader} ${c.readers} with it off, ${u.readers} with it on${u.answers.length ? ` (answers: ${u.answers.join(', ')})` : ''}; the helper saw ${c.selects ?? '?'} and ${u.selects ?? '?'} selections (drag or triple)${c.others.length + u.others.length ? `; Unvibe's other new child processes, off: ${c.others.join(', ') || 'none'}; on: ${u.others.join(', ') || 'none'}` : ''}`;
       // No selection at all with auto mode on (Slack's sign-in screen on the Mac has no selectable text): nothing to read.
-      if (u.selects === 0) untestable(z13, `no selection was made in ${a.name}, so there was nothing to read; ${z13detail}`);
+      // A published release has no select anywhere, so its reads are only noted.
+      if (RELEASE) note(z13, `a published release (no select anywhere): ${z13detail}`);
+      else if (u.selects === 0) untestable(z13, `no selection was made in ${a.name}, so there was nothing to read; ${z13detail}`);
       else log(c.readers === 0 && u.readers > 0 && (u.selects === null || u.readers === u.selects), z13, z13detail);
       note(title(a.name), `memory ${mem(i0.a, a.key)} MB before, ${mem(c.s1, a.key)} MB after ${COST_N} with auto mode off, ${mem(u.s1, a.key)} MB after ${COST_N} with it on, ${mem(i2.b, a.key)} MB 30 s later; ${a.name}'s CPU in the pass ${cpu(c, a.key).toFixed(1)} s off vs ${cpu(u, a.key).toFixed(1)} s on; ${a.name} idle ${pct(i0, a.key)} % of a core before, ${pct(i1, a.key)} % after the passes with it off, ${pct(i2, a.key)} % after them with it on; Unvibe's CPU in the pass ${unv(c).toFixed(1)} vs ${unv(u).toFixed(1)} s; the machine's ${busy(c).toFixed(1)} vs ${busy(u).toFixed(1)} s (all cores, the readers included)`);
     }
+    // Unvibe's own CPU in each 30 s idle window (all its processes, the selection helper included), as % of one core.
+    note(`SHOULD-402c Unvibe idle (${os})`, [i0, i1, i2].map((w) => `${w.label}: ${(Number(pct(w, 'unvibe')) + (os === 'windows' ? Number(pct(w, 'helper')) : 0)).toFixed(1)} % of one core`).join('; '));
     const row = (label, s) => `${label}: machine busy ${s.busy.toFixed(2)} s; ${Object.entries(s.apps).map(([k, v]) => `${k} ${v.n} proc, cpu ${Number(v.cpu).toFixed(2)} s, ${Math.round(v.mem)} MB`).join('; ')}`;
     lines.push(`SHOULD-402c on ${os}: ${COST_N} selections a pass, ${COST_GAP / 1000} s apart; prose only; samples (cumulative CPU since each process started):`);
     for (const w of [i0, i1, i2]) {
@@ -3918,6 +3928,7 @@ async function runCost(app, companion, timeLines) {
       const pa = w.a.apps.unvibe?.procs;
       const pb = w.b.apps.unvibe?.procs;
       if (pa && pb) lines.push(`  Unvibe's processes over it: ${Object.keys(pb).map((nm) => [nm, pb[nm] - (pa[nm] ?? 0)]).sort((p, q) => q[1] - p[1]).map(([nm, d]) => `${nm} +${d.toFixed(1)} s`).join(', ')}`);
+      lines.push(`  Unvibe over it: ${pct(w, 'unvibe')} % of one core over ${((w.b.t - w.a.t) / 1000).toFixed(1)} s`);
     }
     for (const a of apps) {
       for (const [k, p] of [['auto mode off', ctrl[a.key]], ['auto mode on', auto[a.key]]]) {

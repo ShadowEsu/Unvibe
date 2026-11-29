@@ -79,7 +79,10 @@ name: Real device test
 # page sees no copy event; nothing of the prose is kept. The API host is blocked (no hosted call). d5=anywhere-mac and
 # d5=anywhere-windows run the same on one system. Launch Z ends with SHOULD-402c (the lead's review of #402): Slack
 # (installed below, no account: its sign-in window) and Chrome each get 20 selections with auto mode off, then 20 with
-# it on; their CPU and memory, Unvibe's readers, and mouse-up-to-panel times for code go to z12-cost.txt.
+# it on; their CPU and memory, Unvibe's readers, and mouse-up-to-panel times for code go to z12-cost.txt. With
+# d5_rows=cost alone, version (no build_run) runs those passes against a published release as a baseline (the lead,
+# 29 Nov: Unvibe's idle CPU on the Mac on 0.1.56); a release has no select anywhere, so its any-app answer and Z13 are
+# notes there, not rows.
 # d5=anywhere-av (with build_run, ai off) is Security's SHOULD-402e, on the windows-11-arm runner (its image leaves
 # Microsoft Defender on, tamper protection included; x64 Unvibe runs emulated): Defender's controls as for
 # auto-defender, then launch Z's setup and 20 selections in Chrome and 20 in Notepad with auto mode on (Unvibe's reads
@@ -128,11 +131,11 @@ on:
         required: false
         default: ""
       d5:
-        description: "D5 rows: 'rows' runs app/e2e/d5-button.mjs (#366 button rows) with VS Code on the Mac and Windows; 'fade' runs only its launch F (#378 panel fade) on the Mac; 'auto' runs its launch X (#384 auto mode, VS Code and Cursor) on both with no hosted-AI call (needs ai off), 'auto-mac' the same on the Mac only; 'auto-defender' runs launch X's reads on Windows with Microsoft Defender at its defaults (SHOULD-384c, ai off); 'auto-ai' runs its launch Y, at most 1 hosted call per system (needs ai on); 'anywhere' runs its launch Z (select anywhere, ledger 655, with SHOULD-402c's Slack and Chrome cost rows) on both with no hosted-AI call (needs ai off), 'anywhere-mac' and 'anywhere-windows' the same on one system; 'anywhere-av' runs launch Z's Defender passes on windows-11-arm (SHOULD-402e: 20 selections in Chrome and 20 in Notepad, Defender's logs, a ClamAV scan; ai off); 'anywhere-ai' runs its launch W, at most 2 hosted calls on the Mac and 1 on Windows (needs ai on). All need build_run, rc0154, rc0155 and rc0157 empty. Empty: off"
+        description: "D5 rows: 'rows' runs app/e2e/d5-button.mjs (#366 button rows) with VS Code on the Mac and Windows; 'fade' runs only its launch F (#378 panel fade) on the Mac; 'auto' runs its launch X (#384 auto mode, VS Code and Cursor) on both with no hosted-AI call (needs ai off), 'auto-mac' the same on the Mac only; 'auto-defender' runs launch X's reads on Windows with Microsoft Defender at its defaults (SHOULD-384c, ai off); 'auto-ai' runs its launch Y, at most 1 hosted call per system (needs ai on); 'anywhere' runs its launch Z (select anywhere, ledger 655, with SHOULD-402c's Slack and Chrome cost rows) on both with no hosted-AI call (needs ai off), 'anywhere-mac' and 'anywhere-windows' the same on one system; 'anywhere-av' runs launch Z's Defender passes on windows-11-arm (SHOULD-402e: 20 selections in Chrome and 20 in Notepad, Defender's logs, a ClamAV scan; ai off); 'anywhere-ai' runs its launch W, at most 2 hosted calls on the Mac and 1 on Windows (needs ai on). All need build_run (anywhere with d5_rows=cost alone: build_run or version), and rc0154, rc0155 and rc0157 empty. Empty: off"
         required: false
         default: ""
       d5_rows:
-        description: "d5=anywhere launch Z sections, comma separated: chrome, native (or one app: textedit, notes, terminal, notepad, console), cost. Empty: all. d5=anywhere-av: idle waits 10 minutes before the selections (diagnosis)"
+        description: "d5=anywhere launch Z sections, comma separated: chrome, native (or one app: textedit, notes, terminal, notepad, console), cost. Empty: all. cost alone may run with version instead of build_run (a published release's baseline). d5=anywhere-av: idle waits 10 minutes before the selections (diagnosis)"
         required: false
         default: ""
 
@@ -168,6 +171,7 @@ jobs:
           D5: ${{ inputs.d5 == 'auto-mac' && 'auto' || (inputs.d5 == 'anywhere-mac' || inputs.d5 == 'anywhere-windows') && 'anywhere' || inputs.d5 }}
           BUILD_RUN: ${{ inputs.build_run }}
           VERSION: ${{ inputs.version }}
+          D5_ROWS: ${{ inputs.d5_rows }}
           OS_LABEL: ${{ matrix.label }}
         run: |
           case "$RC0154$RC0155$RC0157$D5" in
@@ -253,8 +257,9 @@ jobs:
               echo "Mode: the #384 auto-mode explanation with #383's Suggested fixes (app/e2e/d5-button.mjs launch Y) in $([ "$OS_LABEL" = mac ] && echo 'VS Code' || echo Cursor) on $OS_LABEL; at most 1 hosted call on this system. The usual walk, the website media and the portable exe are skipped" ;;
             anywhere)
               if [ "$QA_AI_OK" = 1 ]; then echo "::error::d5=anywhere makes no hosted-AI call: run it with ai off"; exit 1; fi
-              if [ -z "$BUILD_RUN" ]; then echo "::error::d5=anywhere needs build_run (the build-only run under test)"; exit 1; fi
-              echo "Mode: select anywhere (ledger 655; app/e2e/d5-button.mjs launch Z) in Chrome and the native apps on $OS_LABEL; no hosted-AI call (the API host blocked in the hosts file). The usual walk, the website media and the portable exe are skipped" ;;
+              if [ -z "$BUILD_RUN" ] && { [ "$D5_ROWS" != cost ] || [ -z "$VERSION" ]; }; then echo "::error::d5=anywhere needs build_run (the build-only run under test); only d5_rows=cost may run against a published release (give version)"; exit 1; fi
+              if [ -z "$BUILD_RUN" ]; then echo "Mode: SHOULD-402c's cost passes only (app/e2e/d5-button.mjs launch Z, d5_rows=cost) against Unvibe $VERSION as published, a baseline: it has no select anywhere, so its any-app answer and Z13 are notes; no hosted-AI call (the API host blocked in the hosts file). The usual walk, the website media and the portable exe are skipped"
+              else echo "Mode: select anywhere (ledger 655; app/e2e/d5-button.mjs launch Z) in Chrome and the native apps on $OS_LABEL; no hosted-AI call (the API host blocked in the hosts file). The usual walk, the website media and the portable exe are skipped"; fi ;;
             anywhere-av)
               if [ "$QA_AI_OK" = 1 ]; then echo "::error::d5=anywhere-av makes no hosted-AI call: run it with ai off"; exit 1; fi
               if [ -z "$BUILD_RUN" ]; then echo "::error::d5=anywhere-av needs build_run (the build-only run under test)"; exit 1; fi
@@ -1145,6 +1150,8 @@ jobs:
           UNVIBE_OS: ${{ matrix.label }}
           D5: ${{ inputs.d5 == 'auto-mac' && 'auto' || (inputs.d5 == 'anywhere-mac' || inputs.d5 == 'anywhere-windows') && 'anywhere' || inputs.d5 }}
           D5_ROWS: ${{ inputs.d5_rows }}
+          # A published release under test (no build_run): launch Z's any-app answer and Z13 become notes.
+          D5_RELEASE: ${{ inputs.build_run == '' && '1' || '' }}
           D5_PROFILE: ${{ runner.temp }}/d5-profile
           # Seeded into each new profile and pre-flagged above.
           D5_ID: qa-d5-${{ github.run_id }}-${{ github.run_attempt }}-${{ matrix.label }}
