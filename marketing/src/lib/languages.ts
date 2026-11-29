@@ -861,7 +861,7 @@ export const languages: Language[] = [
     id: "go-panic",
     name: "Go panic",
     categories: ["backend", "systems"],
-    blurb: "What Go prints when a program panics: the runtime error, the signal line for nil pointers, and a trace for each goroutine with the function, file and line.",
+    blurb: "What Go prints when a program panics: the runtime error, the signal line for nil pointers, and a trace of the goroutine that panicked, with the function, file and line.",
     concepts: ["the message", "the goroutine trace", "the fix that worked", "other nil values"],
     frameworks: ["Go", "goroutines", "encoding/json", "net/http"],
     learningPath: ["Read the runtime error", "Find the file and line", "Check the ignored error", "Check map lookups with ok"],

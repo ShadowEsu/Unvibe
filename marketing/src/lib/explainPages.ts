@@ -4445,7 +4445,7 @@ rsync -avh --delete --exclude='node_modules/' --exclude='*.log' "$SRC" "$DEST"
     related: ["yaml", "npm-scripts", "package-lock", "bash"],
     lead: "Paste a GitHub Actions workflow and Vibe explains it in plain English: when it runs, what each job and step does, where `${{ }}` values come from and which lines can break it.",
     description:
-      "Paste a GitHub Actions workflow and get it explained in plain English, free online. The sample tests a Node.js project on 2 versions on every push.",
+      "Paste a GitHub Actions workflow and get it explained in plain English. The sample tests a Node.js project on 2 versions for pushes and pull requests.",
     sampleSummary: "A workflow file, .github/workflows/test.yml, that runs on pushes to main and on pull requests, and tests a small Node.js project with npm ci and npm test on Node.js 22 and 24.",
     sample: `name: CI
 
@@ -4479,7 +4479,7 @@ jobs:
       },
       {
         concept: "uses and run",
-        text: "`uses:` runs a published action at a version tag: `actions/checkout@v7` gets the code and `actions/setup-node@v7` installs Node.js, with its settings under `with:`. `run:` steps are shell commands. The 2 here, `npm ci` and `npm test`, also passed in the test folder on Node.js 25.7.0 rather than 22 and 24: the test reporter printed one dot for the 1 test, and the exit code was 0.",
+        text: "`uses:` runs a published action at a version tag: `actions/checkout@v7` gets the code and `actions/setup-node@v7` installs Node.js, with its settings under `with:`. `run:` steps are shell commands. The 2 here, `npm ci` and `npm test`, passed in the test folder on Node.js 25.7.0 rather than 22 and 24: the test reporter printed one dot for the 1 test, and the exit code was 0.",
       },
       {
         concept: "indentation",
@@ -4487,11 +4487,11 @@ jobs:
       },
     ],
     notes: [
-      "No workflow ran on GitHub. actionlint 1.7.12, downloaded from its GitHub release and checked against the release's checksums, checked the file and printed nothing, exit code 0. The job's commands ran with Node.js 25.7.0 and npm 11.10.1 on Linux in a test folder mounted at /home/dev/shop-api.",
+      "No workflow ran on GitHub. actionlint 1.7.12, downloaded from its GitHub release and checked against the release's checksums, checked the file and printed nothing, exit code 0. In the run the file was .github/workflows/ci.yml, with the same contents. The job's commands ran with Node.js 25.7.0 and npm 11.10.1 on Linux in a test folder mounted at /home/dev/shop-api.",
       "`npm ci` needs a lock file. Without package-lock.json it stopped with `npm error code EUSAGE` and said it can only install with an existing package-lock.json, so commit the lock file along with the workflow.",
     ],
     watchOut:
-      "A step that prints the pull request title looks harmless, but the title is pasted into the shell command before it runs, so whoever writes the title can add commands. actionlint flagged `\"github.event.pull_request.title\" is potentially untrusted` on line 20 and said to pass it through an environment variable instead.",
+      "A step that prints the pull request title looks harmless, but the title is pasted into the shell command before it runs, so whoever writes the title can add commands. With that step added before `npm ci`, actionlint flagged `\"github.event.pull_request.title\" is potentially untrusted` on line 20, the new step, and said to pass it through an environment variable instead.",
   },
   {
     id: "go-panic",
@@ -4591,7 +4591,7 @@ error[E0382]: borrow of moved value: \`cart\`
     ],
     notes: [
       "Run with rustc and cargo 1.100.1 on Linux in a test folder mounted at /home/dev/cart. cargo prints paths from the project folder, such as `src/main.rs:23:5`, so yours start with your own file names.",
-      "2 `&mut cart` borrows in a row gave a third code, `error[E0499]`: cannot borrow cart as mutable more than once at a time, with labels on the `first mutable borrow occurs here` and the `second mutable borrow occurs here`.",
+      "With 2 `&mut cart` borrows in a row, rustc gave a third code, `error[E0499]`: cannot borrow cart as mutable more than once at a time, with labels on the `first mutable borrow occurs here` and the `second mutable borrow occurs here`.",
     ],
     watchOut:
       "The compiler's own note suggests cloning, and following it compiles but changes the result. With `#[derive(Clone)]` and `apply_discount(cart.clone(), 10)`, the program printed `Total after discount: 3000` instead of 2700: the discount went to the copy, and the copy was thrown away. Keep the value the function returns.",
