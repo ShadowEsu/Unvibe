@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import Link from "next/link";
 import { ChangelogHashOpen } from "@/components/paper/ChangelogHashOpen";
 import { ExplainDownload } from "@/components/paper/ExplainParts";
 import { faqCategories, faqItems } from "@/data/faq";
@@ -48,6 +49,11 @@ export default function FaqPage() {
               <details key={item.id} id={item.id} className="dg-faq__item">
                 <summary>{item.question}</summary>
                 <p>{item.answer}</p>
+                {item.more ? (
+                  <p>
+                    <Link href={item.more.href}>{item.more.label}</Link>
+                  </p>
+                ) : null}
               </details>
             ))}
         </section>

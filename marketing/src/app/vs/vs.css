@@ -1,0 +1,39 @@
+/* /vs pages: the comparison rows. Each row is a heading, then "Asking your AI" and "Unvibe" as two labeled
+   paragraphs: stacked on phones, side by side from 720 px, so a reader compares one thing at a time. */
+.vs-compare h3 {
+  margin: 1.8rem 0 0.6rem;
+  font: 700 1.05rem / 1.3 var(--font-sans);
+}
+
+.vs-compare h3:first-of-type {
+  margin-top: 0.4rem;
+}
+
+.vs-row {
+  display: grid;
+  gap: 0.9rem;
+  margin: 0;
+}
+
+.vs-row > div {
+  min-width: 0;
+}
+
+.vs-row dt {
+  margin-bottom: 0.25rem;
+  color: var(--explain-muted);
+  font-size: 0.85rem;
+  font-weight: 700;
+  letter-spacing: 0.02em;
+}
+
+.vs-row dd {
+  margin: 0;
+}
+
+@media (min-width: 720px) {
+  .vs-row {
+    grid-template-columns: 1fr 1fr;
+    gap: 2rem;
+  }
+}
