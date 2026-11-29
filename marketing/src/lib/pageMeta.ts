@@ -91,7 +91,7 @@ export const EXPLAIN_CARD_FILES: Readonly<Record<string, string>> = {
   "python-indentationerror": "/og/og-explain-python-indentationerror-1a45d90c.png",
   tailwind: "/og/og-explain-tailwind-ee327891.png",
   "sql-joins": "/og/og-explain-sql-joins-8012078b.png",
-  "js-not-a-function": "/og/og-explain-js-not-a-function-760423b0.png",
+  "js-not-a-function": "/og/og-explain-js-not-a-function-2f2b35f0.png",
   "npm-eresolve": "/og/og-explain-npm-eresolve-2e3294ed.png",
   "react-hydration-error": "/og/og-explain-react-hydration-error-2adb9bae.png",
   "supabase-rls": "/og/og-explain-supabase-rls-4a1e14b2.png",

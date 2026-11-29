@@ -3452,7 +3452,7 @@ model Post {
     fileName: "report-error.txt",
     sampleIsOutput: true,
     published: "2026-11-29",
-    heading: "x is not a function",
+    heading: "“is not a function” errors",
     title: "TypeError: x is not a function in JavaScript",
     related: ["js-typeerror", "javascript", "json", "http-headers"],
     lead: "Paste a JavaScript error, such as TypeError: orders.map is not a function, and Vibe explains it in plain English: what the value really was, where it came from and why calling it failed.",
