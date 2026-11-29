@@ -165,7 +165,7 @@ const D5 = process.env.D5 || 'rows';
 if (!['rows', 'fade', 'auto', 'auto-defender', 'auto-ai'].includes(D5)) throw new Error(`D5 must be rows, fade, auto, auto-defender or auto-ai, not ${D5}`);
 if (!exe) throw new Error('UNVIBE_EXE is not set');
 if (!code) throw new Error('VSCODE is not set');
-if ((D5 === 'auto' || (D5 === 'auto-ai' && os === 'windows')) && !process.env.CURSOR) throw new Error('CURSOR is not set');
+if (D5 === 'auto' && !process.env.CURSOR) throw new Error('CURSOR is not set');
 if (os !== 'mac' && os !== 'windows') throw new Error('the Unvibe button exists on a Mac and on Windows only');
 if (D5 === 'fade' && os !== 'mac') throw new Error('D5=fade (launch F, the Mac panel fade) runs on a Mac only');
 if (D5 === 'auto-defender' && os !== 'windows') throw new Error('D5=auto-defender (Security SHOULD-384c, Microsoft Defender) runs on Windows only');
@@ -2588,7 +2588,9 @@ async function runY(app, companion) {
   const panel = await giveAgreement(app);
   await watchStarts(companion);
   await watchReads(app);
-  ED = os === 'mac' ? EDITORS.vscode : EDITORS.cursor;
+  // qa/auto-mode-0156: VS Code on both systems. Cursor 3.32.10 (update service, 28 Nov) no longer opens its debug port
+  // (runs 46209103400, 46209105479; 3.31.15 did in 45000145316), so the harness can't drive it.
+  ED = EDITORS.vscode;
   const f = path.join(sampleDir, 'order-total.js');
   writeFileSync(f, `${AI_SAMPLE.join('\n')}\n`);
   vsSettings('light', AUTO_EDITOR);
