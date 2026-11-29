@@ -3,7 +3,7 @@ import { createRoot } from 'react-dom/client';
 import { allowanceUsedPct } from '../../core/allowance';
 import { Buddy } from '../shared/buddy';
 import { isMac } from '../shared/platform';
-import { prettyShortcut } from '../shared/prettyShortcut';
+import { defaultShortcut, prettyShortcut } from '../shared/prettyShortcut';
 import { playUiTone, type ToneKind } from '../shared/tones';
 import { trackWindowAway } from '../shared/windowAway';
 import { windowDragHandler } from '../shared/windowDrag';
@@ -272,7 +272,7 @@ function Bar() {
     },
   });
   const active = phase !== 'idle';
-  const shortcut = prettyShortcut(snapshot?.shortcut ?? 'Control+U');
+  const shortcut = prettyShortcut(snapshot?.shortcut ?? defaultShortcut());
   const heat = (snapshot?.heat ?? []).slice(-14);
   const aiLeft = snapshot?.quota?.remaining;
   const selectLeft = snapshot?.selections?.remaining;

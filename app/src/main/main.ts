@@ -687,7 +687,9 @@ async function startReview(options: { preferClipboard?: boolean; sample?: boolea
   // real read: before the agreement the panel opens on it instead (restoresOpenPanel). Decided before the failure
   // signals, so restoring doesn't flash "Select code" or the Windows copy notice (review SHOULD).
   const restoring = restoresOpenPanel({ code, agreed, needsGrant, panelOpen: Boolean(currentWidget()), panelHasCode: Boolean(panelSession?.code) });
-  if (captureFailed && !restoring) pulseBar({ phase: 'error', label: 'Select code' });
+  // A Mac without the Accessibility grant may well have code selected; the read failed, so "Select code" would loop
+  // (Security SHOULD-381a): the Island says Issue and the panel leads with the paste box and "Turn on the shortcut".
+  if (captureFailed && !restoring) pulseBar({ phase: 'error', label: needsGrant ? 'Issue' : 'Select code' });
   captureBlock = nextCaptureBlock(captureBlock, options, capture);
   // A clipboard explain (onboarding's button or the IDE link) with nothing copied: say so,
   // instead of leaving the panel to guess why.

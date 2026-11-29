@@ -8,7 +8,7 @@ import { Learn } from './learn';
 import { Chat } from './chat';
 import { Gift } from './gift';
 import { configureTones, playTone, playUiTone } from '../shared/tones';
-import { prettyShortcut, shortcutCaps } from '../shared/prettyShortcut';
+import { defaultShortcut, prettyShortcut, shortcutCaps } from '../shared/prettyShortcut';
 import { giftStatusLine, paidStatusLine, proCard, resetLabel } from '../shared/planStatus';
 import { deviceName, isMac, isWindows, modKey, platformAttr, reviewKeyHint } from '../shared/platform';
 import { SearchPalette, type SearchPaletteGroup } from './searchPalette';
@@ -2093,15 +2093,15 @@ function App() {
   // which the sharks then swim into; otherwise the app's ground. No stage starts here: a first run never gets one.
   if (gate === 'checking') return FIRST_FRAME_STAGE ? <><div className="sharks-intro" aria-hidden="true" /><div className="titlebar" /></> : <div className="titlebar" />;
   if (gate === 'onboarding') {
-    return (<><div className="titlebar" /><Onboarding soundEffects={settings?.soundEffects ?? true} soundVolume={settings?.soundVolume ?? 0.3} soundStyle={settings?.soundStyle ?? 'soft'} shortcut={settings?.shortcut ?? (isMac ? 'Control+U' : 'Control+Alt+U')} onDone={async () => { await refresh(); setGate('app'); }} /></>);
+    return (<><div className="titlebar" /><Onboarding soundEffects={settings?.soundEffects ?? true} soundVolume={settings?.soundVolume ?? 0.3} soundStyle={settings?.soundStyle ?? 'soft'} shortcut={settings?.shortcut ?? defaultShortcut()} onDone={async () => { await refresh(); setGate('app'); }} /></>);
   }
   if (gate === 'login') {
-    return (<><div className="titlebar" /><LoginScreen shortcut={settings?.shortcut ?? 'CommandOrControl+U'} notice={deletionNotice} onSignedIn={async () => { setDeletionNotice(''); await refresh(); setGate('app'); }} onSkip={() => { setDeletionNotice(''); setGate('app'); }} /></>);
+    return (<><div className="titlebar" /><LoginScreen shortcut={settings?.shortcut ?? defaultShortcut()} notice={deletionNotice} onSignedIn={async () => { setDeletionNotice(''); await refresh(); setGate('app'); }} onSkip={() => { setDeletionNotice(''); setGate('app'); }} /></>);
   }
   if (ownCodeStep) {
     // Hidden at once, and again once main has it, so a refresh already under way can't bring it back.
     const notNow = () => { setOwnCodeStep(false); void window.unvibe.ownCodeNotNow().then(() => setOwnCodeStep(false)); };
-    return (<><div className="titlebar" /><OwnCodeWelcome soundEffects={settings?.soundEffects ?? true} shortcut={settings?.shortcut ?? (isMac ? 'Control+U' : 'Control+Alt+U')} onNotNow={notNow} /></>);
+    return (<><div className="titlebar" /><OwnCodeWelcome soundEffects={settings?.soundEffects ?? true} shortcut={settings?.shortcut ?? defaultShortcut()} onNotNow={notNow} /></>);
   }
 
   // The stage starts with the first real screen: the window is still hidden before it (#208).

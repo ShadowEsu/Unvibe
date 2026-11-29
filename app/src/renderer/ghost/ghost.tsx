@@ -2,7 +2,7 @@ import { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { createRoot } from 'react-dom/client';
 import type { GhostView } from '../../main/bubble';
 import { Buddy } from '../shared/buddy';
-import { prettyShortcut, shortcutCaps } from '../shared/prettyShortcut';
+import { defaultShortcut, prettyShortcut, shortcutCaps } from '../shared/prettyShortcut';
 import { renderInline } from '../shared/richText';
 import '../shared/tokens.css';
 
@@ -114,7 +114,7 @@ function QuickLook({ view }: { view: GhostView }) {
 }
 
 function App() {
-  const [view, setView] = useState<GhostView>({ look: 'hidden', flipped: false, shortcut: 'Control+U' });
+  const [view, setView] = useState<GhostView>({ look: 'hidden', flipped: false, shortcut: defaultShortcut() });
   useEffect(() => {
     window.unvibe.onGhostView(setView);
     // Nothing in this window ever keeps focus. It is never meant to take focus (focusable: false, shown inactive), yet
