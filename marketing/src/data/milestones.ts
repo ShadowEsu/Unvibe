@@ -21,6 +21,13 @@ export interface Milestone {
 
 export const milestones: Milestone[] = [
   {
+    date: "28 NOV 2026",
+    category: "PRODUCT",
+    title: "Page loads counted by page, with nothing that identifies you",
+    summary: "The daily page load totals now also say which page was loaded, so we can see which pages people actually read. Only the site's own public pages are counted by name; any other address counts as \"other\". Each total is still a day, a page, a campaign label and a number, with no ID, IP address, cookie or time. The privacy page says so.",
+    links: [{ href: "/privacy", label: "Privacy" }],
+  },
+  {
     date: "19 NOV 2026",
     category: "PRODUCT",
     title: "Unvibe 0.1.54: Question it, and a panel you can move",

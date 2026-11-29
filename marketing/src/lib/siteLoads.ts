@@ -1,10 +1,12 @@
 /**
  * Page loads per Pacific day, by the utm_source of the link that brought them (E1 PR-C; Security file
- * requests/security/20261105-2342-unvibe-e1-counters-consent.md). Counted server-side in the middleware on
- * the document request the browser makes anyway, so it needs no consent: nothing is read from or written
- * to the device, no ID, IP address, user agent, referrer, path or time is stored or logged, and only
- * utm_source is read. Edge-safe: no Node imports.
+ * requests/security/20261105-2342-unvibe-e1-counters-consent.md) and, from migration 0016, by which public page was
+ * loaded (653 site idea 3). Counted server-side in the middleware on the document request the browser makes anyway,
+ * so it needs no consent: nothing is read from or written to the device, no ID, IP address, user agent, referrer,
+ * query string or exact time is stored or logged. Only utm_source is read from the query, and the page is stored
+ * only when it is one of the site's own public pages (countedPages.json), else as "other". Edge-safe: no Node imports.
  */
+import COUNTED_PAGES from "@/lib/countedPages.json";
 
 /**
  * The utm_source values counted by name (migrations 0013, 0014 and 0015 seed the same list into site_load_sources,
@@ -162,6 +164,21 @@ export function siteLoadSource(search: URLSearchParams): SiteLoadSource {
  */
 const SKIPPED_PATH = /^\/(?:console|stats|waitlist|waitlist-admin|s|activate|redeem|survey|download\/(?:mac|mac-intel|windows))(?:[/.]|$)/i;
 
+export function isSkippedPath(pathname: string): boolean {
+  return SKIPPED_PATH.test(pathname);
+}
+
+const PAGES: ReadonlySet<string> = new Set(COUNTED_PAGES);
+
+/**
+ * The counted page: the address's path when it is exactly one of the site's own public pages (countedPages.json,
+ * from the sitemap and the page routes), else "other". So a mistyped or made-up address, which could carry
+ * anything a person typed, is never stored.
+ */
+export function siteLoadPage(pathname: string): string {
+  return PAGES.has(pathname) ? pathname : "other";
+}
+
 /**
  * Crawlers, link unfurlers, monitors and headless browsers, checked in memory only and never stored.
  * `bot` skips CUBOT phones' model name.
@@ -186,7 +203,7 @@ export interface DocumentRequest {
  */
 export function isCountedLoad(req: DocumentRequest): boolean {
   if (req.method !== "GET") return false;
-  if (SKIPPED_PATH.test(req.pathname)) return false;
+  if (isSkippedPath(req.pathname)) return false;
   if (req.search.get("notrack") === "1") return false;
   const dest = req.header("sec-fetch-dest");
   if (dest !== null && dest !== "document") return false;
@@ -229,7 +246,7 @@ export function siteLoadHour(now = new Date()): number {
 }
 
 /** Posts one increment. Injected in tests; in production a PostgREST RPC call with the service role. */
-export type SiteLoadPost = (day: string, hour: number, source: SiteLoadSource) => Promise<boolean>;
+export type SiteLoadPost = (day: string, hour: number, page: string, source: SiteLoadSource) => Promise<boolean>;
 
 export function usableEnv(value: string | undefined): string | undefined {
   const trimmed = value?.trim();
@@ -237,16 +254,16 @@ export function usableEnv(value: string | undefined): string | undefined {
   return trimmed;
 }
 
-/** The service-role RPC call (`record_site_load`, migrations 0013 and 0015), or null when storage isn't configured. */
+/** The service-role RPC call (`record_site_load`, migrations 0013, 0015 and 0016), or null when storage isn't configured. */
 export function supabaseSiteLoadPost(): SiteLoadPost | null {
   const url = usableEnv(process.env.SUPABASE_URL);
   const key = usableEnv(process.env.SUPABASE_SERVICE_ROLE_KEY);
   if (!url || !key) return null;
-  return async (day, hour, source) => {
+  return async (day, hour, page, source) => {
     const res = await fetch(`${url}/rest/v1/rpc/record_site_load`, {
       method: "POST",
       headers: { apikey: key, Authorization: `Bearer ${key}`, "Content-Type": "application/json" },
-      body: JSON.stringify({ p_day: day, p_hour: hour, p_source: source }),
+      body: JSON.stringify({ p_day: day, p_hour: hour, p_page: page, p_source: source }),
       cache: "no-store",
     });
     return res.ok;
@@ -258,13 +275,14 @@ export function supabaseSiteLoadPost(): SiteLoadPost | null {
  * `event.waitUntil`, after the response is on its way, so it never delays or changes the page.
  */
 export async function recordSiteLoad(
+  page: string,
   source: SiteLoadSource,
   post: SiteLoadPost | null = supabaseSiteLoadPost(),
   now = new Date(),
 ): Promise<boolean> {
   if (!post) return false;
   try {
-    if (await post(siteLoadDay(now), siteLoadHour(now), source)) return true;
+    if (await post(siteLoadDay(now), siteLoadHour(now), page, source)) return true;
   } catch {
     // Fall through to the fixed log line.
   }

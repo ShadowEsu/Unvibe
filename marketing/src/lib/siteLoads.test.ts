@@ -5,12 +5,15 @@ import { describe, it } from "node:test";
 import { NextRequest, type NextFetchEvent } from "next/server";
 import { middleware } from "@/middleware";
 import { dayKey } from "@/lib/siteStatsStore";
+import COUNTED_PAGES from "@/lib/countedPages.json";
+import { countedPagesFromSource } from "@/lib/countedPagesSource";
 import {
   SITE_LOAD_SOURCES,
   isCountedLoad,
   recordSiteLoad,
   siteLoadDay,
   siteLoadHour,
+  siteLoadPage,
   siteLoadSource,
   type DocumentRequest,
 } from "@/lib/siteLoads";
@@ -99,6 +102,29 @@ describe("which requests count as a page load", () => {
   });
 });
 
+describe("counted page (653 site idea 3: only the site's own public pages, else other)", () => {
+  it("lists every sitemap address and every other public page route, and no private page (npm run pages:counted)", () => {
+    assert.deepEqual(COUNTED_PAGES, countedPagesFromSource(), "countedPages.json is stale: run npm run pages:counted");
+    for (const page of ["/", "/beta", "/explain", "/use-cases/review-ai-code", "/licenses", "/kit"]) assert.ok(COUNTED_PAGES.includes(page), page);
+    for (const page of COUNTED_PAGES) assert.equal(isCountedLoad(doc({ pathname: page })), true, `${page} is listed but never counted`);
+  });
+
+  it("fits the page column's check in migration 0016, so no counted page is refused", () => {
+    const sql = readFileSync(path.join(process.cwd(), "supabase/migrations/0016_site_load_pages.sql"), "utf8");
+    const pattern = /check \(page = 'other' or page ~ '([^']+)'\)/.exec(sql)?.[1];
+    assert.ok(pattern, "0016 has the page check");
+    for (const page of COUNTED_PAGES) assert.match(page, new RegExp(pattern), page);
+  });
+
+  it("stores a listed page by its exact address and anything else as other", () => {
+    assert.equal(siteLoadPage("/"), "/");
+    assert.equal(siteLoadPage("/use-cases/review-ai-code"), "/use-cases/review-ai-code");
+    for (const p of ["/faq/", "/FAQ", "/explain/not-a-page", "/someone@example.com", "/reset/abc123token", "", "/console", "/s/k3y", "/waitlist"]) {
+      assert.equal(siteLoadPage(p), "other", p);
+    }
+  });
+});
+
 describe("site load day and storage", () => {
   it("uses the same Pacific day as the rest of the site's counters, across both DST changes", () => {
     for (const iso of ["2026-11-06T07:59:59Z", "2026-11-06T08:00:00Z", "2026-11-01T08:30:00Z", "2026-11-01T09:30:00Z", "2027-03-14T09:59:00Z", "2027-03-14T10:01:00Z"]) {
@@ -119,17 +145,17 @@ describe("site load day and storage", () => {
     for (const [iso, hour] of cases) assert.equal(siteLoadHour(new Date(iso)), hour, iso);
   });
 
-  it("stores only the day, the hour and the source, and never throws when storage fails", async () => {
+  it("stores only the day, the hour, the page and the source, and never throws when storage fails", async () => {
     const calls: unknown[][] = [];
     const ok = async (...args: unknown[]) => {
       calls.push(args);
       return true;
     };
-    assert.equal(await recordSiteLoad("youtube", ok, new Date("2026-11-06T07:30:00Z")), true);
-    assert.deepEqual(calls, [["2026-11-05", 23, "youtube"]]);
-    assert.equal(await recordSiteLoad("none", async () => false), false);
-    assert.equal(await recordSiteLoad("none", () => Promise.reject(new Error("network down"))), false);
-    assert.equal(await recordSiteLoad("none", null), false);
+    assert.equal(await recordSiteLoad("/pricing", "youtube", ok, new Date("2026-11-06T07:30:00Z")), true);
+    assert.deepEqual(calls, [["2026-11-05", 23, "/pricing", "youtube"]]);
+    assert.equal(await recordSiteLoad("/", "none", async () => false), false);
+    assert.equal(await recordSiteLoad("/", "none", () => Promise.reject(new Error("network down"))), false);
+    assert.equal(await recordSiteLoad("/", "none", null), false);
   });
 });
 
