@@ -4167,7 +4167,7 @@ Check the render method of \`ProductList\`. See https://react.dev/link/warning-k
       },
       {
         concept: "duplicate keys",
-        text: "Keys must also differ from each other. With `key={p.category}`, two products shared clothing, and React warned `Encountered two children with the same key`, naming clothing: `Keys should be unique so that components maintain their identity across updates.`",
+        text: "Keys must also differ from each other. With `key={p.category}`, 2 products shared clothing, and React warned `Encountered two children with the same key`, naming clothing: `Keys should be unique so that components maintain their identity across updates.`",
       },
     ],
     notes: [
@@ -4188,7 +4188,7 @@ Check the render method of \`ProductList\`. See https://react.dev/link/warning-k
     lead: "Paste a React render-loop error, such as Too many re-renders, and Vibe explains it in plain English: which line sets state while rendering, why that loops and how to hand React a function instead.",
     description:
       "Paste React's Too many re-renders or Maximum update depth exceeded error and get it explained in plain English. The sample is an onClick that runs too soon.",
-    sampleSummary: "What next dev 16.4.6 printed when a client component wrote onClick={setOpen(!open)}: the error, the component and line, a code frame with a caret under the call, and the error digest. Startup lines and request timing are left out.",
+    sampleSummary: "What next dev 16.4.6 printed when a client component wrote onClick={setOpen(!open)}: the error, the component and line, a code frame with a caret under the call, and the error digest. Startup lines, the request line and the browser's copy of the error are left out.",
     sample: `$ npx next dev
 ⨯ Error: Too many re-renders. React limits the number of renders to prevent an infinite loop.
     at CartDrawer (app/CartDrawer.js:9:24)
@@ -4204,7 +4204,7 @@ Check the render method of \`ProductList\`. See https://react.dev/link/warning-k
     shows: [
       {
         concept: "the message",
-        text: "`Too many re-renders. React limits the number of renders to prevent an infinite loop.` came from `onClick={setOpen(!open)}`: the braces call setOpen right away, while rendering, instead of handing it to the button. Each call changes state, which starts another render, which calls it again. React stopped the loop and the page returned `GET / 500`.",
+        text: "`Too many re-renders. React limits the number of renders to prevent an infinite loop.` came from `onClick={setOpen(!open)}`: the code inside the braces runs while rendering, so setOpen is called right away instead of being handed to the button. Each call changes state, which starts another render, which calls it again. React stopped the loop and the page returned `GET / 500`.",
       },
       {
         concept: "server and browser",
@@ -4224,7 +4224,7 @@ Check the render method of \`ProductList\`. See https://react.dev/link/warning-k
       "With an empty dependency list, `}, []);`, the effect ran when the component mounted and not after its own update: the page showed `p.views: 1 views` and logged no error.",
     ],
     watchOut:
-      "Adding `[views]` as the dependency list doesn't stop the loop. The effect changes views, a changed views runs the effect again, and the browser logged the same `Maximum update depth exceeded` message hundreds of times, pointing at `}, [views]);`.",
+      "Adding `[views]` as the dependency list doesn't stop the loop. The effect changes views, a changed views runs the effect again, and the browser logged the same `Maximum update depth exceeded` message hundreds of times, pointing at `setViews(views + 1);`, with `}, [views]);` just below it.",
   },
   {
     id: "python-typeerror-types",
@@ -4234,10 +4234,10 @@ Check the render method of \`ProductList\`. See https://react.dev/link/warning-k
     heading: "Python type errors",
     title: "TypeError: unsupported operand type(s) in Python",
     related: ["python-traceback", "python", "csv", "json"],
-    lead: "Paste a Python TypeError, such as unsupported operand type(s) for +: 'int' and 'str', and Vibe explains it in plain English: which two types met, where the text came from and how to convert it.",
+    lead: "Paste a Python TypeError, such as unsupported operand type(s) for +: 'int' and 'str', and Vibe explains it in plain English: which 2 types met, where the text came from and how to convert it.",
     description:
       "Paste a Python TypeError like unsupported operand type(s) or can only concatenate str and get it explained in plain English. The sample is CSV amounts as text.",
-    sampleSummary: "What Python 3.14 printed when an expense report added CSV amounts to a running total: each call from main down to the addition, a `^` under the + with `~` marks under its two sides, and the error naming both types. Nothing is left out.",
+    sampleSummary: "What Python 3.14 printed when an expense report added CSV amounts to a running total: each call from main down to the addition, a `^` under the + with `~` marks under its 2 sides, and the error naming both types. Nothing is left out.",
     sample: `$ python3 report.py
 Traceback (most recent call last):
   File "/home/dev/budget/report.py", line 21, in <module>
