@@ -4182,6 +4182,161 @@ GROUP BY c.id;`,
       "A total that is too big, with no error, can come from the join, not the data. Add up each table on its own first, then join the results: with orders and refunds each summed per customer in a subquery, Ana came back as 50.0 spent and 10.0 refunded. Running the joined rows without `SUM` and `GROUP BY` shows the repeats: 4 rows for Ana.",
   },
   {
+    id: "docker-no-space",
+    fileName: "pull-node24.txt",
+    sampleIsOutput: true,
+    published: "2026-11-29",
+    heading: "Docker disk space errors",
+    title: "Docker no space left on device, explained",
+    related: ["bash", "yaml", "npm-error", "systemd"],
+    lead: "Paste a Docker no space left on device error, such as one from a failed docker pull, and Vibe explains it in plain English: what filled Docker's disk, what prune removes and which prune frees the space.",
+    description:
+      "Paste a Docker no space left on device error and get it explained in plain English. The sample is a docker pull on a machine whose Docker disk holds old images.",
+    sampleSummary: "What Docker 29.10 printed when a machine with a 512 MB Docker disk, already holding node:22-alpine and node:20-alpine, pulled node:24-alpine: the layer progress, then the error from unpacking the node binary. Nothing is left out.",
+    sample: `$ docker pull node:24-alpine
+24-alpine: Pulling from library/node
+86781d25d398: Pulling fs layer
+7bb632bc9bd7: Pulling fs layer
+881fc932939e: Pulling fs layer
+7eb569707982: Pulling fs layer
+881fc932939e: Already exists
+7bb632bc9bd7: Download complete
+2d3614ca85ae: Download complete
+eb1aedd0df58: Download complete
+7eb569707982: Download complete
+86781d25d398: Download complete
+failed to extract layer (application/vnd.oci.image.layer.v1.tar+gzip sha256:86781d25d3989ead8f09c45716da0159c1dd0be2c753a51f15b6c60f4b9a97db) to overlayfs as "extract-907753090-TY6T sha256:d99e8827fdff4ab07b5d3a5cd9f9872bc5e5c8a07de283b3e33b4943cb2d4116": mount callback failed on /var/lib/docker/containerd/daemon/tmpmounts/containerd-mount197124497: write /var/lib/docker/containerd/daemon/tmpmounts/containerd-mount197124497/usr/local/bin/node: no space left on device`,
+    shows: [
+      {
+        concept: "the message",
+        text: "The layers downloaded, then unpacking failed: writing /usr/local/bin/node under /var/lib/docker hit `no space left on device`. Docker keeps its images and containers under /var/lib/docker, and here that disk was full.",
+      },
+      {
+        concept: "what fills it",
+        text: "`docker system df` showed 2 images using 427.6MB, nearly all of it `RECLAIMABLE` because no container used them: the node:22 and node:20 images already on the disk.",
+      },
+      {
+        concept: "the fix that worked",
+        text: "`docker image prune -a -f` removed every image no container uses, `Total reclaimed space: 427.6MB`. The pull then finished, and node:24-alpine on its own took 241.4MB.",
+      },
+      {
+        concept: "containers share it",
+        text: "Running containers write to the same disk. With node:24-alpine in place, a container writing 400 MB stopped with `dd: error writing '/tmp/big': No space left on device`.",
+      },
+    ],
+    notes: [
+      "Run with rootless Docker 29.10.1 on Linux, with /var/lib/docker on a 512 MB disk of its own, in a test folder mounted at /home/dev/orders-api. The temporary names in the error change on every run.",
+      "Once the old images were gone, the build that needed node:24-alpine worked and its container printed `orders api: 2 unpaid orders, $37.50`.",
+    ],
+    watchOut:
+      "`docker system prune` without -a doesn't remove tagged images that no container uses, such as node:22-alpine. It printed `Total reclaimed space: 0B`, and the pull failed again the same way.",
+  },
+  {
+    id: "react-invalid-hook-call",
+    fileName: "checkout-click.txt",
+    sampleIsOutput: true,
+    published: "2026-11-29",
+    heading: "React hook call errors",
+    title: "Invalid hook call in React, explained",
+    related: ["react-useeffect", "javascript", "typescript", "js-typeerror"],
+    lead: "Paste a React Invalid hook call error, such as one thrown from a click handler, and Vibe explains it in plain English: which of the 3 listed reasons applies, where hooks may run and how to move the call.",
+    description:
+      "Paste a React Invalid hook call error and get it explained in plain English. The sample is a Next.js cart that calls useRouter() inside its click handler.",
+    sampleSummary: "What next dev 16.4 printed in the terminal when a Checkout button's click handler called useRouter() in a Next.js 16 app with React 19: the browser's error with React's 3 reasons, the stack and the code frame. The startup lines and the GET / line before it are left out.",
+    sample: `$ npx next dev --hostname localhost
+[browser] Uncaught Error: Invalid hook call. Hooks can only be called inside of the body of a function component. This could happen for one of the following reasons:
+1. You might have mismatching versions of React and the renderer (such as React DOM)
+2. You might be breaking the Rules of Hooks
+3. You might have more than one copy of React in the same app
+See https://react.dev/link/invalid-hook-call for tips about how to debug and fix this problem.
+    at handleCheckout (app/Cart.js:6:29)
+    at button (<anonymous>)
+    at Cart (app/Cart.js:13:7)
+    at Page (app/page.js:7:7)
+  4 | export default function Cart() {
+  5 |   function handleCheckout() {
+> 6 |     const router = useRouter();
+    |                             ^
+  7 |     router.push("/checkout");
+  8 |   }
+  9 |`,
+    shows: [
+      {
+        concept: "the message",
+        text: "React lists 3 possible reasons, and the code frame settles which: `const router = useRouter();` at app/Cart.js line 6 runs inside handleCheckout, which React calls on a click, not while it renders Cart. The page stayed where it was, so the button did nothing.",
+      },
+      {
+        concept: "ruling out copies",
+        text: "Reasons 1 and 3 are about the installed React packages. `npm ls react react-dom` showed one react@19.3.1 and one react-dom@19.3.1, every other mention `deduped`, which leaves reason 2: the Rules of Hooks.",
+      },
+      {
+        concept: "the fix that worked",
+        text: "Calling `useRouter()` at the top of Cart and keeping `router.push(\"/checkout\")` inside the handler fixed it. The click went to `/checkout` with no page error.",
+      },
+      {
+        concept: "hooks inside an if",
+        text: "A hook inside an if breaks the same rule with a different message. Once the click set ready to true, useRouter ran for the first time and React stopped with `Rendered more hooks than during the previous render.` The cart vanished from the page.",
+      },
+    ],
+    notes: [
+      "Run with Next.js 16.4.6 (Turbopack), React 19.3.1 and Node.js 25.7.0 on Linux: next dev in a test folder mounted at /home/dev/shop, and Chromium 159 clicking the button.",
+      "The browser reports the same error as an uncaught page error. `next dev` copies it to the terminal with the `[browser]` prefix, and the terminal copy is the one with the code frame.",
+    ],
+    watchOut:
+      "Deleting node_modules and running npm install again targets reasons 1 and 3, not this one: after the reinstall, the same click gave the same `Invalid hook call` error.",
+  },
+  {
+    id: "docker-exec-format",
+    fileName: "arm64-build.txt",
+    sampleIsOutput: true,
+    published: "2026-11-29",
+    heading: "Docker platform errors",
+    title: "exec format error in Docker, explained",
+    related: ["bash", "npm-error", "segmentation-fault", "yaml"],
+    lead: "Paste a Docker exec format error, such as exec /bin/sh: exec format error, and Vibe explains it in plain English: which CPU the image was built for, which CPU runs it and how to make them match.",
+    description:
+      "Paste a Docker exec format error and get it explained in plain English. The sample is an arm64 build that fails at its first RUN step on an x86_64 machine.",
+    sampleSummary: "What docker build 29.10.1 printed when an x86_64 machine with no emulation built a Node.js image with --platform linux/arm64: BuildKit's summary at the end, with the failed RUN step, the Dockerfile lines around it and the final ERROR. BuildKit's 32 progress lines before the summary are left out.",
+    sample: `$ docker build --progress=plain --platform linux/arm64 -t orders-api .
+------
+ > [4/4] RUN npm install --omit=dev:
+0.116 exec /bin/sh: exec format error
+------
+Dockerfile:4
+--------------------
+   2 |     WORKDIR /app
+   3 |     COPY package.json report.js ./
+   4 | >>> RUN npm install --omit=dev
+   5 |     CMD ["node", "report.js"]
+   6 |     
+--------------------
+ERROR: failed to build: failed to solve: process "/bin/sh -c npm install --omit=dev" did not complete successfully: exit code: 255`,
+    shows: [
+      {
+        concept: "the message",
+        text: "`exec /bin/sh: exec format error` came from RUN npm install, the first step that runs a program inside the image. The base image was the arm64 build of node:24-alpine, and its /bin/sh is arm64 code this x86_64 machine can't run, so the step exited with code 255.",
+      },
+      {
+        concept: "which CPU each side is",
+        text: "`uname -m` printed x86_64 for the machine, and the image built with `--platform linux/arm64` reported `linux/arm64`. With no emulation installed, one can't run the other.",
+      },
+      {
+        concept: "the fix that worked",
+        text: "Building without --platform used the machine's own CPU: `docker build -q -t orders-api .` and then docker run printed `orders api: 2 unpaid orders, $37.50`. To build for another CPU, install emulation or build on a machine of that kind.",
+      },
+      {
+        concept: "at docker run instead",
+        text: "An arm64 image with no RUN step builds and fails later. docker run warned `The requested image's platform (linux/arm64) does not match the detected host platform`, then stopped with `exec /usr/local/bin/docker-entrypoint.sh: exec format error`, exit code 255.",
+      },
+    ],
+    notes: [
+      "Run with rootless Docker 29.10.1 and buildx 0.39.1 on an x86_64 Linux laptop with no emulation for other CPUs, in a test folder mounted at /home/dev/orders-api. The step time before the error changes on every run.",
+      "The same error has a second cause, a script with no #! line: an entrypoint start.sh without one stopped with `exec ./start.sh: exec format error`, and with #!/bin/sh as its first line it printed `starting orders api`.",
+    ],
+    watchOut:
+      "Adding --platform linux/amd64 to docker run doesn't convert an arm64 image. Docker looked for an amd64 version of orders-api:arm, found none and tried to pull one: `pull access denied for orders-api, repository does not exist`, exit code 125.",
+  },
+  {
     id: "supabase-rls",
     fileName: "todos.sql",
     published: "2026-11-19",
