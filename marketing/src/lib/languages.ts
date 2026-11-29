@@ -811,7 +811,7 @@ export const languages: Language[] = [
     id: "python-typeerror-types",
     name: "Python type error",
     categories: ["scripting", "data"],
-    blurb: "What Python prints when an operator meets two types it can't combine: the line with carets on both sides, and a TypeError naming the operator and the types.",
+    blurb: "What Python prints when an operator meets two types it can't combine: the line with the operator and both sides marked, and a TypeError naming the operator and the types.",
     concepts: ["the message", "text from a file", "the fix that worked", "joining text"],
     frameworks: ["Python", "csv", "pandas", "Flask"],
     learningPath: ["Read the two types in the error", "Find where the text came from", "Convert once, where it comes in", "Format numbers into strings"],

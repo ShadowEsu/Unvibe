@@ -4237,7 +4237,7 @@ Check the render method of \`ProductList\`. See https://react.dev/link/warning-k
     lead: "Paste a Python TypeError, such as unsupported operand type(s) for +: 'int' and 'str', and Vibe explains it in plain English: which two types met, where the text came from and how to convert it.",
     description:
       "Paste a Python TypeError like unsupported operand type(s) or can only concatenate str and get it explained in plain English. The sample is CSV amounts as text.",
-    sampleSummary: "What Python 3.14 printed when an expense report added CSV amounts to a running total: each call from main down to the addition, carets on the + and its two sides, and the error naming both types. Nothing is left out.",
+    sampleSummary: "What Python 3.14 printed when an expense report added CSV amounts to a running total: each call from main down to the addition, a `^` under the + with `~` marks under its two sides, and the error naming both types. Nothing is left out.",
     sample: `$ python3 report.py
 Traceback (most recent call last):
   File "/home/dev/budget/report.py", line 21, in <module>
@@ -4253,7 +4253,7 @@ TypeError: unsupported operand type(s) for +: 'int' and 'str'`,
     shows: [
       {
         concept: "the message",
-        text: "`TypeError: unsupported operand type(s) for +: 'int' and 'str'` means + got a number on the left and text on the right, and Python won't guess whether you meant to add or to join. The carets under `total = total + row[\"amount\"]` mark both sides: total started as 0, and each amount arrived as text.",
+        text: "`TypeError: unsupported operand type(s) for +: 'int' and 'str'` means + got a number on the left and text on the right, and Python won't guess whether you meant to add or to join. Under `total = total + row[\"amount\"]`, the `^` marks the + and the `~` marks cover both sides: total started as 0, and each amount arrived as text.",
       },
       {
         concept: "text from a file",
