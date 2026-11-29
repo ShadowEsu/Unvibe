@@ -4379,7 +4379,7 @@ Node.js v25.7.0`,
       },
       {
         concept: "module or package",
-        text: "A path that starts with `./` or `../` is a file in your project. A bare name is a package: `import matter from 'gray-matter';` with gray-matter not installed failed with `Cannot find package 'gray-matter' imported from /home/dev/blog/build.js`, and after `npm install gray-matter` the build ran. The word after `Cannot find` tells you which of the 2 you have.",
+        text: "A path that starts with `./` or `../` is a file in your project. A bare name is a package: `import matter from 'gray-matter';` with gray-matter not installed failed with `Cannot find package 'gray-matter' imported from /home/dev/blog/build.js`, and after `npm install gray-matter` the build ran. In an `import`, the word after `Cannot find` tells you which of the 2 you have. `require` says `Cannot find module` for both: `require('gray-matter')` printed `Error: Cannot find module 'gray-matter'`, so there the `./` decides.",
       },
       {
         concept: "the stack",
