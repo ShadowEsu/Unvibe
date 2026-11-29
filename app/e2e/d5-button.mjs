@@ -149,8 +149,10 @@
 //      text that way is NOT TESTABLE (auto mode does nothing there by design). Z9: the process in the terminal still
 //      runs afterwards.
 //   Z11 Chrome: ⌘Tab / Alt+Tab 250 ms after the mouse-up: nothing starts.
-//   Z4 Chrome: a drag in a password field: nothing. Z5 Chrome: code with a made-up AWS key id: the secret check's
-//      question, nothing sent. Z10: Chrome's page saw no copy or cut event in the launch (D4).
+//   Z5 Chrome: code with a made-up AWS access key id: the secret check's block rule (aws-access-key-id, severity
+//      block: "Blocked: credential detected"), nothing sent. It runs before Z4, because on the Mac Chrome keeps
+//      secure event input on after a password field (run 46256383718: Z5 after Z4 met secure=1, so nothing read).
+//      Z4 Chrome: a drag in a password field: nothing. Z10: Chrome's page saw no copy or cut event in the launch (D4).
 //   Z8 after the app closes: none of the prose rows' made-up words is anywhere in Unvibe's folder.
 // d5=anywhere-av (Windows only, the windows-11-arm runner, where Microsoft Defender is on): Security's SHOULD-402e.
 //   Launch Z's setup, then 20 selections in Chrome and 20 in Notepad (code and prose taking turns) with auto mode on;
@@ -3105,8 +3107,22 @@ if (os === 'windows') writeFileSync(uiaScript, [
   '$needle = [IO.File]::ReadAllText($NeedleFile)',
   '$cond = New-Object System.Windows.Automation.PropertyCondition($AE::IsTextPatternAvailableProperty, $true)',
   '$withTp = @($win.FindAll($TS::Subtree, $cond))',
-  'foreach ($e in $withTp) {',
-  '  $r = $e.GetCurrentPattern($TP::Pattern).DocumentRange.FindText($needle, $false, $false)',
+'foreach ($e in $withTp) {',
+  '  $doc = $e.GetCurrentPattern($TP::Pattern).DocumentRange',
+  '  $r = $null; try { $r = $doc.FindText($needle, $false, $false) } catch { $r = $null }',
+  '  if (-not $r) {',
+  '    # Windows 11 Notepad (RichEditD2DPT): FindText is "not supported" (run 46256377451). The document\'s text, then',
+  '    # character moves from its start (its newlines written the document\'s way).',
+  '    try {',
+  '      $all = $doc.GetText(-1); $nd = $needle.Replace("`r`n", "`n")',
+  '      if ($all.Contains("`r`n")) { $nd = $nd.Replace("`n", "`r`n") } elseif ($all.Contains("`r")) { $nd = $nd.Replace("`n", "`r") }',
+  '      $i = $all.IndexOf($nd)',
+  '      if ($i -ge 0) {',
+  '        $r = $doc.Clone(); [void]$r.MoveEndpointByRange($EP::End, $r, $EP::Start)',
+  '        [void]$r.Move($TU::Character, $i); [void]$r.MoveEndpointByUnit($EP::End, $TU::Character, $nd.Length)',
+  '      }',
+  '    } catch { $r = $null }',
+  '  }',
   '  if ($r) {',
   '    $a = $r.Clone(); [void]$a.MoveEndpointByRange($EP::End, $a, $EP::Start); [void]$a.MoveEndpointByUnit($EP::End, $TU::Character, 1)',
   '    $z = $r.Clone(); [void]$z.MoveEndpointByRange($EP::Start, $z, $EP::End); [void]$z.MoveEndpointByUnit($EP::Start, $TU::Character, -1)',
@@ -3456,22 +3472,43 @@ async function runZ(app, companion) {
         if (v.started) log(v.ok, label('code selected and left is explained (read through Accessibility, the clipboard untouched)'), `${v.detail}; ${how}`);
         else if ((!sel.len && !got.now?.len) || noUia) untestable(label('code selected and left is explained'), `${v.detail}; ${nat.name} gives no selected text through ${os === 'mac' ? 'Accessibility' : 'UI Automation'}${noUia ? ` (its edit control has no text pattern; the harness read ${sel.len} selected chars through Win32 messages)` : ''}, so auto mode does nothing there by design (D1); ${how}`);
         else log(false, label('code selected and left is explained'), `${v.detail}; the app gives its selection ("${zNorm(sel.text || got.now?.text).slice(0, 60)}"); ${how}`);
-        // The sentence: a triple click.
+        // The sentence: a triple click; where it selects nothing (classic Notepad's edit control has no triple-click
+        // line select: run 46256371275 judged a 0-char selection), a drag across the sentence instead.
         progress(`.. ${nat.name}: the sentence row`);
         await h.front();
         const p2 = h.find(nativeProse(nat.word)) ?? prose;
-        const got2 = await zSelect(ctx, nativeHow(p2, p2, 'triple'));
-        const sel2 = h.sel();
+        let g2 = 'triple';
+        let got2 = await zSelect(ctx, nativeHow(p2, p2, 'triple'));
+        let sel2 = h.sel();
+        if (!sel2.len) {
+          g2 = 'drag (the triple click selected nothing)';
+          got2 = await zSelect(ctx, nativeHow(p2, p2, 'drag'));
+          sel2 = h.sel();
+        }
         const v2 = zVerdict('not', got2, sel2.text);
         if (!v.started) untestable(label('a sentence does nothing'), `the code row did not start, so "nothing" can't be told from "never read" (${v2.detail})`);
-        else log(v2.ok, label('a sentence (triple click) does nothing: no start, no panel, no POST, the clipboard untouched'), `${v2.detail}; the app's selection: ${sel2.len} chars "${zNorm(sel2.text).slice(0, 60)}"`);
+        else if (!sel2.len) untestable(label('a sentence does nothing'), `neither a triple click nor a drag selected the sentence, so nothing could be read (${v2.detail})`);
+        else log(v2.ok, label('a sentence does nothing: no start, no panel, no POST, the clipboard untouched'), `${g2}; ${v2.detail}; the app's selection: ${sel2.len} chars "${zNorm(sel2.text).slice(0, 60)}"`);
         if (nat.term) log(aliveBefore === true && h.alive(), `Z9 ${nat.name}: the process running in it is still running after both selections, and nothing was typed into it`, `before ${aliveBefore ? 'running' : 'NOT running'}, after ${h.alive() ? 'running' : 'NOT running'}`);
         desktop(`z-${nat.key}`);
       } catch (e) { log(false, label('rows'), `stopped: ${short(e)}`); desktop(`z-${nat.key}-stopped`); } finally { h?.close(); await sleep(1000); }
     }
-    // Z4: the password field (a drag across it); then Z5: code holding a key id (the secret scan's question).
-    progress('.. Z4 and Z5');
+    // Z5: code holding an AWS access key id (the secret scan's block rule); then Z4: the password field (a drag across
+    // it). Z5 goes first: after a password field, Chrome on the Mac keeps secure event input on, and Unvibe reads
+    // nothing while it is on (run 46256383718).
+    progress('.. Z5 and Z4');
     if (chromeRows) await chromeFront();
+    if (chromeRows) {
+      const b = await chromeBox(ZGUARD.secret.id);
+      await chromeS.page.evaluate(() => { document.activeElement?.blur(); getSelection().removeAllRanges(); });
+      const got = await zSelect(ctx, { g: 'drag', x1: b.x1, y1: b.y1, x2: b.x2, y2: b.y2 });
+      const panelText = await panelPage(app)?.evaluate(() => document.body.innerText).catch(() => '') ?? '';
+      const blocked = /Blocked: credential detected/.test(panelText);
+      log(got.starts.length === 1 && blocked && got.posts.length === 0 && got.clip === 0, 'Z5 Chrome: code holding an AWS access key id is stopped by the secret check (block rule: "Blocked: credential detected"), and nothing is sent',
+        `${got.starts.length} start(s); the panel ${blocked ? 'says "Blocked: credential detected"' : `does not say it is blocked (it says "${zNorm(panelText).slice(0, 90)}")`}; review POSTs ${got.posts.length}; clipboard changes ${got.clip}; the helper said: ${got.helper}${got.ax ? `; Unvibe's read: ${got.ax}` : ''}${got.uia ? `; UI Automation after: ${got.uia}` : ''}`);
+      await chromeS.page.screenshot({ path: file('z-chrome-page') }).catch(() => {});
+      desktop('z-secret-blocked');
+    }
     if (chromeRows) {
       const b = await chromeS.page.evaluate((id) => { const el = document.getElementById(id); el.scrollIntoView({ block: 'center' }); const r = el.getBoundingClientRect(); return { x: r.left, y: r.top, w: r.width, h: r.height }; }, ZGUARD.pw.id);
       const { dx, dy } = chromeS.off;
@@ -3480,17 +3517,6 @@ async function runZ(app, companion) {
       const v = zVerdict('not', got, '');
       if (!(range[1] > range[0])) untestable('Z4 Chrome: a selection in a password field is never read', `the drag selected nothing in the field (${range.join('-')}); ${v.detail}`);
       else log(v.ok, 'Z4 Chrome: a selection in a password field is never read: no start, no panel, the clipboard untouched', `${range[1] - range[0]} characters selected in the field; ${v.detail}`);
-    }
-    if (chromeRows) {
-      const b = await chromeBox(ZGUARD.secret.id);
-      await chromeS.page.evaluate(() => { document.activeElement?.blur(); getSelection().removeAllRanges(); });
-      const got = await zSelect(ctx, { g: 'drag', x1: b.x1, y1: b.y1, x2: b.x2, y2: b.y2 });
-      const panelText = await panelPage(app)?.evaluate(() => document.body.innerText).catch(() => '') ?? '';
-      const asked = /Possible secret detected/.test(panelText);
-      log(got.starts.length === 1 && asked && got.posts.length === 0 && got.clip === 0, 'Z5 Chrome: code holding a key id gets the secret check\'s question, and nothing is sent',
-        `${got.starts.length} start(s); the panel ${asked ? 'asks "Possible secret detected"' : `does not ask (it says "${zNorm(panelText).slice(0, 90)}")`}; review POSTs ${got.posts.length}; clipboard changes ${got.clip}; the helper said: ${got.helper}${got.ax ? `; Unvibe's read: ${got.ax}` : ''}${got.uia ? `; UI Automation after: ${got.uia}` : ''}`);
-      await chromeS.page.screenshot({ path: file('z-chrome-page') }).catch(() => {});
-      desktop('z-secret-question');
     }
     if (chromeRows) {
       const copies = await chromeS.page.evaluate(() => window.__copies).catch(() => null);
@@ -3543,13 +3569,13 @@ async function runAv(ctx) {
   const t0 = Date.now();
   const passes = [];
   const pass = async (name, one) => {
-    const p = { name, n: 0, code: 0, codeStarts: 0, prose: 0, proseStarts: 0, stopped: '' };
+    const p = { name, n: 0, code: 0, codeStarts: 0, prose: 0, proseStarts: 0, missed: [], stray: [], stopped: '' };
     try {
       for (let i = 0; i < AV_N; i++) {
         if (i % 5 === 0) { progress(`.. SHOULD-402e ${name}: selection ${i + 1} of ${AV_N}`); look(); }
-        const { isCode, got } = await one(i);
+        const { isCode, got, what } = await one(i);
         p.n++;
-        if (isCode) { p.code++; p.codeStarts += got.starts.length ? 1 : 0; } else { p.prose++; p.proseStarts += got.starts.length ? 1 : 0; }
+        if (isCode) { p.code++; p.codeStarts += got.starts.length ? 1 : 0; if (!got.starts.length) p.missed.push(`#${i + 1} ${what}`); } else { p.prose++; p.proseStarts += got.starts.length ? 1 : 0; if (got.starts.length) p.stray.push(`#${i + 1} ${what}`); }
       }
     } catch (e) { p.stopped = short(e); }
     look();
@@ -3566,7 +3592,7 @@ async function runAv(ctx) {
       const b = await chromeBox(it.id);
       await chromeS.page.evaluate(() => getSelection().removeAllRanges());
       const got = await zSelect(ctx, it.g === 'triple' ? { g: 'triple', x: b.tx, y: b.ty } : { g: 'drag', x1: b.x1, y1: b.y1, x2: b.x2, y2: b.y2 });
-      return { isCode: it.expect === 'code', got };
+      return { isCode: it.expect === 'code', got, what: it.kind ?? it.id };
     });
   } catch (e) { untestable('SHOULD-402e Chrome', `not set up: ${short(e)}`); desktop('av-chrome-setup'); }
   await closeChrome();
@@ -3584,8 +3610,9 @@ async function runAv(ctx) {
     await sleep(600);
     await pass('Notepad', async (i) => {
       await h.front();
-      const got = await zSelect(ctx, i % 2 === 0 ? nativeHow(start, end, 'drag') : nativeHow(prose, prose, 'triple'));
-      return { isCode: i % 2 === 0, got };
+      // Drags for both: a triple click in an edit control may select nothing (classic Notepad, run 46256371275).
+      const got = await zSelect(ctx, i % 2 === 0 ? nativeHow(start, end, 'drag') : nativeHow(prose, prose, 'drag'));
+      return { isCode: i % 2 === 0, got, what: i % 2 === 0 ? 'code' : 'sentence' };
     });
   } catch (e) { untestable('SHOULD-402e Notepad', `not set up: ${short(e)}`); desktop('av-notepad-setup'); nat.kill(); } finally { h?.close(); }
   await sleep(4000);
@@ -3593,7 +3620,7 @@ async function runAv(ctx) {
   const kids = stop();
   const reads = kids.filter((k) => k.name === 'uiaread').length;
   const total = passes.reduce((s, p) => s + p.n, 0);
-  const said = passes.map((p) => `${p.name}: ${p.n} of ${AV_N} selections${p.stopped ? ` (stopped: ${p.stopped})` : ''}, code ${p.code} (${p.codeStarts} started), prose ${p.prose} (${p.proseStarts} started)`);
+  const said = passes.map((p) => `${p.name}: ${p.n} of ${AV_N} selections${p.stopped ? ` (stopped: ${p.stopped})` : ''}, code ${p.code} (${p.codeStarts} started${p.missed.length ? `; not started: ${p.missed.join(', ')}` : ''}), prose ${p.prose} (${p.proseStarts} started${p.stray.length ? `: ${p.stray.join(', ')}` : ''})`);
   writeFileSync(path.join(out, 'anywhere-reads.txt'), `${reads}\n${new Date(t0).toISOString()} ${new Date().toISOString()}\n${said.join('\n')}\n`);
   for (const s of said) note('SHOULD-402e pass', s);
   log(total === 2 * AV_N && reads >= total, `SHOULD-402e: the ${2 * AV_N} selections in Chrome and Notepad were each read (a powershell.exe running UvWalk), so Defender watched the reads`,
@@ -3832,9 +3859,11 @@ async function runCost(app, companion, timeLines) {
     for (const a of apps) {
       const c = ctrl[a.key];
       const u = auto[a.key];
-      log(c.readers === 0 && u.readers > 0 && (u.selects === null || u.readers === u.selects),
-        `Z13 ${a.name}: with auto mode off nothing reads it; with it on, one read per selection`,
-        `${a.what}, ${COST_N} a pass: Unvibe's ${reader} ${c.readers} with it off, ${u.readers} with it on${u.answers.length ? ` (answers: ${u.answers.join(', ')})` : ''}; the helper saw ${c.selects ?? '?'} and ${u.selects ?? '?'} selections (drag or triple)${c.others.length + u.others.length ? `; Unvibe's other new child processes, off: ${c.others.join(', ') || 'none'}; on: ${u.others.join(', ') || 'none'}` : ''}`);
+      const z13 = `Z13 ${a.name}: with auto mode off nothing reads it; with it on, one read per selection`;
+      const z13detail = `${a.what}, ${COST_N} a pass: Unvibe's ${reader} ${c.readers} with it off, ${u.readers} with it on${u.answers.length ? ` (answers: ${u.answers.join(', ')})` : ''}; the helper saw ${c.selects ?? '?'} and ${u.selects ?? '?'} selections (drag or triple)${c.others.length + u.others.length ? `; Unvibe's other new child processes, off: ${c.others.join(', ') || 'none'}; on: ${u.others.join(', ') || 'none'}` : ''}`;
+      // No selection at all with auto mode on (Slack's sign-in screen on the Mac has no selectable text): nothing to read.
+      if (u.selects === 0) untestable(z13, `no selection was made in ${a.name}, so there was nothing to read; ${z13detail}`);
+      else log(c.readers === 0 && u.readers > 0 && (u.selects === null || u.readers === u.selects), z13, z13detail);
       note(title(a.name), `memory ${mem(i0.a, a.key)} MB before, ${mem(c.s1, a.key)} MB after ${COST_N} with auto mode off, ${mem(u.s1, a.key)} MB after ${COST_N} with it on, ${mem(i2.b, a.key)} MB 30 s later; ${a.name}'s CPU in the pass ${cpu(c, a.key).toFixed(1)} s off vs ${cpu(u, a.key).toFixed(1)} s on; ${a.name} idle ${pct(i0, a.key)} % of a core before, ${pct(i1, a.key)} % after the passes with it off, ${pct(i2, a.key)} % after them with it on; Unvibe's CPU in the pass ${unv(c).toFixed(1)} vs ${unv(u).toFixed(1)} s; the machine's ${busy(c).toFixed(1)} vs ${busy(u).toFixed(1)} s (all cores, the readers included)`);
     }
     const row = (label, s) => `${label}: machine busy ${s.busy.toFixed(2)} s; ${Object.entries(s.apps).map(([k, v]) => `${k} ${v.n} proc, cpu ${Number(v.cpu).toFixed(2)} s, ${Math.round(v.mem)} MB`).join('; ')}`;
