@@ -53,13 +53,16 @@ import {
   setGrantFlowOpen,
   showBar,
   startWindowDrag,
+  watchAppSwitches,
   whilePanelDialog,
 } from './windows';
 import { captureConfirmReason, captureSelection, frontmostApp, nextCaptureBlock, pulseThenUsage, restoresOpenPanel, startFrontmostWatch, type CaptureBlock, type ConfirmReason } from './selection';
 import { rendererSettingsPatch } from './spots';
 import type { ExplanationLevel } from '../core/protocol';
 import {
+  cancelReview,
   initWidget,
+  explanationInFlight,
   panelRequestBusy,
   runReview,
   startComprehension,
@@ -70,6 +73,7 @@ import {
   type ReviewSession,
   type RequestOpts,
 } from './review';
+import { takeSelectionCredit, type SelectionCredit } from './selectionCredit';
 import { openSavedLesson, savedLessons } from './panelSaved';
 import { onLearningChanged, store, type ChatThread } from './store';
 import { applyLoginItem, loginItemState, settings, type Settings } from './settings';
@@ -350,11 +354,13 @@ function beginCapture(
   confirmFrom: ConfirmReason | null = null,
   meta?: FileMeta,
   credit: SelectionCredit = 'free',
+  suggestFixes = false,
 ): void {
   panelSession?.abort?.abort();
   const session = makeSession(code, sourceApp);
   applyFileMeta(session, meta);
   if (credit === 'held') session.selectionCredit = 'held';
+  if (suggestFixes) session.suggestFixes = true;
   if (confirmFrom && code) {
     session.awaitingConfirm = true;
     session.confirmFrom = confirmFrom;
@@ -365,17 +371,6 @@ function beginCapture(
   const start = Boolean(code) && !session.awaitingConfirm;
   initWidget(win, session, { autoStart: start });
   if (start) void runReview(win, session, { level: session.level });
-}
-
-/** 'held': a trial build took one local selected-code credit; 'free': this build doesn't count them. */
-type SelectionCredit = 'held' | 'free';
-
-/** Trial builds count selected-code prompts on this computer. Null, with a notice, once they're used up. */
-function takeSelectionCredit(): SelectionCredit | null {
-  if (!trialBuildEnabled() || fullProductBuildEnabled()) return 'free';
-  if (store().consumeBetaSelectedCodePrompt().ok) return 'held';
-  notify(`Your 30-day beta includes ${store().betaSelectedCodeUsage().limit} selected-code prompts. Your saved learning is still available.`, { problem: true });
-  return null;
 }
 
 const MAX_PICK_BYTES = 200_000;
@@ -398,6 +393,7 @@ function loadCodeIntoSession(
   // explanation this replaces goes back first (that answer never came), then none carries over.
   if (session.selectionCredit === 'held') store().refundBetaSelectedCodePrompt();
   session.selectionCredit = undefined;
+  session.suggestFixes = undefined;
   session.payload = undefined;
   session.mode = 'selection';
   session.file = meta?.file;
@@ -634,7 +630,7 @@ let heldClipboardReview: HeldClipboardReview | null = null;
  * Before the person agrees to sending code, nothing is captured at all (Windows' synthetic copy would
  * overwrite the clipboard): the panel opens on the agreement instead (Security CC-4, CC-5).
  */
-async function startReview(options: { preferClipboard?: boolean; sample?: boolean; confirm?: boolean; captured?: { code: string; sourceApp: string; meta?: FileMeta } } = {}): Promise<void> {
+async function startReview(options: { preferClipboard?: boolean; sample?: boolean; confirm?: boolean; captured?: { code: string; sourceApp: string; meta?: FileMeta }; suggestFixes?: boolean } = {}): Promise<void> {
   broadcastShortcut();
   // The Island at once, before the usage round trip, but only when something will be read. Past the limit check below
   // `remaining` is above 0, where the provider doesn't depend on it, so this is the same answer as `agreed` there.
@@ -645,7 +641,7 @@ async function startReview(options: { preferClipboard?: boolean; sample?: boolea
     cachedAppUsage,
   );
   if (usage.remaining <= 0) {
-    pulseBar({ phase: 'error', label: 'Limit reached' });
+    pulseBar({ phase: 'error', label: 'Limit' });
     showBar(bar);
     const win = getOrCreateWidget();
     raiseLimitPause(win);
@@ -689,9 +685,11 @@ async function startReview(options: { preferClipboard?: boolean; sample?: boolea
   const needsGrant = captureFailed && isMac && !options.preferClipboard && !accessibilityGranted(false);
   // ⌃U with nothing newly selected brings a faded or hidden panel back as it was (Design ruling e), but only after a
   // real read: before the agreement the panel opens on it instead (restoresOpenPanel). Decided before the failure
-  // signals, so restoring doesn't flash "Select code first" or the Windows copy notice (review SHOULD).
+  // signals, so restoring doesn't flash "Select code" or the Windows copy notice (review SHOULD).
   const restoring = restoresOpenPanel({ code, agreed, needsGrant, panelOpen: Boolean(currentWidget()), panelHasCode: Boolean(panelSession?.code) });
-  if (captureFailed && !restoring) pulseBar({ phase: 'error', label: 'Select code first' });
+  // A Mac without the Accessibility grant may well have code selected; the read failed, so "Select code" would loop
+  // (Security SHOULD-381a): the Island says Issue and the panel leads with the paste box and "Turn on the shortcut".
+  if (captureFailed && !restoring) pulseBar({ phase: 'error', label: needsGrant ? 'Issue' : 'Select code' });
   captureBlock = nextCaptureBlock(captureBlock, options, capture);
   // A clipboard explain (onboarding's button or the IDE link) with nothing copied: say so,
   // instead of leaving the panel to guess why.
@@ -723,7 +721,7 @@ async function startReview(options: { preferClipboard?: boolean; sample?: boolea
     pulseBar({ phase: 'idle', label: 'Ready' });
     return;
   }
-  beginCapture(win, code, sourceApp, confirmFrom, options.captured?.meta, credit);
+  beginCapture(win, code, sourceApp, confirmFrom, options.captured?.meta, credit, options.suggestFixes === true);
 }
 
 function registerShortcut(accel: string): boolean {
@@ -789,20 +787,25 @@ if (!isMac && hasSingleInstanceLock) {
   if (launchUrl) handleExternalReviewUrl(launchUrl);
 }
 
-// Register before Electron becomes ready: macOS can deliver an open-url event during launch.
+// Register before Electron becomes ready: macOS can deliver an open-url event during launch. The copy that lost the
+// lock drops it: a link that cold-starts a second Mac bundle reaches that copy's open-url, not the running app's
+// second-instance argv, so it isn't forwarded (it never was; Launch Services normally hands links to the running copy).
 app.on('open-url', (event, url) => {
   event.preventDefault();
-  handleExternalReviewUrl(url);
+  if (hasSingleInstanceLock) handleExternalReviewUrl(url);
 });
 
 // CFBundleURLTypes below registers packaged builds. A dev launch (npm start, electron .) would
 // otherwise re-point every unvibe:// link on the machine at the bare Electron binary, so local
-// development registers only when asked: UNVIBE_DEV_PROTOCOL=1.
-if (process.defaultApp) {
-  const entry = process.argv[1];
-  if (entry && process.env.UNVIBE_DEV_PROTOCOL === '1') app.setAsDefaultProtocolClient('unvibe', process.execPath, [path.resolve(entry)]);
-} else {
-  app.setAsDefaultProtocolClient('unvibe');
+// development registers only when asked: UNVIBE_DEV_PROTOCOL=1. Only the running copy registers: on Windows a copy
+// that lost the lock from another path (an old install, the portable exe, a dev build) re-pointed unvibe:// at itself.
+if (hasSingleInstanceLock) {
+  if (process.defaultApp) {
+    const entry = process.argv[1];
+    if (entry && process.env.UNVIBE_DEV_PROTOCOL === '1') app.setAsDefaultProtocolClient('unvibe', process.execPath, [path.resolve(entry)]);
+  } else {
+    app.setAsDefaultProtocolClient('unvibe');
+  }
 }
 
 app.whenReady().then(() => {
@@ -824,6 +827,8 @@ app.whenReady().then(() => {
   }, 1200);
   powerMonitor.on('resume', warmBackend);
   powerMonitor.on('unlock-screen', warmBackend);
+  // macOS: the panel also fades (or hides) when another app comes to the front, not only on its own blur.
+  watchAppSwitches();
   // A UI/settings migration may re-show setup, but an app update must never erase learning.
   settings().takeFreshStart();
   store();
@@ -1153,8 +1158,7 @@ app.whenReady().then(() => {
     const win = widgetOf(e);
     const session = panelSession;
     if (!win || !session) return;
-    session.abort?.abort();
-    win.webContents.send('review:event', { type: 'cancelled' });
+    cancelReview(win, session);
   });
   ipcMain.on('widget:testMe', (e) => {
     const win = widgetOf(e);
@@ -1466,11 +1470,16 @@ app.whenReady().then(() => {
     return syncStatus();
   });
 
-  // --- the Unvibe button (D5): its press is exactly the shortcut's path ---
+  // --- the Unvibe button (D5): its press is exactly the shortcut's path; auto mode (646) the same, with no press ---
   registerBubble({
     explain: () => void startReview(),
     explainCaptured: (code, sourceApp) => void startReview({ captured: { code, sourceApp } }),
-    // Only Settings (the companion) may change the two switches (lead and Security NIT N1).
+    explainAuto: (code, sourceApp) => void startReview({ captured: { code, sourceApp }, suggestFixes: true }),
+    // Also busy while the open panel waits for the person: a link's Explain or the secret check's question (SHOULD-384b).
+    busy: () => explanationInFlight() || Boolean(currentWidget()?.isVisible() && (panelSession?.awaitingConfirm || panelSession?.secretQuestion)),
+    // The limits a press stops at: the explanation allowance (startReview) and a trial build's selected-code prompts.
+    limited: (remaining) => remaining <= 0 || (trialBuildEnabled() && !fullProductBuildEnabled() && store().betaSelectedCodeUsage().remaining <= 0),
+    // Only Settings (the companion) may change the switches (lead and Security NIT N1).
     fromSettings: (sender) => Boolean(companion && BrowserWindow.fromWebContents(sender) === companion),
   });
 
