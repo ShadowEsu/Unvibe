@@ -4901,7 +4901,7 @@ $ cat logs/error.log
       },
       {
         concept: "502 or 504",
-        text: "When the API was running but took 5 seconds to answer, with `proxy_read_timeout 2s`, nginx gave up and answered `504 Gateway Time-out`, logging `upstream timed out (110: Connection timed out) while reading response header from upstream`. A 502 with connection refused means nothing answered; a 504 means something answered too slowly.",
+        text: "When the API was running but took 5 seconds to answer, with `proxy_read_timeout 2s`, nginx gave up and answered `504 Gateway Time-out`, logging `upstream timed out (110: Connection timed out) while reading response header from upstream`. A 502 with connection refused means nothing answered; here, the 504 meant the app accepted the connection but answered too slowly.",
       },
     ],
     notes: [
@@ -4947,7 +4947,7 @@ $ psql -X -q -h /tmp -U postgres -d shop -v ON_ERROR_STOP=1 -c '\\dt'
       },
       {
         concept: "duplicate keys",
-        text: "Running seed.sql a second time failed differently: `duplicate key value violates unique constraint \"users_email_key\"`, with `DETAIL:  Key (email)=(ana@example.com) already exists.` The table existed now, and the `UNIQUE` on email refused a second Ana. The constraint's name joins the table, the column and key.",
+        text: "Running seed.sql a second time failed differently: `duplicate key value violates unique constraint \"users_email_key\"`, with `DETAIL:  Key (email)=(ana@example.com) already exists.` The table existed now, and the `UNIQUE` on email refused a second Ana. Postgres named the constraint users_email_key: the table, the column, then key.",
       },
     ],
     notes: [
@@ -5005,7 +5005,7 @@ ERROR: failed to build: failed to solve: failed to compute cache key: failed to 
       "With package-lock.json in the folder but listed in .dockerignore, the build failed the same way, `\"/package-lock.json\": not found`, after a warning: `CopyIgnoredFile: Attempting to Copy file \"package-lock.json\" that is excluded by .dockerignore (line 3)`.",
     ],
     watchOut:
-      "Changing the line to `COPY package*.json ./` makes the COPY pass, because a wildcard that matches only package.json isn't an error. The build then failed one step later: npm ci stopped with `can only install with an existing package-lock.json`. The lockfile was still missing; the wildcard only moved the error.",
+      "Changing the line to `COPY package*.json ./` makes the COPY pass, because a wildcard that matches only package.json isn't an error. The build then failed 1 step later: npm ci stopped with `can only install with an existing package-lock.json`. The lockfile was still missing; the wildcard only moved the error.",
   },
   {
     id: "ps-aux",
