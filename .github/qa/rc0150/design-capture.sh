@@ -6,10 +6,13 @@
 # s10 (Studio's S10, Marketing's ask 20261113-0108): the same repo plus Marketing's third commit (s10-commit3.patch,
 # Security S-2 GO), whose id must come out 0d41a63; then Briefs only, through cdp.mjs brief (local git, no hosted call):
 # the whole brief in one tall 2x still, the same screen at 1x, the real window at 1x, and every number checked.
-# Usage: design-capture.sh <out dir> [s10]
+# zoom (Studio's "Does it guess why?" take, Design 20261129-0255 option 1, Studio's yes on View → Zoom In 250 %): the
+# s10 repo and commit, the project seeded as lastProjectRoot (no folder dialog), then cdp.mjs zoom: Briefs → Latest
+# commit, the companion at its 980 px minimum, View → Zoom In to about 250 %, the Areas box with its footer in 2 lines.
+# Usage: design-capture.sh <out dir> [s10|zoom]
 set +e -uo pipefail
 out="$1"; kind="${2:-design}"; mkdir -p "$out"
-cmode=design; [ "$kind" = s10 ] && cmode=brief
+cmode=design; [ "$kind" = s10 ] && cmode=brief; [ "$kind" = zoom ] && cmode=zoom
 . "$(dirname "$0")/lib.sh"
 fail=0
 
@@ -53,7 +56,7 @@ assert.equal(total([{ price: 19.99, qty: 3 }], 0.08, 'WELCOME5'), 61.53);
 EOF
 printf '# sample-cart\n\nA tiny shopping-cart helper used as sample data.\n\n## Discount codes\n\n`total(items, taxRate, code)` accepts SPRING10 or WELCOME5 and rounds to cents.\n' > README.md
 git add -A && GIT_AUTHOR_DATE="2026-11-05T15:30:00Z" GIT_COMMITTER_DATE="2026-11-05T15:30:00Z" git commit -q -m "Add discount codes and round totals to cents"
-if [ "$kind" = s10 ]; then
+if [ "$kind" = s10 ] || [ "$kind" = zoom ]; then
   # Marketing's commit, as Security read it: the patch's own sha256 first, then the same author, committer and dates
   # as Marketing's, so the id is the one Marketing and Security checked.
   patch="$here/s10-commit3.patch" # lib.sh's absolute script dir (this shell is in the sample repo now)
@@ -77,6 +80,13 @@ printf '{"settingsRevision":8,"appearanceRevision":2,"onboarded":true,"theme":"l
 utcc "INSERT OR REPLACE INTO access (service,client,client_type,auth_value,auth_reason,auth_version,indirect_object_identifier_type,indirect_object_identifier,flags) VALUES('kTCCServiceAppleEvents','com.unvibe.app',0,2,2,1,0,'com.apple.systemevents',0);"
 killall -u "$USER" tccd 2>/dev/null
 r "profile: onboarded, light, Automation Allow seeded (no System Events question over the stills), no send agreement"
+if [ "$kind" = zoom ]; then
+  python3 - "$ud/unvibe-settings.json" "$repo" <<'EOF'
+import json, sys
+p = sys.argv[1]; s = json.load(open(p)); s["lastProjectRoot"] = sys.argv[2]; json.dump(s, open(p, "w"))
+EOF
+  r "PROJECT seeded lastProjectRoot = $repo (what a pick stores; no folder dialog)"
+fi
 
 launch
 sleep 10
@@ -93,13 +103,14 @@ EOF
   launch; sleep 10
   SKIP_PICK=1 RCMAC="$R" GKWIN="$W" t 300 node "$RUNNER_TEMP/pw/rc0150-cdp.mjs" "$cmode" "$out" "$cmode" > "$out/cdp-$cmode.txt" 2>&1
   r "PROJECT seeded lastProjectRoot (not picked through the dialog)"
-else
+elif [ "$kind" != zoom ]; then
   r "PROJECT chosen through the app's folder dialog"
 fi
 sed 's/^/  cdp: /' "$out/cdp-$cmode.txt" | tee -a "$out/report.txt"
 grep -q '^ERROR' "$out/cdp-$cmode.txt" && fail=1
 stills="briefs-open-1x briefs-open-2x settings-privacy-1x settings-privacy-2x"
 [ "$kind" = s10 ] && stills="briefs-window-1x briefs-full-1x briefs-full-2x briefs-open-2x"
+[ "$kind" = zoom ] && stills="zoom-window zoom-hidpi"
 for f in $stills; do
   r "$f.png: $(sips -g pixelWidth -g pixelHeight "$out/$f.png" 2>/dev/null | awk '/pixel/ {printf "%s ", $2}')"
 done

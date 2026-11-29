@@ -16,6 +16,9 @@
 //                                         Explain/Understand button is pressed. Stills: the real window at 1x, design's
 //                                         1180x820 at 2x, and the whole page in one tall viewport at 2x and at 1x, with
 //                                         checks that nothing is scrolled out, clipped, masked or covered
+//   node cdp.mjs zoom <out> <label>      Studio's "Does it guess why?" take: Briefs → "Latest commit" on the seeded sample,
+//                                         the companion at its 980 px minimum, View → Zoom In to about 250 %, the Areas
+//                                         box with its footer in 2 lines: the real window and a CDP capture at up to 3x
 // Prints "KEY value" lines for the shell and writes <out>/cdp-<label>.json; element stills go to <out>/<label>-*.png.
 import { chromium } from 'playwright';
 import { existsSync, readFileSync, writeFileSync } from 'node:fs';
@@ -300,6 +303,131 @@ try {
     mark('setup screens gone');
     await sleep(2000);
     await companion.screenshot({ path: path.join(out, `${label}-after-setup.png`) }).catch(() => {});
+  } else if (mode === 'zoom') {
+    // Studio's "Does it guess why?" take (Design 20261129-0255 option 1; Studio's yes on View → Zoom In 250 %, Sun 29
+    // Nov): Briefs → Latest commit on the sample (the project seeded as lastProjectRoot), the companion window at its
+    // 980 px minimum width, then View → Zoom In through the app's own menu until the page is at about 250 %. The menu is
+    // Electron's default one (the app sets none); each Zoom In adds 0.5 to the zoom level (factor 1.2 ^ level), so ten
+    // presses give 1.2 ^ 5 = 248.8 %. The app reflows itself; nothing in the page is edited. Clicks: "Not now" on the
+    // welcome card if it shows, the sidebar's Briefs, the "Latest commit" tab and the menu; no Explain or Understand
+    // press, so no diff leaves the runner. Then the Areas box whole on screen with its footer in 2 lines: the real window
+    // at the display's scale, and a CDP capture of the same layout at up to 3 device px per CSS px. ZOOM_IN_CMD (a shell
+    // command) replaces the menu click for a local run off macOS.
+    const FOOT = 'Built from local git on this computer. Unvibe ranks the real diff; it does not guess why the agent made each edit.';
+    const companion = await page(browser, 'companion.html', 60000);
+    if (!companion) throw new Error('no companion window');
+    await companion.waitForLoadState('domcontentloaded');
+    await sleep(2500);
+    const info = await companion.evaluate(() => window.unvibe?.appInfo?.()).catch(() => null);
+    result.version = info?.version ?? 'unknown';
+    say('VERSION', result.version);
+    const notNow = companion.getByRole('button', { name: 'Not now', exact: true });
+    if (await notNow.count() && await notNow.first().isVisible()) { await notNow.first().click(); say('STEP', 'pressed "Not now" on the welcome card'); await sleep(1000); }
+    await companion.getByRole('button', { name: 'Briefs', exact: true }).first().click({ timeout: 10000 });
+    say('STEP', 'opened Briefs from the sidebar');
+    await companion.getByRole('tab', { name: 'Latest commit', exact: true }).click({ timeout: 15000 });
+    say('STEP', 'chose the "Latest commit" scope');
+    await companion.locator('.mbr-areas .mbr-note').waitFor({ timeout: 30000 });
+    await sleep(1500);
+    const osa = (...lines) => execFileSync('osascript', lines.flatMap((l) => ['-e', l]), { timeout: 20000 }).toString().trim();
+    const title = (await companion.title()).replace(/"/g, '');
+    const front = () => osa('tell application "System Events" to tell process "Unvibe"', 'set frontmost to true',
+      `repeat with w in windows`, `if name of w is "${title}" then perform action "AXRaise" of w`, 'end repeat', 'end tell');
+    const win = () => companion.evaluate(() => ({ outerWidth, outerHeight, innerWidth, innerHeight, dpr: devicePixelRatio }));
+    if (process.platform === 'darwin') {
+      // The companion to its narrowest: asked for 900 px, macOS holds it at the window's 980 px minimum.
+      osa('tell application "System Events" to tell process "Unvibe"', 'set frontmost to true',
+        'repeat with w in windows', `if name of w is "${title}" then set size of w to {900, 860}`, 'end repeat', 'end tell');
+      await sleep(1500);
+    }
+    const before = await win();
+    say('WINDOW', `before zooming: ${JSON.stringify(before)} (companion title "${title}")`);
+    if (process.platform === 'darwin' && before.outerWidth !== 980) throw new Error(`the companion is ${before.outerWidth} px wide, not its 980 px minimum`);
+    const zooms = [];
+    while (zooms.length < 12 && (zooms.at(-1) ?? 100) < 245) {
+      if (process.env.ZOOM_IN_CMD) execFileSync('sh', ['-c', process.env.ZOOM_IN_CMD], { timeout: 20000 });
+      else { front(); osa('tell application "System Events" to tell process "Unvibe" to click menu item "Zoom In" of menu "View" of menu bar item "View" of menu bar 1'); }
+      await sleep(1200);
+      const w = await win();
+      zooms.push(Math.round((w.dpr / before.dpr) * 1000) / 10);
+    }
+    const zoomed = await win();
+    result.window = { before, zoomed, zoomSteps: zooms };
+    say('ZOOM', `View → Zoom In x${zooms.length}: ${zooms.join(' → ')} %; window now ${JSON.stringify(zoomed)}`);
+    if (!(zooms.at(-1) >= 245 && zooms.at(-1) <= 255)) throw new Error(`the zoom is ${zooms.at(-1)} %, not about 250 %`);
+    const measure = () => inPage(companion, () => {
+      const areas = document.querySelector('.mbr-areas');
+      const n = areas.querySelector('.mbr-note');
+      const g = document.createRange(); g.selectNodeContents(n);
+      const rects = [...g.getClientRects()];
+      const tops = [...new Set(rects.map((r) => Math.round(r.top)))];
+      const lineW = tops.map((t) => { const on = rects.filter((r) => Math.round(r.top) === t); return Math.round(Math.max(...on.map((r) => r.right)) - Math.min(...on.map((r) => r.left))); });
+      const a = areas.getBoundingClientRect();
+      const top = document.querySelector('.topbar')?.getBoundingClientRect();
+      const covers = new Set();
+      for (let y = a.top + 2; y < a.bottom - 1; y += 8) for (let x = a.left + 2; x < a.right - 1; x += 8) {
+        const el = document.elementFromPoint(x, y);
+        if (el && !areas.contains(el) && !el.contains(areas)) covers.add(`${el.tagName.toLowerCase()}.${String(el.className).split(' ')[0]}`);
+      }
+      const vis = contentVisible(areas);
+      return { innerWidth, innerHeight, dpr: devicePixelRatio, foot: n.textContent.trim(), lines: tops.length, lineW, fontSize: getComputedStyle(n).fontSize,
+        title: areas.querySelector('.mbr-areas__title')?.textContent.trim(), chips: [...areas.querySelectorAll('.m-chip')].map((c) => c.innerText.replace(/\s+/g, ' ').trim()),
+        areasCss: [a.left, a.top, a.width, a.height].map((v) => Math.round(v * 10) / 10), topbarBottomCss: top ? Math.round(top.bottom) : null,
+        wholeOnScreen: a.top >= 0 && a.left >= 0 && a.bottom <= innerHeight && a.right <= innerWidth, contentVisible: vis.all, clippedBy: clipped(areas), covers: [...covers],
+        head: document.querySelector('.mbr-head')?.innerText.replace(/\s+/g, ' ').trim().slice(0, 200) ?? null };
+    });
+    // The Areas box in the middle of the page's own scroller (a scroll, as a user would; nothing pressed).
+    await companion.evaluate(() => document.querySelector('.mbr-areas').scrollIntoView({ block: 'center' }));
+    await sleep(1000);
+    const m1 = await measure();
+    result.areas = m1;
+    say('AREAS', JSON.stringify(m1));
+    const checks = [
+      [m1.foot === FOOT, `footer text is the app's sentence, word for word (shown: "${m1.foot}")`],
+      [m1.lines === 2, `footer in 2 lines at 250 % (lines ${m1.lines}, widths ${m1.lineW.join(' + ')} CSS px)`],
+      [m1.wholeOnScreen && m1.contentVisible && !m1.clippedBy.length, `the whole Areas box on screen and unclipped (box ${m1.areasCss.join(', ')} in a ${m1.innerWidth}x${m1.innerHeight} page; cut by: ${m1.clippedBy.join(', ') || 'nothing'})`],
+      [!m1.covers.length, `nothing covers the Areas box (covered by: ${m1.covers.join(', ') || 'nothing'})`],
+      [m1.topbarBottomCss === null || m1.areasCss[1] >= m1.topbarBottomCss, `the top bar (bottom ${m1.topbarBottomCss}) is above the Areas box (top ${m1.areasCss[1]}), so a crop can leave it out`],
+    ];
+    for (const [ok, what] of checks) say(ok ? 'PASS' : 'ERROR', what);
+    if (checks.some(([ok]) => !ok)) throw new Error('the zoomed Areas box is not as Studio asked');
+    // 1: the real window, as the display draws it.
+    try {
+      if (process.platform === 'darwin') {
+        const found = execFileSync(process.env.GKWIN, ['find', 'Unvibe']).toString().trim().split(' ');
+        execFileSync('screencapture', ['-x', '-o', '-l', found[0], path.join(out, 'zoom-window.png')]);
+        say('SHOT_WINDOW', `zoom-window.png window ${found.slice(1).join(' ')}, page dpr ${m1.dpr}`);
+      }
+    } catch (e) { say('SHOT_WINDOW', `failed: ${e.message.split('\n')[0]}`); }
+    // 2: the same layout at more device px per CSS px, through CDP (the page's size kept: width and height 0 = not
+    // overridden). The scale is the largest, up to 3, that keeps the whole Areas box within 1040 px, so it sits whole in
+    // a 1080 px frame at 1:1; it must give glyphs of 28 px or more (Design 0255 measured 23 px of ink per 24 px of type,
+    // so the scale must be at least 2.44). Whether the emulated scale multiplies with the zoom or replaces it is read
+    // back from devicePixelRatio, not assumed.
+    const target = Math.min(3, Math.floor((1040 / m1.areasCss[2]) * 100) / 100);
+    const glyph = (dpr) => Math.round(parseFloat(m1.fontSize) * (23 / 24) * dpr * 10) / 10;
+    say(target >= 2.44 ? 'PASS' : 'ERROR', `capture scale ${target} (the Areas box ${m1.areasCss[2]} CSS px wide → ${Math.round(m1.areasCss[2] * target)} px; footer glyphs about ${glyph(target)} px)`);
+    if (target < 2.44) throw new Error('the Areas box is too wide for 28 px glyphs in a 1080 px frame');
+    const cdpSession = await companion.context().newCDPSession(companion);
+    let m2 = null;
+    for (const dsf of [target / (m1.dpr / before.dpr), target]) {
+      await cdpSession.send('Emulation.setDeviceMetricsOverride', { width: 0, height: 0, deviceScaleFactor: dsf, mobile: false });
+      await sleep(1500);
+      m2 = await measure();
+      say('SCALE', `deviceScaleFactor ${dsf.toFixed(3)} → page dpr ${m2.dpr}`);
+      if (Math.abs(m2.dpr - target) < 0.05) break;
+    }
+    const same = m2.innerWidth === m1.innerWidth && m2.lines === m1.lines && m2.lineW.join() === m1.lineW.join() && m2.areasCss.join() === m1.areasCss.join();
+    const scaled = Math.abs(m2.dpr - target) < 0.05;
+    say(same ? 'PASS' : 'ERROR', `the capture has the window's own layout (page ${m2.innerWidth}x${m2.innerHeight}, lines ${m2.lineW.join(' + ')}, box ${m2.areasCss.join(', ')})`);
+    say(scaled ? 'PASS' : 'ERROR', `the capture's dpr is ${m2.dpr} (wanted ${target})`);
+    const { data } = await cdpSession.send('Page.captureScreenshot', { format: 'png' });
+    writeFileSync(path.join(out, 'zoom-hidpi.png'), Buffer.from(data, 'base64'));
+    result.capture = { file: 'zoom-hidpi.png', dpr: m2.dpr, glyphPx: glyph(m2.dpr), areasPx: m2.areasCss.map((v) => Math.round(v * m2.dpr)), topbarBottomPx: m2.topbarBottomCss === null ? null : Math.round(m2.topbarBottomCss * m2.dpr), linesPx: m2.lineW.map((v) => Math.round(v * m2.dpr)) };
+    say('SHOT_HIDPI', `zoom-hidpi.png at dpr ${m2.dpr}; the Areas box at x ${result.capture.areasPx[0]}, y ${result.capture.areasPx[1]}, ${result.capture.areasPx[2]}x${result.capture.areasPx[3]} px; footer lines ${result.capture.linesPx.join(' + ')} px wide, glyphs about ${result.capture.glyphPx} px; top bar ends at y ${result.capture.topbarBottomPx}`);
+    await cdpSession.send('Emulation.clearDeviceMetricsOverride');
+    if (!same || !scaled) throw new Error('the capture is not the window\'s layout at the chosen scale');
+    if (!process.env.ZOOM_IN_CMD) { try { front(); osa('tell application "System Events" to tell process "Unvibe" to click menu item "Actual Size" of menu "View" of menu bar item "View" of menu bar 1'); } catch { /* the take is done */ } }
   } else if (mode === 'design' || mode === 'brief') {
     // Design package stills: Briefs with one real brief, then Settings → Privacy & Data. Clicks go through the page's
     // own buttons (as first-explain.mjs does); the folder comes from the app's own folder dialog (PICK_PATH, typed into
