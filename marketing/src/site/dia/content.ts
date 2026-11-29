@@ -155,21 +155,23 @@ export const D_GET = {
 } as const;
 
 /**
- * The thank-you state after a one-click download (Preston, 6 Nov). NEW strings for Security: the heading, the lede
- * and the two links. The steps under them are InstallBox's live first-open steps. On a Mac the card leads with the
- * Terminal line (Design 11 Nov: 37 Mac download clicks, 0 launches; the lead: say what it runs and what it does), then
- * the same three steps for anyone who opens the download instead.
+ * The thank-you state after a one-click download (Preston, 6 Nov), since BOSS 662 "Opening Unvibe for the first time".
+ * The steps under the heading are InstallBox's live first-open steps, each with its real screen, after the same why
+ * line (FirstOpenWhy). Design 11 Nov had the Mac card lead with the Terminal line (37 Mac download clicks, 0 launches);
+ * 662 (still 0 launches) leads with the steps for the file that just downloaded and offers the Terminal line after them.
  */
 export const D_THANKS = {
-  h1: "Your download has started.",
+  h1: "Opening Unvibe for the first time",
   // the release every download link serves (Security D16): never a second hard-coded version
-  file: (label: string) => `Unvibe ${BETA_INSTALL_VERSION.replace(/^v/, "")} for ${label}.`,
-  fastest: "Fastest: paste this in Terminal",
+  file: (label: string) => `Your download has started: Unvibe ${BETA_INSTALL_VERSION.replace(/^v/, "")} for ${label}.`,
+  // the full help page for the step people get stuck on (BOSS 662); counted per page, so growth sees who opens it
+  help: { mac: "No Open Anyway button? Full help for this step", windows: "No Run anyway button? Full help for this step" },
+  helpHref: { mac: "/help/apple-could-not-verify", windows: "/help/windows-protected-your-pc" },
+  fastest: "Or skip the warning: paste this in Terminal",
   // what install.sh does (lib/betaInstallScript.ts): curl from the release, SHA-256 and signature checks, ditto next to the
-  // old app, quit a running Unvibe, swap the copy in, open; it sends nothing back to unvibe.site (Security R4(a))
-  fastLine: "Unvibe isn't notarized by Apple yet, so this is the smooth path. It downloads the same release from GitHub, stops unless its SHA-256 checksum and signature match, then copies Unvibe to Applications (quitting Unvibe if it's open and replacing an older copy) and opens it.",
-  orFile: "Or open the download:",
-  ledeWindows: "The Windows build isn't code-signed yet, so open it the first time with these steps.",
+  // old app, quit a running Unvibe, swap the copy in, open; it sends nothing back to unvibe.site (Security R4(a)).
+  // Terminal downloads carry no quarantine mark, so macOS never shows the box.
+  fastLine: "It downloads the same release from GitHub, stops unless its SHA-256 checksum and signature match, then copies Unvibe to Applications (quitting Unvibe if it's open and replacing an older copy) and opens it.",
   again: "Didn't start? Download again",
   intel: "Intel Mac?",
   arm: "Apple silicon Mac?",
