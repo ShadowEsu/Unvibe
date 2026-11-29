@@ -72,6 +72,14 @@ name: Real device test
 # press (VS Code on the Mac, Cursor on Windows), auto mode turned off as soon as it starts: at most one hosted call per
 # system, and the answer's Suggested fixes (#383). Cursor: the user setup from Cursor's update service, its signature
 # checked (Mac: codesign and its bundle id; Windows: Authenticode); it is not signed in.
+# d5=anywhere (with build_run, ai off; Mac and Windows) runs only launch Z for select anywhere (ledger 655, 0.1.57):
+# with auto mode on, code selected in Chrome and in the native apps (Mac: TextEdit, Notes, Terminal; Windows: Notepad,
+# a PowerShell console) is explained, and a sentence, a paragraph, URLs, names and the rest of QA's held-out set do
+# nothing; outside editors the clipboard never changes; a password field, an app switch and the secret check hold; the
+# page sees no copy event; nothing of the prose is kept. The API host is blocked (no hosted call). d5=anywhere-mac runs
+# the same on the Mac only. d5=anywhere-ai (ai on) runs only launch W: code in Chrome (and VS Code on the Mac)
+# explained for real, a sentence in Notes / Notepad does nothing, at most 2 hosted calls on the Mac and 1 on Windows;
+# the Mac's screen is recorded (select-anywhere.mov).
 on:
   workflow_dispatch:
     inputs:
@@ -111,7 +119,7 @@ on:
         required: false
         default: ""
       d5:
-        description: "D5 rows: 'rows' runs app/e2e/d5-button.mjs (#366 button rows) with VS Code on the Mac and Windows; 'fade' runs only its launch F (#378 panel fade) on the Mac; 'auto' runs its launch X (#384 auto mode, VS Code and Cursor) on both with no hosted-AI call (needs ai off), 'auto-mac' the same on the Mac only; 'auto-defender' runs launch X's reads on Windows with Microsoft Defender at its defaults (SHOULD-384c, ai off); 'auto-ai' runs its launch Y, at most 1 hosted call per system (needs ai on). All need build_run, rc0154, rc0155 and rc0157 empty. Empty: off"
+        description: "D5 rows: 'rows' runs app/e2e/d5-button.mjs (#366 button rows) with VS Code on the Mac and Windows; 'fade' runs only its launch F (#378 panel fade) on the Mac; 'auto' runs its launch X (#384 auto mode, VS Code and Cursor) on both with no hosted-AI call (needs ai off), 'auto-mac' the same on the Mac only; 'auto-defender' runs launch X's reads on Windows with Microsoft Defender at its defaults (SHOULD-384c, ai off); 'auto-ai' runs its launch Y, at most 1 hosted call per system (needs ai on); 'anywhere' runs its launch Z (select anywhere, ledger 655) on both with no hosted-AI call (needs ai off), 'anywhere-mac' the same on the Mac only; 'anywhere-ai' runs its launch W, at most 2 hosted calls on the Mac and 1 on Windows (needs ai on). All need build_run, rc0154, rc0155 and rc0157 empty. Empty: off"
         required: false
         default: ""
 
@@ -129,10 +137,10 @@ jobs:
       fail-fast: false
       matrix:
         # rc0154=ai-<os>-<plan> and rc0155=ai-<os> run on that one system: their hosted calls are planned per system.
-        include: ${{ fromJSON((startsWith(inputs.rc0154, 'ai-mac-') || inputs.rc0154 == 'hero' || inputs.rc0155 == 'ai-mac' || inputs.d5 == 'fade' || inputs.d5 == 'auto-mac') && '[{"os":"macos-latest","label":"mac"}]' || (startsWith(inputs.rc0154, 'ai-windows-') || inputs.rc0155 == 'ai-windows' || inputs.rc0155 == 'link' || inputs.d5 == 'auto-defender') && '[{"os":"windows-latest","label":"windows"}]' || '[{"os":"macos-latest","label":"mac"},{"os":"windows-latest","label":"windows"}]') }}
+        include: ${{ fromJSON((startsWith(inputs.rc0154, 'ai-mac-') || inputs.rc0154 == 'hero' || inputs.rc0155 == 'ai-mac' || inputs.d5 == 'fade' || inputs.d5 == 'auto-mac' || inputs.d5 == 'anywhere-mac') && '[{"os":"macos-latest","label":"mac"}]' || (startsWith(inputs.rc0154, 'ai-windows-') || inputs.rc0155 == 'ai-windows' || inputs.rc0155 == 'link' || inputs.d5 == 'auto-defender') && '[{"os":"windows-latest","label":"windows"}]' || '[{"os":"macos-latest","label":"mac"},{"os":"windows-latest","label":"windows"}]') }}
     runs-on: ${{ matrix.os }}
     # rc0155=walk adds the last release first and two sets of RC rows to the usual walk.
-    timeout-minutes: ${{ (inputs.rc0155 == 'walk' || inputs.d5 == 'auto' || inputs.d5 == 'auto-mac' || inputs.d5 == 'auto-defender') && 45 || 30 }}
+    timeout-minutes: ${{ (inputs.rc0155 == 'walk' || inputs.d5 == 'auto' || inputs.d5 == 'auto-mac' || inputs.d5 == 'auto-defender' || inputs.d5 == 'anywhere' || inputs.d5 == 'anywhere-mac') && 45 || 30 }}
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
 
@@ -143,13 +151,13 @@ jobs:
           RC0154: ${{ inputs.rc0154 }}
           RC0155: ${{ inputs.rc0155 }}
           RC0157: ${{ inputs.rc0157 }}
-          D5: ${{ inputs.d5 == 'auto-mac' && 'auto' || inputs.d5 }}
+          D5: ${{ inputs.d5 == 'auto-mac' && 'auto' || inputs.d5 == 'anywhere-mac' && 'anywhere' || inputs.d5 }}
           BUILD_RUN: ${{ inputs.build_run }}
           VERSION: ${{ inputs.version }}
           OS_LABEL: ${{ matrix.label }}
         run: |
           case "$RC0154$RC0155$RC0157$D5" in
-            ai-*|hero|setup|rows|fade|auto|auto-defender|auto-ai) ;;
+            ai-*|hero|setup|rows|fade|auto|auto-defender|auto-ai|anywhere|anywhere-ai) ;;
             *)
               if [ "$QA_AI_OK" = 1 ]; then
                 echo "Mode: ai=true: the walkthrough explains for real (4 hosted calls on this system); the Mac also records the website media"
@@ -229,7 +237,16 @@ jobs:
               if [ -z "$BUILD_RUN" ]; then echo "::error::d5=auto-ai needs build_run (the build-only run under test)"; exit 1; fi
               if [ -n "$MEDIA_SAMPLES" ]; then echo "::warning::media_samples is ignored with d5=auto-ai (no website media)"; fi
               echo "Mode: the #384 auto-mode explanation with #383's Suggested fixes (app/e2e/d5-button.mjs launch Y) in $([ "$OS_LABEL" = mac ] && echo 'VS Code' || echo Cursor) on $OS_LABEL; at most 1 hosted call on this system. The usual walk, the website media and the portable exe are skipped" ;;
-            *) echo "::error::d5 must be empty, rows, fade, auto, auto-defender or auto-ai"; exit 1 ;;
+            anywhere)
+              if [ "$QA_AI_OK" = 1 ]; then echo "::error::d5=anywhere makes no hosted-AI call: run it with ai off"; exit 1; fi
+              if [ -z "$BUILD_RUN" ]; then echo "::error::d5=anywhere needs build_run (the build-only run under test)"; exit 1; fi
+              echo "Mode: select anywhere (ledger 655; app/e2e/d5-button.mjs launch Z) in Chrome and the native apps on $OS_LABEL; no hosted-AI call (the API host blocked in the hosts file). The usual walk, the website media and the portable exe are skipped" ;;
+            anywhere-ai)
+              if [ "$QA_AI_OK" != 1 ]; then echo "::error::d5=anywhere-ai sends real explanations: run it with ai on"; exit 1; fi
+              if [ -z "$BUILD_RUN" ]; then echo "::error::d5=anywhere-ai needs build_run (the build-only run under test)"; exit 1; fi
+              if [ -n "$MEDIA_SAMPLES" ]; then echo "::warning::media_samples is ignored with d5=anywhere-ai (no website media)"; fi
+              echo "Mode: select anywhere with real answers (app/e2e/d5-button.mjs launch W) on $OS_LABEL; at most $([ "$OS_LABEL" = mac ] && echo 2 || echo 1) hosted call(s) on this system. The usual walk, the website media and the portable exe are skipped" ;;
+            *) echo "::error::d5 must be empty, rows, fade, auto, auto-defender, auto-ai, anywhere or anywhere-ai"; exit 1 ;;
           esac
 
       # Every install this run makes must be flagged as QA, or it counts as a real install in the
@@ -273,15 +290,15 @@ jobs:
           RC0155: ${{ inputs.rc0155 }}
           RC0157: ${{ inputs.rc0157 }}
           SETUP57_ID: qa-setup0157-${{ github.run_id }}-${{ github.run_attempt }}-${{ matrix.label }}
-          D5: ${{ inputs.d5 == 'auto-mac' && 'auto' || inputs.d5 }}
+          D5: ${{ inputs.d5 == 'auto-mac' && 'auto' || inputs.d5 == 'anywhere-mac' && 'anywhere' || inputs.d5 }}
           D5_ID: qa-d5-${{ github.run_id }}-${{ github.run_attempt }}-${{ matrix.label }}
           OS_LABEL: ${{ matrix.label }}
         run: |
           if [ -z "$UNVIBE_QA_FLAG_TOKEN" ]; then echo "::error::no QA flag token; nothing was launched"; exit 1; fi
           # The mode check above lets only one of rc0154, rc0155, rc0157 and d5 be set.
           case "$RC0154$RC0155$RC0157$D5" in
-            # d5: only d5-button.mjs launches the app (one id for its profiles a, b (Windows), f, c, x and y).
-            rows|fade|auto|auto-defender|auto-ai) ids="$D5_ID" ;;
+            # d5: only d5-button.mjs launches the app (one id for its profiles a, b (Windows), f, c, x, y, z and w).
+            rows|fade|auto|auto-defender|auto-ai|anywhere|anywhere-ai) ids="$D5_ID" ;;
             # rc0157 setup: only setup-0157.mjs launches the app (one id for its profiles: Mac one, Windows 100 % and 150 %).
             setup) ids="$SETUP57_ID" ;;
             # rc0155 ai: only rc-0155-ai.mjs launches the app (the walk, media and portable steps are skipped).
@@ -1022,7 +1039,7 @@ jobs:
         env:
           SHOTS_DIR: ${{ runner.temp }}/d5
           UNVIBE_OS: ${{ matrix.label }}
-          D5: ${{ inputs.d5 == 'auto-mac' && 'auto' || inputs.d5 }}
+          D5: ${{ inputs.d5 == 'auto-mac' && 'auto' || inputs.d5 == 'anywhere-mac' && 'anywhere' || inputs.d5 }}
           D5_PROFILE: ${{ runner.temp }}/d5-profile
           # Seeded into each new profile and pre-flagged above.
           D5_ID: qa-d5-${{ github.run_id }}-${{ github.run_attempt }}-${{ matrix.label }}

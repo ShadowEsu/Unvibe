@@ -39,11 +39,18 @@
 //   mouse clip files <path>           the pasteboard holds that file as a file URL (NSURL, the way Finder copies one)
 //   mouse clipwatch                   until stdin closes: every 5 ms the change count; on a change one JSON line
 //                                     {t, c, types, len, text (first 400 characters)}
+// For d5-button.mjs's select-anywhere launch (ledger 655), another app's text through its Accessibility tree:
+//   mouse axfind <pid> <needle>       the first text element (AXTextArea, AXTextField or AXStaticText) in that app's
+//                                     windows whose value holds <needle>: "x y w h x y w h", the screen boxes (points)
+//                                     of the needle's first and last character (AXBoundsForRange); exit 1 if none
+//   mouse axsel <pid>                 that app's focused element: its role and AXSelectedText (length and the first
+//                                     400 characters), as one JSON line; what the app gives through Accessibility
 import AppKit
 import Carbon
 import CoreGraphics
 import CryptoKit
 import Foundation
+import ApplicationServices
 
 func nowMs() -> Int64 { Int64(Date().timeIntervalSince1970 * 1000) }
 
@@ -182,6 +189,35 @@ func steps(_ p1: CGPoint, _ p2: CGPoint) {
     last = p
     usleep(20_000)
   }
+}
+
+/// One attribute of an Accessibility element, or nil.
+func axValue(_ e: AXUIElement, _ name: String) -> CFTypeRef? {
+  var v: CFTypeRef?
+  return AXUIElementCopyAttributeValue(e, name as CFString, &v) == .success ? v : nil
+}
+/// The first text element under `e` (depth first) whose value holds `needle`, and the needle's UTF-16 range in it.
+func axFind(_ e: AXUIElement, _ needle: String, _ depth: Int) -> (AXUIElement, NSRange)? {
+  if depth > 60 { return nil }
+  let role = axValue(e, kAXRoleAttribute) as? String ?? ""
+  if ["AXTextArea", "AXTextField", "AXStaticText"].contains(role), let v = axValue(e, kAXValueAttribute) as? String {
+    let r = (v as NSString).range(of: needle)
+    if r.location != NSNotFound { return (e, r) }
+  }
+  for c in (axValue(e, kAXChildrenAttribute) as? [AXUIElement]) ?? [] {
+    if let hit = axFind(c, needle, depth + 1) { return hit }
+  }
+  return nil
+}
+/// The screen box (points, top-left origin, as CGEvents use) of a UTF-16 range in a text element.
+func axBounds(_ e: AXUIElement, _ location: Int, _ length: Int) -> CGRect? {
+  var range = CFRange(location: location, length: length)
+  guard let arg = AXValueCreate(.cfRange, &range) else { return nil }
+  var out: CFTypeRef?
+  guard AXUIElementCopyParameterizedAttributeValue(e, kAXBoundsForRangeParameterizedAttribute as CFString, arg, &out) == .success,
+        let o = out, CFGetTypeID(o) == AXValueGetTypeID() else { return nil }
+  var rect = CGRect.zero
+  return AXValueGetValue(o as! AXValue, .cgRect, &rect) ? rect : nil
 }
 
 // AppKit up (no Dock icon, never activated): without it NSCursor.iBeam read as hot 0,0, 0×0 in this command-line tool
@@ -359,6 +395,30 @@ case "clipwatch":
       printJSON(clipState(400))
     }
   }
+case "axfind" where a.count > 3:
+  guard let pid = pid_t(a[2]) else { exit(2) }
+  let ax = AXUIElementCreateApplication(pid)
+  AXUIElementSetMessagingTimeout(ax, 5)
+  var hit: (AXUIElement, NSRange)? = nil
+  for w in (axValue(ax, kAXWindowsAttribute) as? [AXUIElement]) ?? [] {
+    if let h = axFind(w, a[3], 0) { hit = h; break }
+  }
+  guard let h = hit, h.1.length > 0,
+        let first = axBounds(h.0, h.1.location, 1),
+        let last = axBounds(h.0, h.1.location + h.1.length - 1, 1) else { exit(1) }
+  print([first, last].map { "\(Int($0.minX.rounded())) \(Int($0.minY.rounded())) \(Int($0.width.rounded())) \(Int($0.height.rounded()))" }.joined(separator: " "))
+case "axsel" where a.count > 2:
+  guard let pid = pid_t(a[2]) else { exit(2) }
+  let ax = AXUIElementCreateApplication(pid)
+  AXUIElementSetMessagingTimeout(ax, 5)
+  var role = "none"
+  var text = ""
+  if let f = axValue(ax, kAXFocusedUIElementAttribute), CFGetTypeID(f) == AXUIElementGetTypeID() {
+    let fe = f as! AXUIElement
+    role = axValue(fe, kAXRoleAttribute) as? String ?? "?"
+    text = axValue(fe, kAXSelectedTextAttribute) as? String ?? ""
+  }
+  printJSON(["role": role, "len": (text as NSString).length, "text": String(text.prefix(400))])
 default:
   exit(2)
 }

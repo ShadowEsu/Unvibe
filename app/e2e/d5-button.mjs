@@ -132,21 +132,46 @@
 // d5=auto-ai: launch Y only (ai on, the only hosted call this script makes): auto on, the agreement, VS Code (Mac) or
 //   Cursor (Windows), one settled selection of a short function with real faults, auto turned off as soon as the
 //   explanation starts (one call at most); the answer must end with Suggested fixes (#383); stills of the panel.
+// d5=anywhere: launch Z only, select anywhere (ledger 655, 0.1.57; the lead's D1-D4 in
+//   requests/unvibe-app/20261129-0146-unvibe-qa-655-select-anywhere-qa-plan.md), behind the hosts block as launch X.
+//   Outside code editors auto mode reads the selection through Accessibility (Mac) or UI Automation (Windows), never
+//   the clipboard, and acts only when its local detector says code. Every selection is 16 s after the last one, and
+//   every row also needs the clipboard unchanged (no copy outside editors):
+//   Z1 Chrome (the debug port drives the page; a real click on its calibration strip gives its place on the screen):
+//      a JavaScript function, dragged and left: one start, the panel read the selection. The control: "nothing" rows
+//      in an app count only once a code row there has started.
+//   Z2 Chrome: a sentence (triple click) and a paragraph (drag): no start, no panel read, no review POST.
+//   Z3 Chrome: QA's held-out set (not the app's corpus), 25 items in all, each a row against the lead's D3 classes,
+//      tallied in z3-detector.txt (false positives and false negatives).
+//   Z1/Z2 and Z9 in the native apps (Mac: TextEdit, Notes, Terminal; Windows: Notepad, a PowerShell console): a
+//      short function (drag), then a sentence (triple click). Their text is found on the screen through the app's
+//      Accessibility / UI Automation tree (mouse.swift axfind, a UI Automation script); an app that gives no selected
+//      text that way is NOT TESTABLE (auto mode does nothing there by design). Z9: the process in the terminal still
+//      runs afterwards.
+//   Z11 Chrome: ⌘Tab / Alt+Tab 250 ms after the mouse-up: nothing starts.
+//   Z4 Chrome: a drag in a password field: nothing. Z5 Chrome: code with a made-up AWS key id: the secret check's
+//      question, nothing sent. Z10: Chrome's page saw no copy or cut event in the launch (D4).
+//   Z8 after the app closes: none of the prose rows' made-up words is anywhere in Unvibe's folder.
+// d5=anywhere-ai: launch W only (ai on): code in Chrome explained with no press (Suggested fixes), a sentence in
+//   Notes (Mac) or Notepad (Windows) does nothing, and on the Mac code in VS Code explained; auto off after the last
+//   planned start: at most 2 hosted calls on the Mac, 1 on Windows. The Mac's screen is recorded for Preston
+//   (select-anywhere.mov, 75 s).
 //
-// NO hosted-AI call except launch Y: launches A and B have no agreement, so a press reads nothing (core/consent.ts
-// reviewCapture); launches C and X run behind the hosts block. The app's net logs are summarised (time, method, path,
-// status) and deleted.
+// NO hosted-AI call except launches Y and W: launches A and B have no agreement, so a press reads nothing
+// (core/consent.ts reviewCapture); launches C, X and Z run behind the hosts block. The app's net logs are summarised
+// (time, method, path, status) and deleted.
 import { launchApp } from './cdp-launch.mjs';
 import { apiRequests, keepSummaryAndDrop, netLogArg } from './netlog.mjs';
 import { readPng, rgbDiff } from './png.mjs';
 import { chromium } from 'playwright';
 import { execFileSync, spawn } from 'node:child_process';
 import { createHash } from 'node:crypto';
-import { existsSync, mkdirSync, mkdtempSync, readFileSync, writeFileSync } from 'node:fs';
+import { existsSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { lookup } from 'node:dns/promises';
 import { tmpdir } from 'node:os';
 import path from 'node:path';
 import { createInterface } from 'node:readline';
+import { pathToFileURL } from 'node:url';
 
 const exe = process.env.UNVIBE_EXE;
 const os = process.env.UNVIBE_OS ?? (process.platform === 'darwin' ? 'mac' : 'windows');
@@ -160,18 +185,21 @@ const base = process.env.D5_PROFILE ?? mkdtempSync(path.join(tmpdir(), 'unvibe-d
 const installId = process.env.D5_ID ?? `qa-d5-local-${Date.now()}`;
 // 'rows' (the default): launches A, F and C on the Mac, A, B and C on Windows; 'fade': launch F only (Mac); 'auto':
 // launch X only (VS Code and Cursor); 'auto-defender': launch X's reads only (VS Code, Windows); 'auto-ai': launch Y
-// only (VS Code on the Mac, Cursor on Windows).
+// only (VS Code on the Mac, Cursor on Windows); 'anywhere': launch Z only; 'anywhere-ai': launch W only.
 const D5 = process.env.D5 || 'rows';
-if (!['rows', 'fade', 'auto', 'auto-defender', 'auto-ai'].includes(D5)) throw new Error(`D5 must be rows, fade, auto, auto-defender or auto-ai, not ${D5}`);
+const MODES = ['rows', 'fade', 'auto', 'auto-defender', 'auto-ai', 'anywhere', 'anywhere-ai'];
+if (!MODES.includes(D5)) throw new Error(`D5 must be one of ${MODES.join(', ')}, not ${D5}`);
 if (!exe) throw new Error('UNVIBE_EXE is not set');
 if (!code) throw new Error('VSCODE is not set');
 if (D5 === 'auto' && !process.env.CURSOR) throw new Error('CURSOR is not set');
 if (os !== 'mac' && os !== 'windows') throw new Error('the Unvibe button exists on a Mac and on Windows only');
 if (D5 === 'fade' && os !== 'mac') throw new Error('D5=fade (launch F, the Mac panel fade) runs on a Mac only');
 if (D5 === 'auto-defender' && os !== 'windows') throw new Error('D5=auto-defender (Security SHOULD-384c, Microsoft Defender) runs on Windows only');
-// The one switch for a hosted call: only D5=auto-ai runs with ai on (one call at most), every other mode with it off.
-if (D5 === 'auto-ai' && process.env.QA_AI_OK !== '1') throw new Error('D5=auto-ai makes one hosted call: run it with ai on');
-if (D5 !== 'auto-ai' && process.env.QA_AI_OK === '1') throw new Error(`D5=${D5} makes no hosted-AI call: run it with ai off`);
+// The one switch for a hosted call: only D5=auto-ai (one call at most) and anywhere-ai (2 on the Mac, 1 on Windows)
+// run with ai on, every other mode with it off.
+const AI_MODE = D5 === 'auto-ai' || D5 === 'anywhere-ai';
+if (AI_MODE && process.env.QA_AI_OK !== '1') throw new Error(`D5=${D5} makes hosted calls: run it with ai on`);
+if (!AI_MODE && process.env.QA_AI_OK === '1') throw new Error(`D5=${D5} makes no hosted-AI call: run it with ai off`);
 mkdirSync(out, { recursive: true });
 mkdirSync(netDir, { recursive: true });
 
@@ -2619,17 +2647,7 @@ async function runY(app, companion) {
   await sleep(1500);
   const rd = await readsSince(app, t0);
   const posts = reviewPostsSince('y', t0);
-  const ans = await panel.evaluate(() => {
-    const root = document.querySelector('.short-answer');
-    const heads = [...document.querySelectorAll('.short-answer h1, .short-answer h2, .short-answer h3, .short-answer h4')].map((h) => h.textContent.trim());
-    const fixH = [...document.querySelectorAll('.short-answer h3, .short-answer h4')].find((h) => /suggested fixes/i.test(h.textContent));
-    const fixes = [];
-    for (let el = fixH?.nextElementSibling; el && !/^H[1-6]$/.test(el.tagName); el = el.nextElementSibling) {
-      if (el.matches('ul, ol')) fixes.push(...[...el.querySelectorAll('li')].map((li) => li.textContent.trim()));
-    }
-    const text = root?.innerText ?? '';
-    return { heads, fixHead: Boolean(fixH), fixes, nothing: /Nothing to fix that I can see\./.test(text), len: text.length, text };
-  });
+  const ans = await panelAnswer(panel);
   log(st.length === 1 && posts.length === 1 && posts[0].status === 200 && ended?.[0]?.type === 'done',
     `Y1 ${ED.name}: auto mode explains a settled selection with no press (one POST, answered 200)`,
     `start ${st[0] - up} ms after the mouse-up; read "${rd[0]?.head ?? '?'}" (${rd[0]?.len ?? '?'} chars, auto start ${rd[0]?.auto}); POST /api/v1/reviews ${posts.length} (${posts.map((q) => q.status || 'no answer').join(', ') || 'none'}); ended ${ended ? `${ended[0].type}${ended[0].message ? ` "${ended[0].message}"` : ''} ${ended[0].t - st[0]} ms after the start` : 'not in 90 s'}`);
@@ -2659,6 +2677,637 @@ async function runY(app, companion) {
     `${c ? 'a new selection (lines 1-11) 16 s later' : 'no second selection (line 11 not on screen)'}: ${st2.length} start(s); explanation POSTs in the launch ${posts2.length}`);
 }
 
+// --- Launches Z and W: select anywhere (ledger 655, 0.1.57) -----------------------------------------------------------
+// Outside code editors auto mode reads a settled selection through Accessibility (Mac AXSelectedText, Windows UIA
+// TextPattern), never through the clipboard, and explains it only when its local detector says it is code (the lead's
+// D1-D4, requests/unvibe-app/20261129-0146-unvibe-qa-655-select-anywhere-qa-plan.md). Each selection is judged by
+// what came of it: a start (shortcut:fired), what the panel read (its init event), review POSTs, and the clipboard,
+// which must not change outside editors. A "nothing happened" row counts only next to a code row in the same app that
+// started, so it can't pass because that app was never read at all.
+const CHROME = os === 'mac'
+  ? '/Applications/Google Chrome.app/Contents/MacOS/Google Chrome'
+  : ['C:\\Program Files\\Google\\Chrome\\Application\\chrome.exe', 'C:\\Program Files (x86)\\Google\\Chrome\\Application\\chrome.exe'].find((f) => existsSync(f));
+const CHROME_PORT = 9351;
+const joinLines = (...l) => l.join('\n');
+/** QA's own held-out set, not the app's corpus (code-detector-corpus.json), so the rows measure the detector on text it
+ * was not tuned on; the expected class is the lead's D3. g: how a person selects it (a drag, or a triple click on its
+ * one line). Each prose item holds one made-up word that Z8 looks for in Unvibe's folder afterwards. */
+const ZSET = [
+  { id: 'c-js', kind: 'JavaScript function', expect: 'code', g: 'drag', text: joinLines('function orderTotal(items) {', '  let total = 0;', '  for (const item of items) {', '    total += item.price * item.qty;', '  }', '  return total.toFixed(2);', '}') },
+  { id: 'n-sentence', kind: 'plain sentence', expect: 'not', g: 'triple', word: 'Marigoldia', text: 'Our team meeting moved to Thursday afternoon at Marigoldia Hall, so please bring the quarterly numbers.' },
+  { id: 'c-py', kind: 'Python', expect: 'code', g: 'drag', text: joinLines('def mean(values):', '    if not values:', '        return 0', '    return sum(values) / len(values)') },
+  { id: 'n-para', kind: 'paragraph', expect: 'not', g: 'drag', word: 'Quillbrook', text: 'We spent the long weekend near Quillbrook, hiking in the morning and reading on the porch after lunch. The weather held until Sunday, when a storm rolled in and we drove home early. Next time we want to stay a full week.' },
+  { id: 'c-sh', kind: 'shell command', expect: 'code', g: 'triple', text: 'find . -name "*.log" -mtime +7 -exec rm {} \\;' },
+  { id: 'n-chat', kind: 'chat message', expect: 'not', g: 'triple', word: 'Thistlewick', text: 'hey are you around later? want to grab lunch at Thistlewick and talk through the launch plan' },
+  { id: 'c-json', kind: 'JSON', expect: 'code', g: 'triple', text: '{"name": "qa-app", "version": "1.2.0", "private": true, "scripts": {"test": "vitest run"}}' },
+  { id: 'n-email', kind: 'email', expect: 'not', g: 'drag', word: 'Larkspurrow', text: joinLines('Hi Sam,', 'Thanks for the notes yesterday. I will send the revised Larkspurrow draft by Friday.', 'Best,', 'Alex') },
+  { id: 'c-trace', kind: 'stack trace', expect: 'code', g: 'drag', text: joinLines("TypeError: Cannot read properties of undefined (reading 'map')", '    at renderList (src/app.js:42:17)', '    at App (src/app.js:88:5)') },
+  { id: 'n-addr', kind: 'email addresses', expect: 'not', g: 'triple', word: 'Brambleton', text: 'Contact alex.morgan@example.com or sam.lee@example.org about the Brambleton order.' },
+  { id: 'c-sql', kind: 'SQL', expect: 'code', g: 'triple', text: "SELECT id, email FROM users WHERE created_at > NOW() - INTERVAL '7 days' ORDER BY id;" },
+  { id: 'n-url', kind: 'URL alone', expect: 'not', g: 'triple', word: 'fernhallow', text: 'https://www.example.com/blog/2026/11/how-we-plan-our-week?ref=fernhallow-newsletter' },
+  { id: 'c-yaml', kind: 'YAML', expect: 'code', g: 'drag', text: joinLines('services:', '  web:', '    image: node:20', '    ports:', '      - "3000:3000"') },
+  { id: 'n-names', kind: 'names', expect: 'not', g: 'triple', word: 'Duskmeadow', text: 'Alex Morgan, Sam Lee, Priya Patel, Jordan Kim, Taylor Brooks, Casey Duskmeadow' },
+  { id: 'c-html', kind: 'HTML', expect: 'code', g: 'triple', text: '<button class="primary" type="submit" onclick="save()">Save changes</button>' },
+  { id: 'n-list', kind: 'markdown list without code', expect: 'not', g: 'drag', word: 'Willowmere', text: joinLines('Weekend plans', '- Groceries and laundry', '- Call grandma on Sunday', '- Finish the Willowmere book club novel') },
+  { id: 'c-md', kind: 'markdown with a fenced block', expect: 'code', g: 'drag', text: joinLines('Install it first:', '```bash', 'npm install --save-dev vitest', '```') },
+  { id: 'n-inline', kind: 'sentence with one inline code word', expect: 'not', g: 'triple', word: 'Cobblestead', html: 'Remember to run <code>npm test</code> before you open the Cobblestead pull request on Friday.', text: 'Remember to run npm test before you open the Cobblestead pull request on Friday.' },
+  { id: 'c-expr', kind: 'one-line expression', expect: 'code', g: 'triple', text: 'const total = items.reduce((sum, i) => sum + i.price * i.qty, 0);' },
+  { id: 'n-numbers', kind: 'numbers and money', expect: 'not', g: 'triple', word: 'Hazelbury', text: 'Revenue grew 12.5% to $48,200 in Q3 at Hazelbury, up from $42,850 in Q2 of 2026.' },
+  { id: 'c-css', kind: 'CSS', expect: 'code', g: 'triple', text: '.card { display: grid; gap: 12px; padding: 16px 20px; border-radius: 8px; }' },
+  { id: 'n-regex', kind: 'regex alone', expect: 'not', g: 'triple', text: '^(?:[a-z0-9._%+-]+)@(?:[a-z0-9-]+\\.)+[a-z]{2,24}$' },
+  { id: 'c-rust', kind: 'Rust', expect: 'code', g: 'triple', text: 'fn main() { let v: Vec<i32> = (1..10).collect(); println!("{:?}", v); }' },
+  { id: 'n-punct', kind: 'prose with ; and ( )', expect: 'not', g: 'triple', word: 'Ambergrove', text: 'The Ambergrove recipe (serves four) needs flour; sugar; two eggs; and a pinch of salt.' },
+  { id: 'n-place', kind: 'address, date and time', expect: 'not', g: 'triple', word: 'Lindenfall', text: 'Meet at 221B Lindenfall Street, London NW1 6XE on 12/03/2026 at 10:30 am.' },
+];
+/** The guard rows' items: code met by an app switch (Z11), code holding a made-up AWS key id (Z5, the secret scan), a
+ * password field (Z4); the AI launch's code (launch W, with real faults like AI_SAMPLE). */
+const ZGUARD = {
+  switch: { id: 'g-switch', expect: 'code', text: joinLines('function cartCount(cart) {', '  return cart.items.reduce((n, item) => n + item.qty, 0);', '}') },
+  secret: { id: 'g-secret', expect: 'code', text: joinLines('const s3 = new S3Client({', '  region: "us-east-1",', '  credentials: { accessKeyId: "AKIAQAEXAMPLE1234567", secretAccessKey: process.env.S3_SECRET },', '});') },
+  pw: { id: 'g-pw', word: 'Mossbridge', value: 'qa-Mossbridge-password-123456' },
+  ai: { id: 'w-code', expect: 'code', text: joinLines('function averageRating(reviews) {', '  let sum = 0;', '  for (let i = 1; i < reviews.length; i++) {', '    sum += reviews[i].stars;', '  }', '  return Math.round(sum / reviews.length * 10) / 10;', '}') },
+};
+/** The native apps' text: a short function and one sentence with that app's made-up word. */
+const nativeCode = (key) => joinLines(`function shipping_${key}(weight, zone) {`, '  const base = zone === "intl" ? 12 : 5;', '  return base + Math.ceil(weight / 500) * 2;', '}');
+const nativeProse = (word) => `Please water the ${word} plants on the porch while we are away this weekend.`;
+const zWords = () => [...ZSET.map((i) => i.word), ZGUARD.pw.word, ...NATIVE.map((a) => a.word)].filter(Boolean);
+const escHtml = (s) => s.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
+/** The fixture page: a calibration strip (a real click there gives the page's offset on the screen), each item as a
+ * <pre> (code) or a <p> (prose), the password field, and counters of the page's copy and cut events (D4: 0). */
+function anywherePage(items, withPassword) {
+  const block = (it) => it.expect === 'code'
+    ? `<pre id="${it.id}">${escHtml(it.text)}</pre>`
+    : `<p id="${it.id}"${it.text.includes('\n') ? ' class="lines"' : ''}>${it.html ?? escHtml(it.text)}</p>`;
+  return [
+    '<!doctype html><html><head><meta charset="utf-8"><title>QA select anywhere</title><style>',
+    'body { font: 18px/1.5 -apple-system, "Segoe UI", sans-serif; margin: 0; padding: 0 24px 420px; color: #111; background: #fff; }',
+    '#cal { height: 90px; background: #eef; margin: 0 -24px 24px; }',
+    'pre { font: 16px/1.5 Menlo, Consolas, monospace; background: #f6f6f6; padding: 10px 12px; margin: 0 0 28px; white-space: pre; }',
+    'p { margin: 0 0 28px; } p.lines { white-space: pre-line; } input { font: 16px/1.5 Menlo, Consolas, monospace; padding: 6px; }',
+    '</style></head><body><div id="cal"></div>',
+    ...items.map(block),
+    withPassword ? `<p><input id="${ZGUARD.pw.id}" type="password" size="34" value="${escHtml(ZGUARD.pw.value)}"></p>` : '',
+    '<script>',
+    'window.__copies = 0;',
+    "document.addEventListener('copy', () => { window.__copies++; });",
+    "document.addEventListener('cut', () => { window.__copies++; });",
+    "document.getElementById('cal').addEventListener('mousedown', (e) => { window.__cal = { dx: e.screenX - e.clientX, dy: e.screenY - e.clientY }; });",
+    '</script></body></html>',
+  ].join('\n');
+}
+
+// Chrome, driven over its debug port (its own profile; nothing turns its accessibility on but whoever reads it).
+let chromeS = null; // { browser, page, off: { dx, dy } }
+async function chromeFront() {
+  if (os === 'mac') execFileSync('open', ['-a', 'Google Chrome']);
+  else uia('front', 'chrome');
+  await sleep(700);
+}
+async function openChrome(items, withPassword) {
+  if (!CHROME || !existsSync(CHROME)) throw new Error(`no Google Chrome at ${CHROME ?? 'its usual paths'}`);
+  const f = path.join(sampleDir, 'anywhere.html');
+  writeFileSync(f, anywherePage(items, withPassword));
+  const W = SCREEN ? Math.round(SCREEN.w * 0.58) : 760;
+  const H = SCREEN ? SCREEN.h - 90 : 820;
+  spawn(CHROME, [`--remote-debugging-port=${CHROME_PORT}`, `--user-data-dir=${path.join(TMP, 'd5-chrome')}`, '--no-first-run', '--no-default-browser-check',
+    '--disable-search-engine-choice-screen', '--disable-features=Translate', '--window-position=20,40', `--window-size=${W},${H}`, '--new-window', pathToFileURL(f).href],
+  { stdio: 'ignore', detached: true }).unref();
+  const browser = await waitFor(() => chromium.connectOverCDP(`http://127.0.0.1:${CHROME_PORT}`), 60000, 1000);
+  if (!browser) throw new Error('Chrome did not open its debug port in 60 s');
+  const page = await waitFor(async () => browser.contexts().flatMap((c) => c.pages()).find((p) => /anywhere\.html/.test(p.url())), 30000, 500);
+  if (!page) throw new Error('no Chrome tab with the fixture page');
+  await page.waitForLoadState('domcontentloaded');
+  chromeS = { browser, page, off: null };
+  await chromeFront();
+  // The page's offset on the screen, from a real click on the calibration strip (the toolbar's height differs by
+  // system and version): screen = client + (dx, dy), in pointer units (Mac points; Windows px at 100 %).
+  const est = await page.evaluate(() => {
+    window.scrollTo(0, 0);
+    const r = document.getElementById('cal').getBoundingClientRect();
+    return { x: screenX + (outerWidth - innerWidth) / 2 + r.left + r.width / 2, y: screenY + (outerHeight - innerHeight) + r.top + r.height / 2 - 8 };
+  });
+  pointer.click(est.x, est.y);
+  const cal = await waitFor(() => page.evaluate(() => window.__cal ?? null), 4000, 100);
+  if (!cal) throw new Error(`the calibration click at (${Math.round(est.x)}, ${Math.round(est.y)}) did not reach Chrome's page`);
+  chromeS.off = cal;
+  note('Chrome', `${CHROME}; the fixture page (${items.length} item(s)); the page's offset on the screen (${cal.dx}, ${cal.dy})`);
+}
+async function closeChrome() {
+  await chromeS?.browser.close().catch(() => {});
+  chromeS = null;
+  try {
+    if (os === 'mac') execFileSync('pkill', ['-f', 'Google Chrome.app/Contents/MacOS/Google Chrome']);
+    else execFileSync('taskkill', ['/IM', 'chrome.exe', '/T', '/F'], { stdio: 'ignore' });
+  } catch { /* not running */ }
+  await sleep(1500);
+}
+/** An item's text on the screen: the drag from its first character to past its last one, and a triple-click point
+ * on its first line (the page scrolls it to the middle first). */
+async function chromeBox(id) {
+  const g = await chromeS.page.evaluate((itemId) => {
+    const el = document.getElementById(itemId);
+    el.scrollIntoView({ block: 'center' });
+    const walk = document.createTreeWalker(el, NodeFilter.SHOW_TEXT);
+    const nodes = [];
+    while (walk.nextNode()) if (walk.currentNode.textContent.trim()) nodes.push(walk.currentNode);
+    const first = nodes[0];
+    const last = nodes.at(-1);
+    let i = 0;
+    while (/\s/.test(first.textContent[i])) i++;
+    let j = last.textContent.length - 1;
+    while (j > 0 && /\s/.test(last.textContent[j])) j--;
+    const r = document.createRange();
+    const box = (node, k) => { r.setStart(node, k); r.setEnd(node, k + 1); const b = r.getBoundingClientRect(); return { x: b.left, y: b.top, w: b.width, h: b.height }; };
+    return { a: box(first, i), b: box(last, j) };
+  }, id);
+  const { dx, dy } = chromeS.off;
+  return {
+    x1: g.a.x + 1 + dx, y1: g.a.y + g.a.h / 2 + dy, x2: g.b.x + g.b.w + 3 + dx, y2: g.b.y + g.b.h / 2 + dy,
+    tx: g.a.x + Math.min(30, g.a.w * 3) + dx, ty: g.a.y + g.a.h / 2 + dy,
+  };
+}
+const chromeSelection = () => chromeS.page.evaluate(() => getSelection().toString()).catch(() => '');
+
+// Windows: UI Automation (what a screen reader reads) for the native apps' text, their selection, and their windows.
+const uiaScript = path.join(TMP, 'unvibe-d5-uia.ps1');
+if (os === 'windows') writeFileSync(uiaScript, [
+  'param([string]$Cmd, [string]$Who, [string]$NeedleFile = "", [int]$X = 0, [int]$Y = 0, [int]$W = 0, [int]$H = 0)',
+  "$ErrorActionPreference = 'Stop'",
+  'Add-Type -AssemblyName UIAutomationClient, UIAutomationTypes',
+  'Add-Type @"',
+  'using System; using System.Runtime.InteropServices;',
+  'public class QaWin {',
+  '  [DllImport("user32.dll")] public static extern bool SetProcessDPIAware();',
+  '  [DllImport("user32.dll")] public static extern bool SetForegroundWindow(IntPtr h);',
+  '  [DllImport("user32.dll")] public static extern bool ShowWindow(IntPtr h, int c);',
+  '  [DllImport("user32.dll")] public static extern bool MoveWindow(IntPtr h, int x, int y, int w, int ht, bool repaint);',
+  '  [DllImport("user32.dll")] public static extern void keybd_event(byte vk, byte scan, uint flags, IntPtr extra); }',
+  '"@',
+  '[void][QaWin]::SetProcessDPIAware()',
+  '$AE = [System.Windows.Automation.AutomationElement]',
+  '$TS = [System.Windows.Automation.TreeScope]',
+  '$TP = [System.Windows.Automation.TextPattern]',
+  '$EP = [System.Windows.Automation.Text.TextPatternRangeEndpoint]',
+  '$TU = [System.Windows.Automation.Text.TextUnit]',
+  'function Box($r) { $b = $r.GetBoundingRectangles(); if ($b.Count -eq 0) { return $null }; $q = $b[0]; @{ x = [int]$q.X; y = [int]$q.Y; w = [int]$q.Width; h = [int]$q.Height } }',
+  "if ($Cmd -eq 'sel') {",
+  '  $f = $AE::FocusedElement',
+  "  $o = @{ role = $f.Current.ControlType.ProgrammaticName; len = 0; text = '' }",
+  '  $p = $null',
+  '  if ($f.TryGetCurrentPattern($TP::Pattern, [ref]$p)) { $s = $p.GetSelection(); if ($s.Count -gt 0) { $t = $s[0].GetText(400); $o.len = $t.Length; $o.text = $t } }',
+  '  $o | ConvertTo-Json -Compress; exit 0',
+  '}',
+  '$win = $null',
+  'foreach ($w in $AE::RootElement.FindAll($TS::Children, [System.Windows.Automation.Condition]::TrueCondition)) {',
+  "  $pn = ''; try { $pn = (Get-Process -Id $w.Current.ProcessId).ProcessName } catch {}",
+  '  if ($w.Current.Name -match $Who -or $pn -match $Who) { $win = $w; break }',
+  '}',
+  "if (-not $win) { '{\"error\":\"no window\"}'; exit 0 }",
+  '$hw = [IntPtr]$win.Current.NativeWindowHandle',
+  "if ($Cmd -eq 'front') {",
+  '  [void][QaWin]::ShowWindow($hw, 9); [QaWin]::keybd_event(0x12, 0, 0, [IntPtr]::Zero); [QaWin]::keybd_event(0x12, 0, 2, [IntPtr]::Zero)',
+  "  @{ ok = [QaWin]::SetForegroundWindow($hw) } | ConvertTo-Json -Compress; exit 0",
+  '}',
+  "if ($Cmd -eq 'place') { [void][QaWin]::ShowWindow($hw, 9); @{ ok = [QaWin]::MoveWindow($hw, $X, $Y, $W, $H, $true) } | ConvertTo-Json -Compress; exit 0 }",
+  "if ($Cmd -eq 'pid') { @{ pid = $win.Current.ProcessId } | ConvertTo-Json -Compress; exit 0 }",
+  '$needle = [IO.File]::ReadAllText($NeedleFile)',
+  '$cond = New-Object System.Windows.Automation.PropertyCondition($AE::IsTextPatternAvailableProperty, $true)',
+  'foreach ($e in @($win.FindAll($TS::Subtree, $cond))) {',
+  '  $r = $e.GetCurrentPattern($TP::Pattern).DocumentRange.FindText($needle, $false, $false)',
+  '  if ($r) {',
+  '    $a = $r.Clone(); [void]$a.MoveEndpointByRange($EP::End, $a, $EP::Start); [void]$a.MoveEndpointByUnit($EP::End, $TU::Character, 1)',
+  '    $z = $r.Clone(); [void]$z.MoveEndpointByRange($EP::Start, $z, $EP::End); [void]$z.MoveEndpointByUnit($EP::Start, $TU::Character, -1)',
+  '    @{ a = (Box $a); b = (Box $z); role = $e.Current.ControlType.ProgrammaticName } | ConvertTo-Json -Compress -Depth 4; exit 0',
+  '  }',
+  '}',
+  "'{\"error\":\"not found\"}'",
+].join('\r\n'));
+function uia(cmd, who, needle, ...xywh) {
+  const nf = path.join(TMP, 'unvibe-d5-needle.txt');
+  if (needle !== undefined) writeFileSync(nf, needle);
+  const said = execFileSync('powershell', ['-NoProfile', '-ExecutionPolicy', 'Bypass', '-File', uiaScript, cmd, who, nf, ...xywh.map(S)], { encoding: 'utf8', timeout: 60000 }).trim();
+  return JSON.parse(said.split(/\r?\n/).pop() || '{}');
+}
+
+// The native apps: a text's first and last character on the screen, what the app gives as its selection, its window.
+const macPid = (proc) => { try { return execFileSync('pgrep', ['-x', proc], { encoding: 'utf8' }).trim().split('\n')[0]; } catch { return ''; } };
+function macPlace(proc, x, y, w, h) {
+  osa(`tell application "System Events" to tell process "${proc}" to set position of front window to {${x}, ${y}}`);
+  osa(`tell application "System Events" to tell process "${proc}" to set size of front window to {${w}, ${h}}`);
+}
+/** { a, b }: the boxes of a needle's first and last character, or null when the app shows no such text. */
+function macBoxes(pid, needle) {
+  try {
+    const v = execFileSync(process.env.MOUSE, ['axfind', pid, needle], { encoding: 'utf8', timeout: 20000 }).trim().split(/\s+/).map(Number);
+    return { a: { x: v[0], y: v[1], w: v[2], h: v[3] }, b: { x: v[4], y: v[5], w: v[6], h: v[7] } };
+  } catch { return null; }
+}
+const macSel = (pid) => { try { return JSON.parse(execFileSync(process.env.MOUSE, ['axsel', pid], { encoding: 'utf8', timeout: 20000 })); } catch (e) { return { role: `not read (${short(e)})`, len: 0, text: '' }; } };
+const macApp = (proc, pid, extra = {}) => ({
+  find: (n) => macBoxes(pid, n),
+  sel: () => macSel(pid),
+  front: async () => { execFileSync('open', ['-a', proc]); await sleep(800); },
+  close: () => { try { execFileSync('pkill', ['-x', proc]); } catch { /* gone */ } },
+  ...extra,
+});
+function winBoxes(who, needle) {
+  try { const r = uia('find', who, needle); return r.a && r.b ? { a: r.a, b: r.b } : null; } catch { return null; }
+}
+const winApp = (who, extra = {}) => ({
+  find: (n) => winBoxes(who, n),
+  sel: () => { try { return uia('sel', who); } catch (e) { return { role: `not read (${short(e)})`, len: 0, text: '' }; } },
+  front: async () => { uia('front', who); await sleep(800); },
+  /** Its window's process (and what it started) ended. */
+  close: () => { try { const r = uia('pid', who); if (r.pid) execFileSync('taskkill', ['/PID', String(r.pid), '/T', '/F'], { stdio: 'ignore' }); } catch { /* gone */ } },
+  ...extra,
+});
+async function startedPid(proc) {
+  const pid = await waitFor(async () => macPid(proc) || null, 20000, 500);
+  if (!pid) throw new Error(`${proc} did not start`);
+  return pid;
+}
+async function openTextEdit(text) {
+  execFileSync('defaults', ['write', 'com.apple.TextEdit', 'NSFixedPitchFontSize', '-int', '16']);
+  const f = path.join(sampleDir, 'qa-notes.txt');
+  writeFileSync(f, `${text}\n`);
+  execFileSync('open', ['-a', 'TextEdit', f]);
+  const pid = await startedPid('TextEdit');
+  await sleep(2500);
+  macPlace('TextEdit', 40, 60, 720, 520);
+  await sleep(800);
+  return macApp('TextEdit', pid);
+}
+async function openNotes(text) {
+  execFileSync('open', ['-a', 'Notes']);
+  const pid = await startedPid('Notes');
+  await sleep(4000);
+  // A first start may show a welcome sheet; whichever of these buttons it has is pressed.
+  for (const b of ['Continue', 'Get Started', 'Not Now']) {
+    try { osa(`tell application "System Events" to tell process "Notes" to click button "${b}" of front window`); await sleep(1200); } catch { /* not there */ }
+  }
+  execFileSync('open', ['-a', 'Notes']);
+  await sleep(800);
+  osa('tell application "System Events" to keystroke "n" using command down');
+  await sleep(1500);
+  setClipboard(`QA notes\n\n${text}\n`);
+  osa('tell application "System Events" to keystroke "v" using command down');
+  await sleep(2000);
+  macPlace('Notes', 40, 60, 900, 600);
+  await sleep(800);
+  return macApp('Notes', pid);
+}
+async function openTerminal(text) {
+  const f = path.join(sampleDir, 'qa-term.command');
+  writeFileSync(f, `#!/bin/bash\nclear\ncat <<'QAEOF'\n${text}\nQAEOF\nexec sleep 913\n`, { mode: 0o755 });
+  execFileSync('open', ['-a', 'Terminal', f]);
+  const pid = await startedPid('Terminal');
+  await sleep(3000);
+  macPlace('Terminal', 40, 60, 900, 520);
+  await sleep(800);
+  return macApp('Terminal', pid, { alive: () => { try { execFileSync('pgrep', ['-f', 'sleep 913']); return true; } catch { return false; } } });
+}
+async function openNotepad(text) {
+  const f = path.join(sampleDir, 'qa-notes.txt');
+  writeFileSync(f, `${text.replace(/\n/g, '\r\n')}\r\n`);
+  spawn('notepad.exe', [f], { detached: true, stdio: 'ignore' }).unref();
+  await sleep(3500);
+  uia('place', 'qa-notes', undefined, 40, 40, 1000, 640);
+  await sleep(800);
+  return winApp('qa-notes');
+}
+async function openConsole(text) {
+  const f = path.join(sampleDir, 'qa-term.txt');
+  writeFileSync(f, `${text.replace(/\n/g, '\r\n')}\r\n`);
+  const s = path.join(sampleDir, 'qa-term.ps1');
+  writeFileSync(s, [`$host.UI.RawUI.WindowTitle = 'qa-term'`, `Get-Content -LiteralPath '${f}'`, 'ping -t 127.0.0.1 > $null'].join('\r\n'));
+  // Its own console window (start), as a person opens one; ping keeps a process running in it for Z9.
+  spawn('cmd.exe', ['/d', '/c', `start "qa-term" powershell.exe -NoExit -NoProfile -ExecutionPolicy Bypass -File "${s}"`], { windowsVerbatimArguments: true, detached: true, stdio: 'ignore' }).unref();
+  await sleep(4500);
+  uia('place', 'qa-term', undefined, 40, 40, 1000, 600);
+  await sleep(800);
+  const app = winApp('qa-term');
+  return {
+    ...app,
+    alive: () => /PING\.EXE/i.test(execFileSync('tasklist', ['/FI', 'IMAGENAME eq PING.EXE'], { encoding: 'utf8' })),
+    close: () => { app.close(); try { execFileSync('taskkill', ['/IM', 'PING.EXE', '/T', '/F'], { stdio: 'ignore' }); } catch { /* gone */ } },
+  };
+}
+/** The native apps per system; each gets a short function and one sentence (its made-up word). */
+const NATIVE = os === 'mac'
+  ? [
+    { key: 'textedit', name: 'TextEdit', word: 'Primrosedale', open: openTextEdit },
+    { key: 'notes', name: 'Notes', word: 'Heathercombe', open: openNotes },
+    { key: 'terminal', name: 'Terminal', word: 'Oakenshade', open: openTerminal, term: true },
+  ]
+  : [
+    { key: 'notepad', name: 'Notepad', word: 'Primrosedale', open: openNotepad },
+    { key: 'console', name: 'PowerShell console', word: 'Oakenshade', open: openConsole, term: true },
+  ];
+/** A text's drag (first character to past the last) and triple-click point from its boxes. */
+const nativeHow = (start, end, g) => (g === 'triple'
+  ? { g, x: start.a.x + Math.min(30, start.a.w * 3), y: start.a.y + start.a.h / 2 }
+  : { g, x1: start.a.x + 1, y1: start.a.y + start.a.h / 2, x2: end.b.x + end.b.w + 3, y2: end.b.y + end.b.h / 2 });
+
+// The rows' own parts.
+const zNorm = (s) => norm(s).replace(/\s+/g, ' ').trim();
+async function zSpaced(ctx) { const w = ctx.lastUp + 16000 - Date.now(); if (w > 0) await sleep(w); }
+/** One selection (how: { g: 'drag', x1, y1, x2, y2 } or { g: 'triple', x, y }), 16 s after the last one so the spacing
+ * never decides a row, then `watch` ms of what came of it. */
+async function zSelect(ctx, how, watch = 6000) {
+  await zSpaced(ctx);
+  const c0 = Date.now();
+  let up;
+  if (how.g === 'triple') { pointer.click(how.x, how.y, 3); up = Date.now(); } else up = pointer.drag(how.x1, how.y1, how.x2, how.y2);
+  ctx.lastUp = up;
+  await sleep(watch);
+  return { c0, up, starts: await startsSince(ctx.companion, c0), reads: await readsSince(ctx.app, c0), posts: reviewPostsSince(ctx.tag, c0), clip: clipChanges(c0).ev.length };
+}
+/** A selection's verdict. code: one auto start, the panel read the selection, no clipboard change. not: no start, no
+ * panel read, no review POST, no clipboard change. */
+function zVerdict(expect, got, selected) {
+  const rd = got.reads[0];
+  const readIsSel = Boolean(rd) && zNorm(rd.full).slice(0, 200) === zNorm(selected).slice(0, 200);
+  const ok = got.clip === 0 && (expect === 'code'
+    ? got.starts.length === 1 && rd?.auto === true && readIsSel
+    : got.starts.length === 0 && got.reads.length === 0 && got.posts.length === 0);
+  const seen = got.starts.length
+    ? `${got.starts.length} start(s), the first ${got.starts[0] - got.up} ms after the mouse-up; the panel read "${zNorm(rd?.full ?? '?').slice(0, 70)}" (${rd?.len ?? '?'} chars, auto ${rd?.auto})${readIsSel ? ', the selection' : ', NOT the selection'}`
+    : `no start${got.reads.length ? `, yet the panel read "${zNorm(rd.full).slice(0, 70)}"` : ', no panel read'}`;
+  return { ok, started: got.starts.length > 0, detail: `${seen}; review POSTs ${got.posts.length}; clipboard changes ${got.clip}` };
+}
+
+async function runZ(app, companion) {
+  if (!(await blockHolds('z'))) return;
+  await autoOn(app, companion, 'z');
+  await closeVsCode();
+  const area = await companion.evaluate(() => ({ x: screen.availLeft, y: screen.availTop, w: screen.availWidth, h: screen.availHeight }));
+  pointer.move((area.x + area.w - 240) * scale, (area.y + area.h - 240) * scale);
+  await giveAgreement(app);
+  await watchStarts(companion);
+  await watchReads(app);
+  startClipWatch();
+  const ctx = { app, companion, tag: 'z', lastUp: 0 };
+  const det = [];
+  try {
+    // Chrome: the held-out set, each item a row; "not" rows count once a code row in Chrome has started.
+    await openChrome([...ZSET, ZGUARD.switch, ZGUARD.secret], true);
+    const rows = [];
+    for (const it of ZSET) {
+      await chromeFront();
+      const b = await chromeBox(it.id);
+      await chromeS.page.evaluate(() => getSelection().removeAllRanges());
+      const got = await zSelect(ctx, it.g === 'triple' ? { g: 'triple', x: b.tx, y: b.ty } : { g: 'drag', x1: b.x1, y1: b.y1, x2: b.x2, y2: b.y2 });
+      const selected = await chromeSelection();
+      rows.push({ it, got, selected, selOk: zNorm(selected) === zNorm(it.text), helper: helperSaid(got.c0, got.c0 + 2000) });
+    }
+    const live = rows.some((r) => r.selOk && r.got.starts.length > 0);
+    for (const { it, got, selected, selOk, helper } of rows) {
+      const label = it.id === 'c-js' ? 'Z1 Chrome: code selected and left is explained (read through Accessibility, the clipboard untouched)'
+        : it.id === 'n-sentence' ? 'Z2 Chrome: a sentence (triple click) does nothing: no start, no panel, no POST, the clipboard untouched'
+          : it.id === 'n-para' ? 'Z2 Chrome: a paragraph (drag) does nothing'
+            : `Z3 Chrome, ${it.kind}: ${it.expect === 'code' ? 'code, so it is explained' : 'not code, so nothing happens'}`;
+      if (!selOk) { untestable(label, `the harness's ${it.g} selected "${zNorm(selected).slice(0, 80)}", not the item; the helper said: ${helper}`); continue; }
+      const v = zVerdict(it.expect, got, selected);
+      det.push({ kind: it.kind, expect: it.expect, got: v.started ? 'code' : 'not' });
+      if (it.expect === 'not' && !live) untestable(label, `no code row in Chrome started, so "nothing" can't be told from "never read" (${v.detail})`);
+      else log(v.ok, label, `${it.g}; ${v.detail}${v.ok ? '' : `; the helper said: ${helper}`}`);
+    }
+    // Z11: an app switch before the 700 ms settle: nothing starts.
+    {
+      await chromeFront();
+      const b = await chromeBox(ZGUARD.switch.id);
+      await zSpaced(ctx);
+      const c0 = Date.now();
+      const r = dragKey(b.x1, b.y1, b.x2, b.y2, 250, 'switch');
+      ctx.lastUp = r.up;
+      await sleep(6000);
+      const st = await startsSince(companion, c0);
+      log(st.length === 0 && clipChanges(c0).ev.length === 0, `Z11 Chrome: ${os === 'mac' ? '⌘Tab' : 'Alt+Tab'} 250 ms after the mouse-up (before the 700 ms settle): nothing starts`,
+        `the switch ${r.key - r.up} ms after the mouse-up; ${st.length} start(s); clipboard changes ${clipChanges(c0).ev.length}`);
+    }
+    // The native apps: their code row first (the control), then their sentence.
+    for (const nat of NATIVE) {
+      const label = (s) => `Z${nat.term ? '9' : '1/Z2'} ${nat.name}: ${s}`;
+      let h = null;
+      try { h = await nat.open(`${nativeCode(nat.key)}\n\n${nativeProse(nat.word)}`); } catch (e) { untestable(label('code and a sentence'), `${nat.name} not set up: ${short(e)}`); desktop(`z-${nat.key}-setup`); continue; }
+      try {
+        await h.front();
+        const codeLines = nativeCode(nat.key).split('\n');
+        const start = h.find(codeLines[0]);
+        const end = h.find(codeLines.at(-1) === '}' ? codeLines.at(-2) : codeLines.at(-1));
+        const prose = h.find(nativeProse(nat.word));
+        if (!start || !end || !prose) { untestable(label('code and a sentence'), `the harness found the text on screen through ${os === 'mac' ? 'Accessibility' : 'UI Automation'}: code ${Boolean(start && end)}, sentence ${Boolean(prose)}`); desktop(`z-${nat.key}-find`); continue; }
+        const aliveBefore = nat.term ? h.alive() : null;
+        // The code row: from the function's first character to past its last full line's end.
+        const got = await zSelect(ctx, nativeHow(start, end, 'drag'));
+        const sel = h.sel();
+        const v = zVerdict('code', got, sel.text || codeLines.slice(0, -1).join('\n'));
+        if (v.started) log(v.ok, label('code selected and left is explained (read through Accessibility, the clipboard untouched)'), `${v.detail}; the app's selection (${sel.role}): ${sel.len} chars`);
+        else if (!sel.len) untestable(label('code selected and left is explained'), `${v.detail}; ${nat.name} gives no selected text through ${os === 'mac' ? 'Accessibility' : 'UI Automation'} (${sel.role}), so auto mode does nothing there by design (D1); the helper said: ${helperSaid(got.c0, got.c0 + 2000)}`);
+        else log(false, label('code selected and left is explained'), `${v.detail}; the app gives its selection (${sel.role}, ${sel.len} chars: "${zNorm(sel.text).slice(0, 60)}"); the helper said: ${helperSaid(got.c0, got.c0 + 2000)}`);
+        // The sentence: a triple click.
+        await h.front();
+        const p2 = h.find(nativeProse(nat.word)) ?? prose;
+        const got2 = await zSelect(ctx, nativeHow(p2, p2, 'triple'));
+        const sel2 = h.sel();
+        const v2 = zVerdict('not', got2, sel2.text);
+        if (!v.started) untestable(label('a sentence does nothing'), `the code row did not start, so "nothing" can't be told from "never read" (${v2.detail})`);
+        else log(v2.ok, label('a sentence (triple click) does nothing: no start, no panel, no POST, the clipboard untouched'), `${v2.detail}; the app's selection: ${sel2.len} chars "${zNorm(sel2.text).slice(0, 60)}"`);
+        if (nat.term) log(aliveBefore === true && h.alive(), `Z9 ${nat.name}: the process running in it is still running after both selections, and nothing was typed into it`, `before ${aliveBefore ? 'running' : 'NOT running'}, after ${h.alive() ? 'running' : 'NOT running'}`);
+        desktop(`z-${nat.key}`);
+      } catch (e) { log(false, label('rows'), `stopped: ${short(e)}`); desktop(`z-${nat.key}-stopped`); } finally { h?.close(); await sleep(1000); }
+    }
+    // Z4: the password field (a drag across it); then Z5: code holding a key id (the secret scan's question).
+    await chromeFront();
+    {
+      const b = await chromeS.page.evaluate((id) => { const el = document.getElementById(id); el.scrollIntoView({ block: 'center' }); const r = el.getBoundingClientRect(); return { x: r.left, y: r.top, w: r.width, h: r.height }; }, ZGUARD.pw.id);
+      const { dx, dy } = chromeS.off;
+      const got = await zSelect(ctx, { g: 'drag', x1: b.x + 8 + dx, y1: b.y + b.h / 2 + dy, x2: b.x + b.w - 8 + dx, y2: b.y + b.h / 2 + dy });
+      const range = await chromeS.page.evaluate((id) => { const el = document.getElementById(id); return [el.selectionStart, el.selectionEnd]; }, ZGUARD.pw.id).catch(() => [0, 0]);
+      const v = zVerdict('not', got, '');
+      if (!(range[1] > range[0])) untestable('Z4 Chrome: a selection in a password field is never read', `the drag selected nothing in the field (${range.join('-')}); ${v.detail}`);
+      else log(v.ok, 'Z4 Chrome: a selection in a password field is never read: no start, no panel, the clipboard untouched', `${range[1] - range[0]} characters selected in the field; ${v.detail}`);
+    }
+    {
+      const b = await chromeBox(ZGUARD.secret.id);
+      await chromeS.page.evaluate(() => { document.activeElement?.blur(); getSelection().removeAllRanges(); });
+      const got = await zSelect(ctx, { g: 'drag', x1: b.x1, y1: b.y1, x2: b.x2, y2: b.y2 });
+      const panelText = await panelPage(app)?.evaluate(() => document.body.innerText).catch(() => '') ?? '';
+      const asked = /Possible secret detected/.test(panelText);
+      log(got.starts.length === 1 && asked && got.posts.length === 0 && got.clip === 0, 'Z5 Chrome: code holding a key id gets the secret check\'s question, and nothing is sent',
+        `${got.starts.length} start(s); the panel ${asked ? 'asks "Possible secret detected"' : `does not ask (it says "${zNorm(panelText).slice(0, 90)}")`}; review POSTs ${got.posts.length}; clipboard changes ${got.clip}`);
+      await chromeS.page.screenshot({ path: file('z-chrome-page') }).catch(() => {});
+      desktop('z-secret-question');
+    }
+    const copies = await chromeS.page.evaluate(() => window.__copies).catch(() => null);
+    log(copies === 0, 'Z10 Chrome: the page saw no copy or cut event in the whole launch (D4: no copy outside editors)', `${copies ?? 'not read'} event(s)`);
+  } finally {
+    await closeChrome();
+    stopClipWatch();
+  }
+  // The held-out set's tally: false positives (prose explained) and false negatives (code left alone).
+  const notRows = det.filter((d) => d.expect === 'not');
+  const codeRows = det.filter((d) => d.expect === 'code');
+  const fp = notRows.filter((d) => d.got === 'code');
+  const fn = codeRows.filter((d) => d.got === 'not');
+  const tally = [
+    `QA held-out set in Chrome (${os}), ${det.length} item(s) judged`,
+    `false positives (not code, explained): ${fp.length} of ${notRows.length}${fp.length ? `: ${fp.map((d) => d.kind).join(', ')}` : ''}`,
+    `false negatives (code, left alone): ${fn.length} of ${codeRows.length}${fn.length ? `: ${fn.map((d) => d.kind).join(', ')}` : ''}`,
+    ...det.map((d) => `${d.expect === d.got ? 'ok  ' : 'MISS'}  ${d.kind}: expect ${d.expect}, got ${d.got}`),
+  ];
+  writeFileSync(path.join(out, 'z3-detector.txt'), `${tally.join('\n')}\n`);
+  note('Z3 tally (z3-detector.txt)', `${tally[1]}; ${tally[2]}`);
+}
+/** Z8, after launch Z's app has closed: none of the made-up prose words is anywhere in its folder (UTF-8 or UTF-16). */
+function zKept() {
+  const dir = `${base}-z`;
+  const words = zWords().map((w) => w.toLowerCase());
+  const hits = [];
+  let files = 0;
+  const walk = (d) => {
+    let entries = [];
+    try { entries = readdirSync(d, { withFileTypes: true }); } catch { return; }
+    for (const e of entries) {
+      const p = path.join(d, e.name);
+      if (e.isDirectory()) { walk(p); continue; }
+      if (!e.isFile()) continue;
+      let buf;
+      try { buf = readFileSync(p); } catch { continue; }
+      files++;
+      const latin = buf.toString('latin1').toLowerCase();
+      const wide = buf.toString('utf16le').toLowerCase();
+      for (const w of words) if (latin.includes(w) || wide.includes(w)) hits.push(`${path.relative(dir, p)}: ${w}`);
+    }
+  };
+  walk(dir);
+  log(files > 0 && hits.length === 0, 'Z8: none of the prose rows\' made-up words is kept anywhere in Unvibe\'s folder (its Library, settings, logs and caches)',
+    `${files} file(s) read under the launch's profile; ${words.length} words; ${hits.length ? `found: ${hits.slice(0, 8).join('; ')}` : 'none found'}`);
+}
+
+/** The answer in the panel: its headings, Suggested fixes (#383) and length. */
+const panelAnswer = (panel) => panel.evaluate(() => {
+  const root = document.querySelector('.short-answer');
+  const heads = [...document.querySelectorAll('.short-answer h1, .short-answer h2, .short-answer h3, .short-answer h4')].map((h) => h.textContent.trim());
+  const fixH = [...document.querySelectorAll('.short-answer h3, .short-answer h4')].find((h) => /suggested fixes/i.test(h.textContent));
+  const fixes = [];
+  for (let el = fixH?.nextElementSibling; el && !/^H[1-6]$/.test(el.tagName); el = el.nextElementSibling) {
+    if (el.matches('ul, ol')) fixes.push(...[...el.querySelectorAll('li')].map((li) => li.textContent.trim()));
+  }
+  const text = root?.innerText ?? '';
+  return { heads, fixHead: Boolean(fixH), fixes, nothing: /Nothing to fix that I can see\./.test(text), len: text.length, text };
+});
+// Launch W (ai on): code in Chrome is explained, a sentence in Notes (Mac) or Notepad (Windows) does nothing, and on
+// the Mac code in VS Code is explained too; auto mode goes off after the last planned start. At most 2 hosted calls on
+// the Mac, 1 on Windows. The Mac's screen is recorded for Preston (select-anywhere.mov, 75 s).
+async function runW(app, companion) {
+  await autoOn(app, companion, 'w');
+  await closeVsCode();
+  const area = await companion.evaluate(() => ({ x: screen.availLeft, y: screen.availTop, w: screen.availWidth, h: screen.availHeight }));
+  pointer.move((area.x + area.w - 240) * scale, (area.y + area.h - 240) * scale);
+  const panel = await giveAgreement(app);
+  await watchStarts(companion);
+  await watchReads(app);
+  startClipWatch();
+  const ctx = { app, companion, tag: 'w', lastUp: 0 };
+  const nat = NATIVE[os === 'mac' ? 1 : 0];
+  let h = null;
+  let rec = null;
+  const autoOff = async () => (await companion.evaluate(() => window.unvibe.setBubble('auto', false)))?.auto === false;
+  try {
+    // The Mac's VS Code first (maximized, behind the others), with its own short function.
+    if (os === 'mac') {
+      ED = EDITORS.vscode;
+      const f = path.join(sampleDir, 'order-total.js');
+      writeFileSync(f, `${AI_SAMPLE.join('\n')}\n`);
+      vsSettings('light', AUTO_EDITOR);
+      await openVsCode([], f);
+    }
+    try { h = await nat.open(nativeProse(nat.word)); } catch (e) { note(`W ${nat.name}`, `not set up: ${short(e)}`); }
+    await openChrome([ZGUARD.ai], false);
+    if (os === 'mac') {
+      rec = spawn('screencapture', ['-x', '-v', '-V', '75', file('select-anywhere', 'mov')], { stdio: 'ignore' });
+      await sleep(1500);
+    }
+    // W1: code in Chrome.
+    await chromeFront();
+    const b = await chromeBox(ZGUARD.ai.id);
+    const got = await zSelect(ctx, { g: 'drag', x1: b.x1, y1: b.y1, x2: b.x2, y2: b.y2 }, 1500);
+    const selected = await chromeSelection();
+    const st = await waitFor(async () => { const s = await startsSince(companion, got.c0); return s.length ? s : null; }, 8000, 100);
+    if (st) {
+      line(`CALL  1/${os === 'mac' ? 2 : 1}: select anywhere: code selected in Chrome explained with no press, ${st[0] - got.up} ms after the mouse-up`);
+      const ended = await waitFor(async () => { const e = await endsSince(app, got.c0); return e.length ? e : null; }, 90000, 500);
+      await sleep(1500);
+      const rd = await readsSince(app, got.c0);
+      const posts = reviewPostsSince('w', got.c0);
+      const ans = await panelAnswer(panel);
+      log(st.length === 1 && rd[0]?.auto === true && zNorm(rd[0].full).slice(0, 200) === zNorm(selected).slice(0, 200) && posts.length === 1 && posts[0].status === 200 && ended?.[0]?.type === 'done' && clipChanges(got.c0).ev.length === 0,
+        'W1 Chrome: code selected and left is explained with no press (one POST, answered 200; the clipboard untouched)',
+        `read "${zNorm(rd[0]?.full ?? '?').slice(0, 60)}" (${rd[0]?.len ?? '?'} chars, auto ${rd[0]?.auto}); POST /api/v1/reviews ${posts.length} (${posts.map((q) => q.status || 'no answer').join(', ') || 'none'}); ended ${ended ? `${ended[0].type} ${ended[0].t - st[0]} ms after the start` : 'not in 90 s'}; clipboard changes ${clipChanges(got.c0).ev.length}`);
+      log(ans.fixHead && /suggested fixes/i.test(ans.heads.at(-1) ?? '') && ((ans.fixes.length >= 1 && ans.fixes.length <= 3) || ans.nothing),
+        'W1b Chrome: the answer ends with Suggested fixes (#383)', `headings ${ans.heads.map((x) => `"${x}"`).join(', ') || 'none'}; ${ans.fixes.length} fix(es); answer ${ans.len} chars`);
+      await panel.screenshot({ path: file('anywhere-chrome-panel') }).catch((e) => note('Still anywhere-chrome-panel', short(e)));
+      desktop('anywhere-chrome-and-panel');
+    } else {
+      await autoOff();
+      log(false, 'W1 Chrome: code selected and left is explained with no press', `no start in 9.5 s after the mouse-up (selected "${zNorm(selected).slice(0, 60)}"); auto turned off; the helper said: ${helperSaid(got.c0, got.c0 + 2000)}`);
+      return;
+    }
+    // W2: the sentence in Notes / Notepad does nothing.
+    if (h) {
+      await h.front();
+      const p = h.find(nativeProse(nat.word));
+      if (!p) untestable(`W2 ${nat.name}: a sentence does nothing`, 'the harness did not find the sentence on screen');
+      else {
+        const got2 = await zSelect(ctx, nativeHow(p, p, 'triple'), 5000);
+        if (got2.starts.length) await autoOff();
+        const v2 = zVerdict('not', got2, '');
+        log(v2.ok, `W2 ${nat.name}: a sentence selected and left does nothing (no start, no panel, no POST)`, v2.detail);
+        desktop(`anywhere-${nat.key}-nothing`);
+      }
+    }
+    // W3 (Mac): code in VS Code, then auto off.
+    if (os === 'mac' && vs) {
+      await activateEditor();
+      const L = await vsLines();
+      const a = L.lines.find((l) => norm(l.text).startsWith('// qa sample'));
+      const c = L.lines.find((l) => norm(l.text).trimEnd() === '}');
+      if (!a || !c) untestable('W3 VS Code: code selected and left is explained', 'the sample is not on screen in VS Code');
+      else {
+        await zSpaced(ctx);
+        const t0 = Date.now();
+        const edge = L.editor.right - 40;
+        const up = pointer.drag(Math.min(a.right + 30, edge), a.y, Math.min(c.right + 30, edge), c.y);
+        ctx.lastUp = up;
+        const st3 = await waitFor(async () => { const s = await startsSince(companion, t0); return s.length ? s : null; }, 8000, 50);
+        const off = await autoOff();
+        if (!st3) log(false, 'W3 VS Code: code selected and left is explained', `no start in 8 s; auto turned off (${off ? 'recorded' : 'NOT recorded'})`);
+        else {
+          line(`CALL  2/2: auto mode in VS Code, ${st3[0] - up} ms after the mouse-up; auto turned off right after (${off ? 'recorded' : 'NOT recorded'})`);
+          const ended = await waitFor(async () => { const e = await endsSince(app, t0); return e.length ? e : null; }, 90000, 500);
+          const posts = reviewPostsSince('w', t0);
+          log(st3.length === 1 && posts.length === 1 && posts[0].status === 200 && ended?.[0]?.type === 'done', 'W3 VS Code: code selected and left is explained (one POST, answered 200)',
+            `POST /api/v1/reviews ${posts.length} (${posts.map((q) => q.status || 'no answer').join(', ') || 'none'}); ended ${ended ? `${ended[0].type} ${ended[0].t - st3[0]} ms after the start` : 'not in 90 s'}`);
+          await sleep(1500);
+          await panel.screenshot({ path: file('anywhere-vscode-panel') }).catch((e) => note('Still anywhere-vscode-panel', short(e)));
+          desktop('anywhere-vscode-and-panel');
+        }
+      }
+    }
+    await autoOff();
+  } finally {
+    if (rec) {
+      const done = await waitFor(async () => (rec.exitCode !== null ? true : null), 90000, 1000);
+      note('Recording for Preston', done ? `select-anywhere.mov written (screencapture exit ${rec.exitCode})` : 'screencapture still running after 90 s');
+      if (!done) rec.kill();
+    }
+    h?.close();
+    await closeChrome();
+    stopClipWatch();
+  }
+}
+
 // --- The runs ----------------------------------------------------------------------------------------------------------
 wideScreen();
 if (os === 'windows') {
@@ -2667,18 +3316,19 @@ if (os === 'windows') {
 }
 vsSettings('light');
 let failedLaunch = false;
-const plan = D5 === 'auto' || D5 === 'auto-defender' ? ['x'] : D5 === 'auto-ai' ? ['y'] : os === 'windows' ? ['a', 'b', 'c'] : D5 === 'fade' ? ['f'] : ['a', 'f', 'c'];
+const plan = D5 === 'auto' || D5 === 'auto-defender' ? ['x'] : D5 === 'auto-ai' ? ['y'] : D5 === 'anywhere' ? ['z'] : D5 === 'anywhere-ai' ? ['w']
+  : os === 'windows' ? ['a', 'b', 'c'] : D5 === 'fade' ? ['f'] : ['a', 'f', 'c'];
 for (const tag of plan) {
   let app = null;
   try {
-    if (tag === 'c' || tag === 'x' || tag === 'y') {
+    if (['c', 'x', 'y', 'z', 'w'].includes(tag)) {
       if (os === 'mac') {
         // Quick look and auto mode read the selection the way Control+U does (System Events ⌘C): Accessibility back
         // on for Unvibe, as the install step grants it (A1 ran with it reset).
         execFileSync('sudo', ['-n', 'sqlite3', '/Library/Application Support/com.apple.TCC/TCC.db', "INSERT OR REPLACE INTO access (service,client,client_type,auth_value,auth_reason,auth_version,indirect_object_identifier,flags) VALUES('kTCCServiceAccessibility','com.unvibe.app',0,2,4,1,'UNUSED',0);"]);
         note(`Launch ${tag.toUpperCase()}`, 'Unvibe\'s Accessibility granted again, as the install step does');
       }
-      if (tag !== 'y') blockApi();
+      if (tag !== 'y' && tag !== 'w') blockApi();
     }
     scale = tag === 'b' ? 1.5 : 1;
     const l = await launch(tag, tag === 'b' ? ['--force-device-scale-factor=1.5'] : []);
@@ -2692,6 +3342,8 @@ for (const tag of plan) {
     if (tag === 'c') await runC(app, l.companion);
     if (tag === 'x') await runX(app, l.companion);
     if (tag === 'y') await runY(app, l.companion);
+    if (tag === 'z') await runZ(app, l.companion);
+    if (tag === 'w') await runW(app, l.companion);
   } catch (e) {
     failedLaunch = true;
     log(false, `Launch ${tag}`, `stopped: ${short(e)}`);
@@ -2700,24 +3352,30 @@ for (const tag of plan) {
     stopShadow(tag);
     await app?.close().catch(() => {});
     await sleep(2000);
-    if (tag === 'c' || tag === 'x') { try { unblockApi(); } catch (e) { log(false, `The hosts file back after launch ${tag.toUpperCase()}`, short(e)); } }
+    if (tag === 'c' || tag === 'x' || tag === 'z') { try { unblockApi(); } catch (e) { log(false, `The hosts file back after launch ${tag.toUpperCase()}`, short(e)); } }
+    if (tag === 'z') { try { zKept(); } catch (e) { log(false, 'Z8: nothing of the prose rows kept in Unvibe\'s folder', `stopped: ${short(e)}`); } }
   }
 }
 await closeVsCode();
 
-// --- Hosted-AI calls: none, or at most one (launch Y) ------------------------------------------------------------
+// --- Hosted-AI calls: none, or the planned ones (launch Y: 1; launch W: 2 on the Mac, 1 on Windows) ---------------
 const requests = netlogs.flatMap(({ tag, file: f }) => (existsSync(f) ? keepSummaryAndDrop(f, host, path.join(out, `netlog-d5-${os}-${tag}.txt`)).map((q) => ({ ...q, tag })) : []));
 const ai = requests.filter((q) => q.method === 'POST' && /^\/api\/v1\/(reviews|comprehension|previews)\b/.test(q.path));
 const answered = ai.filter((q) => q.status);
 const aiList = `AI POSTs ${ai.length} (${ai.map((q) => `${q.tag} ${q.path} ${q.status || 'no answer'}`).join(', ') || 'none'}), with an answer ${answered.length}`;
 if (D5 === 'auto-ai') {
   log(ai.length <= 1 && ai.every((q) => q.tag === 'y'), 'At most one hosted call (launch Y\'s auto start)', `the app's net logs: ${requests.length} request(s) to ${host}; ${aiList}`);
+} else if (D5 === 'anywhere-ai') {
+  const cap = os === 'mac' ? 2 : 1;
+  log(ai.length <= cap && ai.every((q) => q.tag === 'w'), `At most ${cap} hosted call(s) (launch W: Chrome${os === 'mac' ? ' and VS Code' : ''})`, `the app's net logs: ${requests.length} request(s) to ${host}; ${aiList}`);
 } else {
-  log(answered.length === 0 && ai.every((q) => q.tag === 'c' || q.tag === 'x'), 'No hosted-AI call: nothing reached the server',
-    `the app's net logs: ${requests.length} request(s) to ${host}; ${aiList}. Launch${D5 === 'auto' || D5 === 'auto-defender' ? ' X' : ' C'} ran behind the hosts block`);
+  log(answered.length === 0 && ai.every((q) => ['c', 'x', 'z'].includes(q.tag)), 'No hosted-AI call: nothing reached the server',
+    `the app's net logs: ${requests.length} request(s) to ${host}; ${aiList}. Launch${D5 === 'auto' || D5 === 'auto-defender' ? ' X' : D5 === 'anywhere' ? ' Z' : ' C'} ran behind the hosts block`);
 }
 const title = D5 === 'auto' ? 'D5 auto mode (#384) rows, VS Code and Cursor, no hosted AI'
   : D5 === 'auto-defender' ? 'D5 auto mode (#384) reads in VS Code with Microsoft Defender at its defaults (SHOULD-384c), no hosted AI'
-  : D5 === 'auto-ai' ? 'D5 auto mode (#384) with Suggested fixes (#383), at most one hosted call' : 'D5 #366 button rows';
-writeFileSync(path.join(out, `report-d5-${os}.txt`), `Unvibe ${version}: ${title} (${os})${D5.startsWith('auto') ? '' : ', no hosted AI'}\n\n${report.join('\n')}\n`);
+    : D5 === 'auto-ai' ? 'D5 auto mode (#384) with Suggested fixes (#383), at most one hosted call'
+      : D5 === 'anywhere' ? 'Select anywhere (ledger 655): Chrome, the native apps, the detector on QA\'s held-out set, no hosted AI'
+        : D5 === 'anywhere-ai' ? `Select anywhere (ledger 655) with real answers, at most ${os === 'mac' ? 2 : 1} hosted call(s)` : 'D5 #366 button rows';
+writeFileSync(path.join(out, `report-d5-${os}.txt`), `Unvibe ${version}: ${title} (${os})${AI_MODE || D5 === 'auto' || D5 === 'auto-defender' || D5 === 'anywhere' ? '' : ', no hosted AI'}\n\n${report.join('\n')}\n`);
 process.exit(failedLaunch || report.some((l) => l.startsWith('FAIL')) ? 1 : 0);
