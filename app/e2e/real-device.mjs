@@ -69,6 +69,9 @@ async function shot(page, label) {
   const file = name(label);
   try { await page.screenshot({ path: path.join(out, file), animations: 'disabled' }); }
   catch (e) { log(false, `Screenshot ${label}`, e.message.split('\n')[0]); }
+  // The app draws every window at 7/8 (658, core/uiZoom.ts); a page screenshot is redrawn at CSS size, so the
+  // pixels the screen shows (blur, 1 px rules, text size) are only in the operating system's capture next to it.
+  if (!/^https?:/.test(page.url())) desktopShot(label);
   await a11y(page, label);
   return file;
 }
@@ -582,11 +585,9 @@ async function waitForExplanation(label, expectedCode, { confirm = false, agree 
     const text = (await panel.locator('.ob-answer').innerText()).trim();
     assert.ok(text.length > 80, 'a completed review must contain an explanation beyond the code preview');
     await shot(panel, label);
-    desktopShot(label);
     return { ok: true, why: text.slice(0, 120).replace(/\s+/g, ' ') };
   } catch (error) {
     await shot(panel, `${label}-failed`);
-    desktopShot(`${label}-failed`);
     return { ok: false, why: error.message.split('\n')[0] };
   }
 }
@@ -611,11 +612,9 @@ async function waitForPopup(label) {
     assert.equal(await panel.locator('.ob-answer').count(), 0, 'nothing streams in a walk-only run');
     assert.equal(await panel.locator('#confirm-title').count(), 0, 'no Explain sheet in a walk-only run');
     await shot(panel, label);
-    desktopShot(label);
     return { ok: true, why: 'the panel popped up asking for the send agreement (3 unticked boxes, Continue off); nothing streamed in 3 s; the agreement was not ticked' };
   } catch (error) {
     await shot(panel, `${label}-failed`);
-    desktopShot(`${label}-failed`);
     return { ok: false, why: error.message.split('\n')[0] };
   }
 }
