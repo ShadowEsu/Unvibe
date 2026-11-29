@@ -7361,6 +7361,7 @@ export function explainHeading(page: ExplainPage): string {
  */
 export function explainHeadingText(page: ExplainPage): string {
   return explainHeading(page)
+    .replace(/\bGROUP BY\b/g, "GROUP\u00a0BY")
     .replace(/^(git|ps) /, "$1\u00a0")
     .replace(/ (-[a-z])\b/g, "\u00a0$1")
     .replace(/\bNOT IN\b/g, "NOT\u00a0IN")
