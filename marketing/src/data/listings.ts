@@ -167,45 +167,6 @@ export const LISTINGS: readonly Listing[] = [
   { site: "DevHunt", status: "live", href: "https://devhunt.org/tool/unvibe" },
   // Approved 12 Nov 04:39Z (first100, LIVE-LISTINGS); the listing links unvibe.site, so the href keeps its utm_source for their checker.
   { site: "Startup Fame", status: "live", href: "https://startupfa.me/s/unvibe?utm_source=unvibe.site" },
-  // DodoDirectory and SumoDir: unpublished after 11 Nov, most likely for lack of their badge. Preston (ledger 637): show
-  // the badge and ask them to re-list. It links their homepage, as their snippet asks, with no nofollow. Security 637
-  // sunset: if a listing isn't live again (its page shows Unvibe) by Wed 25 Nov, its badge comes off in the next site PR.
-  {
-    site: "DodoDirectory",
-    status: "pending",
-    href: "https://dododirectory.com",
-    linkRequired: true,
-    submitted: "2026-11-07",
-    badgeWhilePending: true,
-    badges: [
-      {
-        src: "/badges/dododirectory-badge-light.png",
-        alt: "Featured on DodoDirectory",
-        width: 200,
-        height: 54,
-        source: "https://dododirectory.com/badge-light.png",
-        fetched: "2026-11-18",
-      },
-    ],
-  },
-  {
-    site: "SumoDir",
-    status: "pending",
-    href: "https://sumodir.com",
-    linkRequired: true,
-    submitted: "2026-11-07",
-    badgeWhilePending: true,
-    badges: [
-      {
-        src: "/badges/sumodir-badge.png",
-        alt: "Featured on SumoDir",
-        width: 200,
-        height: 54,
-        source: "https://sumodir.com/badge.png",
-        fetched: "2026-11-18",
-      },
-    ],
-  },
   // Security 18 Nov: approved, free listing scheduled 29 Nov-4 Dec, so it stays under "Submitted to" until 4 Dec.
   { site: "Dang.ai", status: "pending", href: "https://dang.ai", linkRequired: true, submitted: "2026-11-06" },
 ];
