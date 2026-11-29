@@ -4133,6 +4133,149 @@ server.listen(3000);`,
       "CORS doesn't protect your API. It decides what pages from other origins, in a browser, can do with a reply: the plain GET reached the server and got its 200 even when the page couldn't read the answer, and a request from outside a browser read the todos although the reply had no `Access-Control-Allow-Origin` header. Keep real checks, such as who is signed in, on the server.",
   },
   {
+    id: "react-key-warning",
+    fileName: "key-warning.log",
+    sampleIsOutput: true,
+    published: "2026-11-29",
+    heading: "React key warnings",
+    title: "React \"unique key prop\" warning, explained",
+    related: ["react-useeffect", "javascript", "json", "html"],
+    lead: "Paste a React warning, such as Each child in a list should have a unique \"key\" prop, and Vibe explains it in plain English: which list it means, what a key is for and which value to use.",
+    description:
+      "Paste React's Each child in a list should have a unique key prop warning and get it explained in plain English. The sample is next dev output.",
+    sampleSummary: "What next dev 16.4.6 printed when a client component rendered a product list with no key: the warning from the server render, the request, and the same warning sent on from the browser, marked [browser]. The startup lines above them are left out.",
+    sample: `$ npx next dev
+Each child in a list should have a unique "key" prop.
+
+Check the render method of \`ProductList\`. See https://react.dev/link/warning-keys for more information.
+ GET / 200 in 224ms (next.js: 137ms, application-code: 87ms)
+[browser] Each child in a list should have a unique "key" prop.
+
+Check the render method of \`ProductList\`. See https://react.dev/link/warning-keys for more information.`,
+    shows: [
+      {
+        concept: "the message",
+        text: "`Each child in a list should have a unique \"key\" prop.` means an array of elements, here from `products.map`, rendered without a key on each one. The next line names the component, ProductList. It appears twice, once from the server render and once from the browser, marked `[browser]`. The page still worked: this is a warning, not a crash.",
+      },
+      {
+        concept: "where the key goes",
+        text: "Putting `key={p.id}` on the span inside each li didn't silence it; the same warning came back. The key belongs on the outermost element that map returns, here the li.",
+      },
+      {
+        concept: "the fix that worked",
+        text: "`key={p.id}` on the li removed the warning. With 3 typed in the Mug row, sorting by price moved the box with its row: `Cap 9.00 | qty box: \"\"`, then `Mug 12.50 | qty box: \"3\"`.",
+      },
+      {
+        concept: "duplicate keys",
+        text: "Keys must also differ from each other. With `key={p.category}`, two products shared clothing, and React warned `Encountered two children with the same key`, naming clothing: `Keys should be unique so that components maintain their identity across updates.`",
+      },
+    ],
+    notes: [
+      "Run with Next.js 16.4.6 (Turbopack), React 19.3.1 and Node.js 25.7.0 on Linux, with next dev in a test folder mounted at /home/dev/store and Chromium 159 driven by playwright-core 1.65.1. The request times change on every run.",
+      "A production build of the same list (`npx next build >/dev/null 2>&1 && npx next start`) printed no warning at all, in the server output or the browser. The check runs only in development, so a missing key can ship unnoticed.",
+    ],
+    watchOut:
+      "`key={i}`, the array index, silences the warning but doesn't identify the product. After typing 3 in the Mug row and sorting, the 3 stayed in the first row, which was now the cap: `Cap 9.00 | qty box: \"3\"`. An index key follows the position, not the item.",
+  },
+  {
+    id: "react-too-many-rerenders",
+    fileName: "render-loop.log",
+    sampleIsOutput: true,
+    published: "2026-11-29",
+    heading: "React render loops",
+    title: "Too many re-renders in React, explained",
+    related: ["react-useeffect", "javascript", "html", "json"],
+    lead: "Paste a React render-loop error, such as Too many re-renders, and Vibe explains it in plain English: which line sets state while rendering, why that loops and how to hand React a function instead.",
+    description:
+      "Paste React's Too many re-renders or Maximum update depth exceeded error and get it explained in plain English. The sample is an onClick that runs too soon.",
+    sampleSummary: "What next dev 16.4.6 printed when a client component wrote onClick={setOpen(!open)}: the error, the component and line, a code frame with a caret under the call, and the error digest. Startup lines and request timing are left out.",
+    sample: `$ npx next dev
+⨯ Error: Too many re-renders. React limits the number of renders to prevent an infinite loop.
+    at CartDrawer (app/CartDrawer.js:9:24)
+   7 |   return (
+   8 |     <div>
+>  9 |       <button onClick={setOpen(!open)}>Cart</button>
+     |                        ^
+  10 |       {open && <aside className="drawer">2 items in your cart</aside>}
+  11 |     </div>
+  12 |   ); {
+  digest: '3548248150'
+}`,
+    shows: [
+      {
+        concept: "the message",
+        text: "`Too many re-renders. React limits the number of renders to prevent an infinite loop.` came from `onClick={setOpen(!open)}`: the braces call setOpen right away, while rendering, instead of handing it to the button. Each call changes state, which starts another render, which calls it again. React stopped the loop and the page returned `GET / 500`.",
+      },
+      {
+        concept: "server and browser",
+        text: "The caret under the call, at `app/CartDrawer.js:9:24`, marks the line. The browser hit the same error when it rendered the page, `[browser] Uncaught Error: Too many re-renders.`, so the bug is in the component, not in the server.",
+      },
+      {
+        concept: "the fix that worked",
+        text: "`onClick={() => setOpen(!open)}` passes a function for React to call on click. The page loaded with `GET / 200`, and clicking Cart opened the drawer: `aside.drawer: 2 items in your cart`.",
+      },
+      {
+        concept: "Maximum update depth",
+        text: "`Maximum update depth exceeded` is the effect version. `setViews(views + 1)` in a useEffect with no dependency list ran after every render and caused the next one. The page didn't crash: React logged the message hundreds of times while the counter climbed into the tens of thousands.",
+      },
+    ],
+    notes: [
+      "Run with Next.js 16.4.6 (Turbopack), React 19.3.1 and Node.js 25.7.0 on Linux, with next dev in a test folder mounted at /home/dev/store and Chromium 159 driven by playwright-core 1.65.1. Loop counts and view numbers change from run to run.",
+      "With an empty dependency list, `}, []);`, the effect ran when the component mounted and not after its own update: the page showed `p.views: 1 views` and logged no error.",
+    ],
+    watchOut:
+      "Adding `[views]` as the dependency list doesn't stop the loop. The effect changes views, a changed views runs the effect again, and the browser logged the same `Maximum update depth exceeded` message hundreds of times, pointing at `}, [views]);`.",
+  },
+  {
+    id: "python-typeerror-types",
+    fileName: "budget-error.txt",
+    sampleIsOutput: true,
+    published: "2026-11-29",
+    heading: "Python type errors",
+    title: "TypeError: unsupported operand type(s) in Python",
+    related: ["python-traceback", "python", "csv", "json"],
+    lead: "Paste a Python TypeError, such as unsupported operand type(s) for +: 'int' and 'str', and Vibe explains it in plain English: which two types met, where the text came from and how to convert it.",
+    description:
+      "Paste a Python TypeError like unsupported operand type(s) or can only concatenate str and get it explained in plain English. The sample is CSV amounts as text.",
+    sampleSummary: "What Python 3.14 printed when an expense report added CSV amounts to a running total: each call from main down to the addition, carets on the + and its two sides, and the error naming both types. Nothing is left out.",
+    sample: `$ python3 report.py
+Traceback (most recent call last):
+  File "/home/dev/budget/report.py", line 21, in <module>
+    main()
+    ~~~~^^
+  File "/home/dev/budget/report.py", line 18, in main
+    print("November total: " + monthly_total(rows))
+                               ~~~~~~~~~~~~~^^^^^^
+  File "/home/dev/budget/report.py", line 12, in monthly_total
+    total = total + row["amount"]
+            ~~~~~~^~~~~~~~~~~~~~~
+TypeError: unsupported operand type(s) for +: 'int' and 'str'`,
+    shows: [
+      {
+        concept: "the message",
+        text: "`TypeError: unsupported operand type(s) for +: 'int' and 'str'` means + got a number on the left and text on the right, and Python won't guess whether you meant to add or to join. The carets under `total = total + row[\"amount\"]` mark both sides: total started as 0, and each amount arrived as text.",
+      },
+      {
+        concept: "text from a file",
+        text: "Printing one row showed `'amount': '42.50'`, in quotes: the csv module gives every field as a string, even when it looks like a number. input() does the same with whatever you type.",
+      },
+      {
+        concept: "the fix that worked",
+        text: "Converting with `float(row[\"amount\"])` and formatting the line with an f-string printed `November total: 152.75`, the 4 amounts added up, exit code 0.",
+      },
+      {
+        concept: "joining text",
+        text: "Converting the amounts alone moved the error to the print line: `TypeError: can only concatenate str (not \"float\") to str`. `\"November total: \" + monthly_total(rows)` joins text with a number; an f-string, or str() around the number, fixes that line.",
+      },
+    ],
+    notes: [
+      "Run with Python 3.14.7 on Linux, in a test folder mounted at /home/dev/budget.",
+      "`int(row[\"amount\"])` doesn't work for amounts with cents: it raised `ValueError: invalid literal for int() with base 10: '42.50'`, while float() read the same values.",
+    ],
+    watchOut:
+      "Turning both sides into strings makes the error go away and the result wrong: with `str(total) + row[\"amount\"]` the report printed `November total: 042.5018.0012.2580.00`, the amounts glued together as text, exit code 0.",
+  },
+  {
     id: "asyncio",
     fileName: "fetch_all.py",
     published: "2026-11-06",
