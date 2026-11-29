@@ -87,7 +87,7 @@ export const EXPLAIN_CARD_FILES: Readonly<Record<string, string>> = {
   "package-lock": "/og/og-explain-package-lock-6053b94c.png",
   "prisma-schema": "/og/og-explain-prisma-schema-43ac14a3.png",
   eacces: "/og/og-explain-eacces-5a001e56.png",
-  "ssl-certificate-error": "/og/og-explain-ssl-certificate-error-58fee47d.png",
+  "ssl-certificate-error": "/og/og-explain-ssl-certificate-error-43eb7666.png",
   "python-indentationerror": "/og/og-explain-python-indentationerror-1a45d90c.png",
   tailwind: "/og/og-explain-tailwind-ee327891.png",
   "sql-joins": "/og/og-explain-sql-joins-8012078b.png",
