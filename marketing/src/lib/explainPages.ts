@@ -5454,7 +5454,7 @@ draft.tags === saved.tags: true`,
     shows: [
       {
         concept: "what happened",
-        text: "Only theme kept its saved value, `saved=light`. Turning off email in the draft turned it off in saved as well, and the vip tag shows in both, `saved=beta,vip`, although nothing was saved. No error, exit code 0.",
+        text: "Theme kept its saved value, `saved=light`, but turning off email in the draft turned it off in saved as well, and the vip tag shows in both, `saved=beta,vip`, although nothing was saved. No error, exit code 0.",
       },
       {
         concept: "one level deep",
@@ -5524,7 +5524,7 @@ Node.js v25.7.0`,
       "Classes behave like let: `new Invoice()` above `class Invoice {}` stopped with `Cannot access 'Invoice' before initialization`.",
     ],
     watchOut:
-      "Changing const to var stops the ReferenceError but not the bug. A var config exists early as undefined, so the run failed one step later with `Cannot read properties of undefined (reading 'name')`, exit code 1.",
+      "Changing const to var stops the ReferenceError but not the bug. A var config exists early as undefined, so the run failed 1 step later with `Cannot read properties of undefined (reading 'name')`, exit code 1.",
   },
   {
     id: "git-merge-conflict",
