@@ -20,16 +20,14 @@ import {
 } from '../core/pmf';
 
 export interface PmfDeps {
-  now: () => Date;
   explanations: () => number;
-  firstRunAt: (now: Date) => string;
   status: () => PmfStatus | undefined;
   draft: () => PmfDraft;
   saveDraft: (draft: PmfDraft) => void;
   setStatus: (status: PmfStatus) => void;
-  /** Whether the card was shown earlier in this run of the app (memory only), and marking it so. */
-  shownThisRun: () => boolean;
-  markShownThisRun: () => void;
+  /** The explanation count when the card was shown in this run (memory only), and recording it. */
+  shownAt: () => number | null;
+  markShown: (explanations: number) => void;
   /** The random install ID the answers are filed under, shown after Send for deletion requests. */
   installId: () => string;
   /** Null when this build has no trial token, so answers could never be sent: the card stays hidden. */
@@ -51,21 +49,16 @@ export const PMF_SEND_FAILED = 'Could not send. Your answers are still here, so 
 
 /**
  * Whether the panel shows the card now, with the saved draft. The first time it shows, it is
- * marked `shown` on disk and for this run, so it stays until Send or close in this run of the app
- * and never comes back after a restart.
+ * marked `shown` on disk and, with the explanation it follows, for this run, so it stays until
+ * Send, close or the next explanation in this run and never comes back after a restart.
  */
 export function pmfCardState(deps: PmfDeps): PmfCardState {
-  const now = deps.now();
   const status = deps.status();
-  const show = deps.post !== null && pmfEligible({
-    explanations: deps.explanations(),
-    firstRunAt: deps.firstRunAt(now),
-    status,
-    shownThisRun: deps.shownThisRun(),
-    now,
-  });
+  const explanations = deps.explanations();
+  const shownAt = deps.shownAt();
+  const show = deps.post !== null && pmfEligible({ explanations, status, shownAt });
   if (!show) return { show, draft: { ...EMPTY_PMF_DRAFT } };
-  deps.markShownThisRun();
+  if (shownAt === null) deps.markShown(explanations);
   if (status !== 'shown') deps.setStatus('shown');
   return { show, draft: deps.draft() };
 }

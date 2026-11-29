@@ -14,8 +14,6 @@ import { PMF_SEND_FAILED, dismissPmf, pmfCardState, savePmfDraft, sendPmfAnswer,
 import { postPmfAnswer, trialAuthHeaders } from '../src/main/backend';
 import { netCalls } from './electronStub';
 
-const DAY = 86_400_000;
-const NOW = new Date('2026-11-10T12:00:00.000Z');
 const EMPTY: PmfDraft = { q1: '', q2: '', q3: '', q4: '' };
 
 /**
@@ -23,22 +21,20 @@ const EMPTY: PmfDraft = { q1: '', q2: '', q3: '', q4: '' };
  * as in store.ts), `run` for this run of the app's memory, and `answer` is what the server replies.
  * A "restart" is a new fakeInstall given the old `saved` values.
  */
-function fakeInstall(options: { explanations?: number; firstRunDaysAgo?: number; status?: PmfStatus; draft?: PmfDraft; answer?: number | null | 'throw'; canSend?: boolean } = {}) {
+function fakeInstall(options: { explanations?: number; status?: PmfStatus; draft?: PmfDraft; answer?: number | null | 'throw'; canSend?: boolean } = {}) {
   const saved: { status?: PmfStatus; draft: PmfDraft } = { status: options.status, draft: options.draft ?? { ...EMPTY } };
-  const run = { shown: false };
+  const run: { shownAt: number | null; explanations: number } = { shownAt: null, explanations: options.explanations ?? 1 };
   const posts: PmfRequestBody[] = [];
   let answer = options.answer === undefined ? 201 : options.answer;
   const deps: PmfDeps = {
-    now: () => NOW,
-    explanations: () => options.explanations ?? 5,
-    firstRunAt: () => new Date(NOW.getTime() - (options.firstRunDaysAgo ?? 4.5) * DAY).toISOString(),
+    explanations: () => run.explanations,
     status: () => saved.status,
     draft: () => saved.draft,
     saveDraft: (draft) => { if (saved.status !== 'sent' && saved.status !== 'dismissed') saved.draft = draft; },
     // Only the status: clearing the draft is pmf.ts's job, so these tests prove it does.
     setStatus: (status) => { saved.status = status; },
-    shownThisRun: () => run.shown,
-    markShownThisRun: () => { run.shown = true; },
+    shownAt: () => run.shownAt,
+    markShown: (explanations) => { run.shownAt = explanations; },
     installId: () => 'install123abc',
     post: options.canSend === false ? null : async (body) => {
       posts.push(body);
@@ -52,22 +48,24 @@ function fakeInstall(options: { explanations?: number; firstRunDaysAgo?: number;
 
 const answers: PmfDraft = { q1: 'very', q2: '  Bootcamp students ', q3: 'I can read what the AI wrote', q4: '' };
 
-test('the card shows only when eligible and the build can send, with the saved draft', () => {
+test('the card shows after the first own-code explanation when the build can send, with the saved draft', () => {
   assert.deepEqual(pmfCardState(fakeInstall({ draft: answers }).deps), { show: true, draft: answers });
-  assert.equal(pmfCardState(fakeInstall({ explanations: 2 }).deps).show, false);
-  assert.equal(pmfCardState(fakeInstall({ firstRunDaysAgo: 2.9 }).deps).show, false);
+  assert.equal(pmfCardState(fakeInstall({ explanations: 0 }).deps).show, false, 'the built-in sample alone never shows it');
   assert.equal(pmfCardState(fakeInstall({ status: 'dismissed' }).deps).show, false);
   assert.equal(pmfCardState(fakeInstall({ status: 'sent' }).deps).show, false);
   assert.equal(pmfCardState(fakeInstall({ canSend: false }).deps).show, false, 'no trial token: answers could never leave, so no card');
 });
 
-test('shown in one run only: still shown later in the same run, never after a restart', () => {
+test('asked once: kept while the panel asks again for the same explanation, gone after the next one or a restart', () => {
   const install = fakeInstall();
   assert.equal(pmfCardState(install.deps).show, true);
   assert.equal(install.saved.status, 'shown', 'persisted the first time it shows');
-  assert.equal(install.run.shown, true);
+  assert.equal(install.run.shownAt, 1, 'remembers which explanation it followed');
   savePmfDraft(answers, install.deps);
-  assert.deepEqual(pmfCardState(install.deps), { show: true, draft: answers }, 'same run: still shown, with the draft');
+  assert.deepEqual(pmfCardState(install.deps), { show: true, draft: answers }, 'same explanation: still shown, with the draft');
+  install.run.explanations = 2;
+  assert.equal(pmfCardState(install.deps).show, false, 'a second explanation never brings it back');
+  install.run.explanations = 1;
   const restarted = fakeInstall({ status: install.saved.status, draft: install.saved.draft });
   assert.equal(pmfCardState(restarted.deps).show, false, 'after a restart it never comes back');
   assert.equal(restarted.posts.length + install.posts.length, 0);

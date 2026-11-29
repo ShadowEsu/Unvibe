@@ -671,8 +671,8 @@ function Widget() {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [s.phase, outOfExplanations]);
 
-  // The survey card waits until an explanation has fully finished, typing included, and is asked
-  // for again after each one until it is sent or closed. Main decides eligibility.
+  // The survey card waits until an explanation has fully finished, typing included. Main decides
+  // eligibility: after the first own-code explanation, once per install.
   useEffect(() => {
     if (!answerReady || pmf || pmfClosed.current) return;
     let live = true;
@@ -681,13 +681,14 @@ function Widget() {
     }).catch(() => undefined);
     return () => { live = false; };
   }, [answerReady, pmf]);
-  // After the thanks, the next explanation starts without the card.
+  // The next explanation starts without the card, answered or not: it is asked once.
   useEffect(() => {
-    if (phase === 'streaming' && pmf?.stage === 'thanks') {
+    if (phase === 'streaming' && pmf) {
+      flushPmfDraft();
       pmfClosed.current = true;
       setPmf(null);
     }
-  }, [phase, pmf?.stage]);
+  }, [phase, pmf]);
   const flushPmfDraft = () => {
     window.clearTimeout(pmfSaveTimer.current);
     if (pmfPending.current) window.unvibe.pmfSaveDraft(pmfPending.current);
