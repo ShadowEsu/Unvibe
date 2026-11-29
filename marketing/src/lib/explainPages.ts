@@ -4390,7 +4390,7 @@ volumes:
         text: "`${POSTGRES_PASSWORD}` is filled in when Compose reads the file. With a `.env` file holding a test value next to the Compose file, `docker compose config` showed that value in both places, in `POSTGRES_PASSWORD` and inside `DATABASE_URL`.",
       },
       {
-        concept: "depends_on",
+        concept: "startup order",
         text: "`depends_on:` with `- db` under it means `db` is started first, nothing more. Compose read it as `condition: service_started`, and Docker's docs say Compose waits until a container is running, not until it's ready, so `web` can try to connect before Postgres accepts connections. A `healthcheck` on `db` plus `condition: service_healthy` under `depends_on` makes `web` wait, and Compose accepted that version too.",
       },
       {

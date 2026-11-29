@@ -822,7 +822,7 @@ export const languages: Language[] = [
     name: "Docker Compose",
     categories: ["backend"],
     blurb: "The YAML file that starts an app's containers, networks and volumes together.",
-    concepts: ["services", "variable substitution", "depends_on", "ports", "named volumes"],
+    concepts: ["services", "variable substitution", "startup order", "ports", "named volumes"],
     frameworks: ["Docker", "PostgreSQL", "Redis", "Node.js"],
     learningPath: ["Services", "Environment and .env", "Startup order", "Ports and volumes"],
     sample: `depends_on: [db]`,
