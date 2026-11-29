@@ -47,16 +47,22 @@ function totalAmount(path) {
 
 console.log(totalAmount(process.argv[2]));`;
 
-/** Search intent: ChatGPT gave me this code; what does it do, and is it right? Same fold as
+/** Search intent: "can ChatGPT explain code?" (sol-seo rank audit 1129, fix 9), then: ChatGPT gave me this code; what
+ *  does it do, and is it right? The page opens with "Yes" and never says ChatGPT can't explain code. Same fold as
  *  /use-cases/explain-cursor-code (Design, 7 Nov): the job, one line, a real screenshot and one Download free button;
  *  the same button ends the page. ChatGPT explaining things: help.openai.com/en/articles/9260256, as of 11 Nov 2026. */
 export default async function ExplainChatgptCodePage() {
   const paymentsOpen = await fetchPaymentsOpen();
   return (
     <article className={`explain-page explain-page--uc ${explainMono.variable}`}>
-      <UseCaseHead useCase={page} heading="Explain the code ChatGPT wrote">
+      <UseCaseHead useCase={page} heading="Can ChatGPT explain code?">
         <div className="uc-fold uc-fold--panel">
           <div className="uc-fold__text">
+            <p>
+              Yes. You can ask ChatGPT what its code does, and explaining is one of the things OpenAI lists ChatGPT
+              for. Where a chat answer falls short is what comes next: it stays in the chat, while the code goes into
+              your project and changes.
+            </p>
             <p>
               {D_STATEMENT.entity} The answer around the code says what it is for; the code is what will run. Select the
               code ChatGPT wrote, in your browser or after you paste it into your editor, press {SHORTCUTS.mac.anywhere} (
@@ -127,11 +133,9 @@ export default async function ExplainChatgptCodePage() {
         ask={`Why is the total NaN when a customer's name has a comma in it?`}
       >
         <p>
-          You can ask ChatGPT to explain its own code, and often that is enough: explaining is one of the things OpenAI
-          lists ChatGPT for. The difference is where the explanation lives. A chat answer stays in the chat, while
-          Unvibe&apos;s explanation sits beside the code wherever you selected it, at the depth you chose, is saved to
-          your Library, and Test me can check that you got it. It still works a week later, after you have pasted the
-          code into your project and changed it. More in{" "}
+          A chat answer stays in the chat, while Unvibe&apos;s explanation sits beside the code wherever you selected it,
+          at the depth you chose, is saved to your Library, and Test me can check that you got it. It still works a week
+          later, after you have pasted the code into your project and changed it. More in{" "}
           <Link className="paper-text-link" href="/vs/ask-your-ai">Unvibe vs. asking your AI</Link>.
         </p>
         <p>

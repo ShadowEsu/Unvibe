@@ -38,7 +38,7 @@ export interface ExplainPage {
   /**
    * The <title> and link-preview title without the " · Unvibe" suffix, for pages whose target query is a command,
    * error or pattern: it starts with the words people type ("ps aux output explained, column by column"), at most
-   * 51 characters so the whole title is at most 60. Without it the title is "Explain {heading} in plain English".
+   * 51 characters so the whole title is at most 60. Without it, see `explainTitle`.
    * The H1 keeps "Explain {heading}" (Design); the two say the same thing in a different order.
    */
   title?: string;
@@ -4357,6 +4357,15 @@ export function explainLanguage(page: ExplainPage): Language {
 /** What follows "Explain" in the page's H1, <title>, index link and card: its `heading`, or "{name} code". */
 export function explainHeading(page: ExplainPage): string {
   return page.heading ?? `${explainLanguage(page).name} code`;
+}
+
+/**
+ * The page's <title> without " · Unvibe": its own `title`; else, for a language page (no `heading`), the words people
+ * search for, "{name} code explainer, free online" (sol-seo rank audit 1129, fix 8); else "Explain {heading} in plain English".
+ */
+export function explainTitle(page: ExplainPage): string {
+  if (page.title) return page.title;
+  return page.heading ? `Explain ${page.heading} in plain English` : `${explainHeading(page)} explainer, free online`;
 }
 
 /**
