@@ -2628,7 +2628,7 @@ uploads/*
     sampleIsOutput: true,
     published: "2026-11-29",
     heading: "SQL foreign key errors",
-    title: "Violates foreign key constraint, explained",
+    title: "SQL: violates foreign key constraint, explained",
     related: ["sql", "sql-joins", "prisma-schema", "supabase-rls"],
     lead: "Paste a SQL foreign key error, such as violates foreign key constraint, and Vibe explains it in plain English: which row points at something missing, which table must fill first and why dropping the key backfires.",
     description:
@@ -2653,7 +2653,7 @@ SELECT (SELECT COUNT(*) FROM customers) AS customers, (SELECT COUNT(*) FROM orde
       },
       {
         concept: "load order",
-        text: "When the orders were copied, customers was still empty: a count right after the tables were recreated showed 0 customers. So the very first order, for customer 1, failed its check.",
+        text: "When the orders were copied, the customers table was still empty: a count right after the tables were recreated showed 0 customers. So the very first order, for customer 1, failed its check.",
       },
       {
         concept: "the fix that worked",
@@ -2666,7 +2666,7 @@ SELECT (SELECT COUNT(*) FROM customers) AS customers, (SELECT COUNT(*) FROM orde
     ],
     notes: [
       "Run with PostgreSQL 19.0 and psql on Linux, on one new database built from schema.sql, with both tables recreated empty before each command, in a test folder mounted at /home/dev/shop.",
-      "To remove a customer together with their orders, declare the key with ON DELETE CASCADE: deleting cho then also removed order 102, leaving orders 101 and 103.",
+      "To remove a customer together with their orders, declare the key with `ON DELETE CASCADE`: deleting cho then also removed order 102, leaving orders 101 and 103.",
     ],
     watchOut:
       "Dropping the constraint lets the import through, but nothing checks the rows any more: an order for customer 7, who doesn't exist, loaded too. The orders table counted 4 rows while the report that joins customers showed 3, so order 104 vanished from it.",
@@ -2677,7 +2677,7 @@ SELECT (SELECT COUNT(*) FROM customers) AS customers, (SELECT COUNT(*) FROM orde
     sampleIsOutput: true,
     published: "2026-11-29",
     heading: "Go deadlock errors",
-    title: "All goroutines are asleep - deadlock!, explained",
+    title: "Go deadlock: all goroutines are asleep, explained",
     related: ["go", "rust", "asyncio", "segmentation-fault"],
     lead: "Paste a Go deadlock error, such as fatal error: all goroutines are asleep - deadlock!, and Vibe explains it in plain English: which goroutine waits on which, what the stack dump says and how to restructure the channel.",
     description:
@@ -2706,11 +2706,11 @@ exit status 2`,
     shows: [
       {
         concept: "the message",
-        text: "Go stops a program when every goroutine is blocked and none can wake another. The dump shows the standoff: goroutine 1 sits in `sync.WaitGroup.Wait` at main.go line 21, and the 2 workers sit in `chan send` at line 10, each waiting for a receiver that comes only after Wait returns.",
+        text: "Go stops a program when every goroutine is blocked and none can wake another. The dump shows the standoff: goroutine 1 sits in `sync.WaitGroup.Wait` at main.go line 21, and the 2 workers sit in `chan send` at line 10, each waiting for a receiver that comes only after `Wait` returns.",
       },
       {
         concept: "unbuffered channels",
-        text: "A send on an unbuffered channel finishes only when another goroutine receives it. Each worker calls `wg.Done()` after its send, so the WaitGroup can't reach zero while main is waiting on it instead of receiving.",
+        text: "A send on an unbuffered channel finishes only when another goroutine receives it. Each worker calls `wg.Done()` after its send, so the `WaitGroup` can't reach zero while `main` is waiting on it instead of receiving.",
       },
       {
         concept: "the fix that worked",
@@ -2734,7 +2734,7 @@ exit status 2`,
     sampleIsOutput: true,
     published: "2026-11-29",
     heading: "Git local change errors",
-    title: "Your local changes would be overwritten, explained",
+    title: "Git: local changes would be overwritten, explained",
     related: ["git-merge-conflict", "git-rebase", "git-log", "git-diff"],
     lead: "Paste a git error, such as Your local changes to the following files would be overwritten by merge, and Vibe explains it in plain English: which file blocks the pull, what stash does and how to keep both edits.",
     description:
@@ -2752,7 +2752,7 @@ Updating efed654..4c4420d`,
     shows: [
       {
         concept: "the message",
-        text: "The fetch worked and updated origin/main, but the merge stopped before touching anything: config.json has local changes, and the incoming commit changes config.json too. Git aborted rather than overwrite the edit, exit code 1.",
+        text: "The fetch worked and updated `origin/main`, but the merge stopped before touching anything: config.json has local changes, and the incoming commit changes config.json too. Git aborted rather than overwrite the edit, exit code 1.",
       },
       {
         concept: "what is local",
@@ -2764,7 +2764,7 @@ Updating efed654..4c4420d`,
       },
       {
         concept: "switching branches",
-        text: "Switching branches checks the same way: `git switch release` stopped with `would be overwritten by checkout`, because release has its own config.json.",
+        text: "Switching branches checks the same way: `git switch release` stopped with `would be overwritten by checkout`, because the release branch has its own config.json.",
       },
     ],
     notes: [
