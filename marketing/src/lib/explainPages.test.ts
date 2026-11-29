@@ -4,7 +4,7 @@ import React, { createElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 import sitemap from "@/app/sitemap";
 import { TryIt } from "@/components/paper/TryIt";
-import { EXPLAIN_PATHS, explainHeadingText, explainLanguage, explainLinks, explainPages } from "./explainPages";
+import { EXPLAIN_PATHS, explainHeadingText, explainLanguage, explainLinks, explainPages, explainTitle } from "./explainPages";
 import { languages } from "./languages";
 // The API's own check (marketing can't import web through "@/"; this file only needs node:crypto).
 import { looksSecret } from "../../../web/src/lib/tryDemo";
@@ -112,12 +112,12 @@ describe("explain pages", () => {
     assert.equal(text("python"), "Python code");
   });
 
-  it("search titles are at most 60 characters with the site suffix and are unique", () => {
+  it("search titles, own or built, are at most 60 characters with the site suffix and are unique", () => {
     const seen = new Set<string>();
-    for (const { id, title } of explainPages) {
-      if (!title) continue;
-      assert.ok(`${title} · Unvibe`.length <= 60, `${id}: title "${title}" runs past 60 with " · Unvibe"`);
-      assert.ok(!seen.has(title.toLowerCase()), `${id}: title "${title}" is used twice`);
+    for (const page of explainPages) {
+      const title = explainTitle(page);
+      assert.ok(`${title} · Unvibe`.length <= 60, `${page.id}: title "${title}" runs past 60 with " · Unvibe"`);
+      assert.ok(!seen.has(title.toLowerCase()), `${page.id}: title "${title}" is used twice`);
       seen.add(title.toLowerCase());
     }
   });

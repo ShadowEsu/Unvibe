@@ -74,9 +74,9 @@ export const useCases: readonly UseCase[] = [
   {
     slug: "explain-chatgpt-code",
     name: "Explain code ChatGPT wrote",
-    title: "Explain the code ChatGPT wrote",
+    title: "Can ChatGPT explain code? Check what it wrote",
     description:
-      "How to read a script ChatGPT gave you before you run it, with a worked JavaScript example checked by running it, explained at the depth you pick.",
+      "Yes, ChatGPT can explain code, its own included. Where a chat answer falls short, and how to check a script before you run it, with a worked example.",
     summary: "You asked ChatGPT for a script and pasted it in. How to find out what it does, and where it breaks, before you rely on it.",
     explainId: "javascript",
   },
