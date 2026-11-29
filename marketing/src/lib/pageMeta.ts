@@ -102,6 +102,9 @@ export const EXPLAIN_CARD_FILES: Readonly<Record<string, string>> = {
   "segmentation-fault": "/og/og-explain-segmentation-fault-8bf27563.png",
   "http-headers": "/og/og-explain-http-headers-bdd9d71e.png",
   "dns-records": "/og/og-explain-dns-records-a6acf223.png",
+  "js-typeerror": "/og/og-explain-js-typeerror-21d23b17.png",
+  "pip-error": "/og/og-explain-pip-error-32264f92.png",
+  "java-stack-trace": "/og/og-explain-java-stack-trace-69279ef8.png",
 };
 
 /** The card for /explain/<id>: that language's own sample, or the generic /explain card if it has none yet. */
