@@ -53,6 +53,14 @@ export default function PrivacyPage() {
             and doesn&apos;t store or send your mouse clicks.
           </li>
           <li>
+            <strong>Explain automatically in other apps (from version 0.1.57).</strong> If you turn
+            on Explain automatically, Unvibe reads text you select in any app on your computer,
+            through your computer&apos;s accessibility features in apps other than code editors,
+            and checks on your computer whether it is code. Text that isn&apos;t code is not sent,
+            saved or logged. Code is sent to explain it, the same as pressing the shortcut. It
+            skips password fields, password managers, remote desktops and virtual machines.
+          </li>
+          <li>
             <strong>Learning records:</strong> which snippets you reviewed (with the file&apos;s
             path inside your project and the project folder&apos;s name), comprehension results,
             and concepts.
