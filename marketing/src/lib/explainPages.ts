@@ -4394,6 +4394,158 @@ Node.js v25.7.0`,
       "`npm install` doesn't create your own files: after it printed `up to date`, `node build.js` failed the same way. The old `--experimental-specifier-resolution=node` flag didn't help either; Node.js 25.7.0 ran with it and printed the same error. When an AI tool suggests either for a `./` path, check the file name in the import first.",
   },
   {
+    id: "node-eaddrinuse",
+    fileName: "eaddrinuse.txt",
+    sampleIsOutput: true,
+    published: "2026-11-28",
+    heading: "EADDRINUSE errors",
+    title: "EADDRINUSE: address already in use, explained",
+    related: ["lsof", "ps-aux", "node-module-not-found", "js-typeerror"],
+    lead: "Paste a Node.js EADDRINUSE error, such as \"address already in use :::3000\", and Vibe explains it in plain English: which address and port were taken, why the error stopped the server and how to find what holds the port.",
+    description:
+      "Paste Error: listen EADDRINUSE: address already in use and get it explained in plain English, free online. The sample is a Node.js server on port 3000.",
+    sampleSummary: "What Node.js 25.7.0 printed when a small API server started on port 3000 while an older copy of it was still running there: the error with the address and port, the line in server.js that called `listen`, and the error's details.",
+    sample: `$ node server.js
+node:events:486
+      throw er; // Unhandled 'error' event
+      ^
+
+Error: listen EADDRINUSE: address already in use :::3000
+    at Server.setupListenHandle [as _listen2] (node:net:2008:16)
+    at listenInCluster (node:net:2065:12)
+    at Server.listen (node:net:2170:7)
+    at file:///home/dev/api/server.js:11:8
+    at ModuleJob.run (node:internal/modules/esm/module_job:430:25)
+    at async node:internal/modules/esm/loader:639:26
+    at async asyncRunEntryPointWithESMLoader (node:internal/modules/run_main:101:5)
+Emitted 'error' event on Server instance at:
+    at emitErrorNT (node:net:2044:8)
+    at process.processTicksAndRejections (node:internal/process/task_queues:90:21) {
+  code: 'EADDRINUSE',
+  errno: -98,
+  syscall: 'listen',
+  address: '::',
+  port: 3000
+}
+
+Node.js v25.7.0`,
+    shows: [
+      {
+        concept: "the message",
+        text: "`Error: listen EADDRINUSE: address already in use :::3000` means `listen` asked for port 3000 and something already had it. `:::3000` is the address `::` followed by the port, and the details at the end say the same with `address: '::'` and `port: 3000`. Your own line is in the stack, `file:///home/dev/api/server.js:11:8`: line 11 is `server.listen(PORT, () => {`. The run ended with exit code 1.",
+      },
+      {
+        concept: "the unhandled error event",
+        text: "`throw er; // Unhandled 'error' event` and `Emitted 'error' event on Server instance` mean the server reported the failure as an `error` event, and nothing in server.js listened for that event, so Node.js stopped the program. The server never started: `API version 2 listening` never printed.",
+      },
+      {
+        concept: "who holds the port",
+        text: "`lsof -nP -l -iTCP:3000 -sTCP:LISTEN` listed one process listening on `*:3000`, PID 4, and `ps -o pid,args` for that PID showed what it was: `node old-server.js`, the older copy still running. After stopping it with `kill`, `node server.js` printed `API version 2 listening on http://localhost:3000` and answered `{\"ok\":true,\"version\":\"2\"}`.",
+      },
+      {
+        concept: "another port",
+        text: "Started with `PORT=3001` in front, server.js came up too, because it reads `process.env.PORT`, and answered on 3001 with `\"version\":\"2\"`. But port 3000 still answered `{\"ok\":true,\"version\":\"1\"}`: anything still pointed at 3000 kept talking to the old code.",
+      },
+    ],
+    notes: [
+      "Run with Node.js 25.7.0, npm 11.10.1 and lsof 4.99.7 on Linux in a test folder mounted at /home/dev/api, with a network of its own so nothing else on the machine could hold the port. old-server.js, the same server saying version 1, was started first to stand in for a copy left running in another terminal.",
+      "`npm run dev` printed the same error after its `> node server.js` line. The `-l` makes lsof print a user ID in place of a login name.",
+    ],
+    watchOut:
+      "A fix that moves to the next free port hides the old server. With an `error` handler that runs `port += 1` and listens again on `EADDRINUSE`, the new server printed `API version 2 listening on http://localhost:3001` with no warning, and `curl -s localhost:3000` still got `{\"ok\":true,\"version\":\"1\"}`. Find what holds the port and check its command before you stop it.",
+  },
+  {
+    id: "python-unboundlocalerror",
+    fileName: "unbound-local.txt",
+    sampleIsOutput: true,
+    published: "2026-11-28",
+    heading: "UnboundLocalErrors",
+    title: "UnboundLocalError: cannot access local variable",
+    related: ["python-traceback", "python", "python-unpacking-error", "json"],
+    lead: "Paste a Python UnboundLocalError, such as \"cannot access local variable 'total'\", and Vibe explains it in plain English: why Python treats the name as local, which line made it local and what each fix changes.",
+    description:
+      "Paste a Python UnboundLocalError like cannot access local variable and get it explained in plain English, free online. The sample is a sales total script.",
+    sampleSummary: "What Python 3.14.7 printed when a short script that adds up sales from a JSON file used `+=` on a module-level `total` inside a function: the 2 calls that led there, the line with `^` under `total`, and the error.",
+    sample: `$ python3 report.py
+Traceback (most recent call last):
+  File "/home/dev/sales/report.py", line 14, in <module>
+    add_sale(sale)
+    ~~~~~~~~^^^^^^
+  File "/home/dev/sales/report.py", line 7, in add_sale
+    total += sale["amount"]
+    ^^^^^
+UnboundLocalError: cannot access local variable 'total' where it is not associated with a value`,
+    shows: [
+      {
+        concept: "the message",
+        text: "`UnboundLocalError: cannot access local variable 'total' where it is not associated with a value` means Python looked for a `total` that belongs to `add_sale` itself and found it had no value yet. The `^^^^^` sits under `total` on line 7, `total += sale[\"amount\"]`, which line 14 called for the first sale. The run ended with exit code 1 before anything printed.",
+      },
+      {
+        concept: "why it's local",
+        text: "`total = 0` at the top of the file is a different variable. Because `add_sale` assigns to `total`, and `+=` counts as assigning, Python treats `total` as local everywhere in that function, so `+=` tries to read the local one before it has a value. The error names the local variable, not the outer one it was meant to be.",
+      },
+      {
+        concept: "reading is fine",
+        text: "A function that only reads `total` works. With `print(f\"{sale['id']}: running total so far {total}\")` in place of the `+=`, the script ran with no error and printed `S1: running total so far 0` and the same for S2 and S3, then `3 sales, total 0.00`. Assigning to the name inside the function is what makes it local.",
+      },
+      {
+        concept: "global or return",
+        text: "Adding `global total` as the first line of `add_sale` printed `3 sales, total 90.25` with exit code 0. So did passing the total in and returning it, `total = add_sale(total, sale)`, with no `global` at all. The second needs no variable from outside the function.",
+      },
+    ],
+    notes: [
+      "Run with Python 3.14.7 on Linux in a test folder mounted at /home/dev/sales, which is why the paths start with `/home/dev/sales`. sales.json holds 3 sales, S1 to S3, of 29.5, 18 and 42.75.",
+      "Python 3.11.18 printed the same last line. The `~` and `^` marks under each line point at the part of it that was running.",
+    ],
+    watchOut:
+      "Setting `total = 0` inside the function makes the error go away and the answer wrong. With `total = 0` as the first line of `add_sale`, the script printed `3 sales, total 0.00` with exit code 0: each call added to a new local `total` that was then thrown away, and the one at the top of the file stayed at 0. Check the number it prints, not only that the error is gone.",
+  },
+  {
+    id: "python-unpacking-error",
+    fileName: "unpack-error.txt",
+    sampleIsOutput: true,
+    published: "2026-11-28",
+    heading: "Python unpacking errors",
+    title: "ValueError: too many values to unpack, explained",
+    related: ["csv", "python-traceback", "python", "python-unboundlocalerror"],
+    lead: "Paste a Python unpacking error, such as \"too many values to unpack (expected 2, got 3)\", and Vibe explains it in plain English: which line split a value into names, how many parts it got and where the extra one came from.",
+    description:
+      "Paste ValueError: too many values to unpack or not enough values to unpack and get it explained in plain English, free online. The sample reads a CSV file.",
+    sampleSummary: "What Python 3.14.7 printed when a short script that loads product prices from a CSV file met a product name with a comma in it: the call from the top of the file, the `for` line with `^` under `name, price`, and the error.",
+    sample: `$ python3 import_prices.py
+Traceback (most recent call last):
+  File "/home/dev/shop/import_prices.py", line 14, in <module>
+    prices = load_prices("prices.csv")
+  File "/home/dev/shop/import_prices.py", line 9, in load_prices
+    for name, price in reader:
+        ^^^^^^^^^^^
+ValueError: too many values to unpack (expected 2, got 3)`,
+    shows: [
+      {
+        concept: "the message",
+        text: "`ValueError: too many values to unpack (expected 2, got 3)` means a line wanted to split one value into 2 names and the value had 3 parts. The `^^^^^^^^^^^` under `name, price` on line 9 shows which line: `for name, price in reader:` gives each CSV row to 2 names. The traceback starts at line 14, the call to `load_prices`, and the run ended with exit code 1 before anything printed.",
+      },
+      {
+        concept: "where the extra value came from",
+        text: "Line 4 of prices.csv is `Mug, large,12.50`. The comma in the product name splits it into 3 fields, `Mug`, ` large` and `12.50`, so that row had 3 parts. The error doesn't say which row it was on; counting the fields in each line of the file finds it.",
+      },
+      {
+        concept: "quoting the CSV",
+        text: "With the name in quotes, `\"Mug, large\",12.50`, the csv module kept it as one field, and the script printed `4 products: Notebook | Pen | Mug, large | Sticker` and `cheapest 0.80`, with exit code 0. Quotes are how a CSV file keeps a comma inside a field.",
+      },
+      {
+        concept: "not enough values",
+        text: "The same line fails the other way when a row is short. With an empty line added before `Sticker,0.80`, it stopped with `ValueError: not enough values to unpack (expected 2, got 0)`: the csv module turned the empty line into a row with no fields.",
+      },
+    ],
+    notes: [
+      "Run with Python 3.14.7 on Linux in a test folder mounted at /home/dev/shop. prices.csv has a header line, `name,price`, and 4 products.",
+      "Python 3.11.18 left the count out of the first message: `ValueError: too many values to unpack (expected 2)`, with no `got 3`. The empty-line case read the same in both versions.",
+    ],
+    watchOut:
+      "Reshaping the unpack hides the bad row. `for name, price, *rest in reader:` moved the crash to the next line, `ValueError: could not convert string to float: ' large'`, because ` large` was now the price. Taking `row[0]` as the name and `row[-1]` as the price ran with exit code 0 and printed `4 products: Notebook | Pen | Mug | Sticker`: the product was saved as `Mug`, and ` large` was gone without a word. Fix the file's quoting, or check each row's field count and report the row.",
+  },
+  {
     id: "pip-error",
     fileName: "pip-install.txt",
     sampleIsOutput: true,
