@@ -47,7 +47,7 @@ test('every password manager and remote screen app Security listed is never read
     'com.nordsec.nordpass', 'com.keepersecurity.passwordmanager', 'com.sibersystems.RoboFormMac', 'com.SiberSystems.RoboForm',
     'com.agilebits.onepassword7', 'com.bitwarden.desktop', 'com.dashlane.Dashlane', 'com.lastpass.lastpassmacdesktop',
     'com.apple.ScreenSharing', 'com.carriez.rustdesk', 'com.splashtop.stb.macosx', 'com.splashtop.stp.macosx', 'com.nomachine.nxdock',
-    'com.lemonmojo.RoyalTSX.App', 'com.devolutions.remotedesktopmanager',
+    'com.lemonmojo.RoyalTSX.App', 'com.devolutions.remotedesktopmanager', 'tv.parsec.www',
   ];
   for (const app of mac) assert.equal(anywhereAllowedIn('darwin', app), false, app);
   const win = [

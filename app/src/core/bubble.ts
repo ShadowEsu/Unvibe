@@ -88,7 +88,7 @@ const REMOTE = new RegExp(
     '^com\\.microsoft\\.rdc', '^com\\.vmware\\.(fusion|horizon)', '^com\\.parallels\\.', '^com\\.utmapp\\.', '^org\\.virtualbox\\.',
     '^com\\.realvnc\\.', '^com\\.teamviewer\\.', '^com\\.citrix\\.', '^com\\.anydesk\\.', '^com\\.p5sys\\.jump', '^com\\.microsoft\\.windows365',
     '^com\\.apple\\.screensharing$', '^com\\.carriez\\.rustdesk', '^com\\.splashtop\\.st[bp]\\.', '^com\\.nomachine\\.', '^com\\.lemonmojo\\.royaltsx',
-    '^com\\.devolutions\\.remotedesktopmanager',
+    '^com\\.devolutions\\.remotedesktopmanager', '^tv\\.parsec\\.www$',
     '^(mstsc|msrdc|msrdcw|vmware|vmplayer|vmconnect|virtualboxvm|vncviewer|tvnviewer|teamviewer|anydesk|wfica32|cdviewer|parsecd|windows365' +
       '|rustdesk|strwinclt|nxplayer|royalts|remotedesktopmanager(64)?)\\.exe$',
   ].join('|'),

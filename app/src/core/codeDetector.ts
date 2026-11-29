@@ -145,9 +145,9 @@ const STATEMENT_START = [
   /^(?:select\s+(?:\*|[\w.]+(?:\s*,\s*[\w.()*]+)+)\s+from\s+\w+|insert\s+into\s+\w+\s*(?:\([^)]*\))?\s*values\b|update\s+\w+\s+set\s+\w+\s*=|delete\s+from\s+\w+\s+where\b|create\s+table\s+\w+\s*\()/,
   /^(?:FROM|RUN|CMD|COPY|ADD|WORKDIR|ENV|EXPOSE|ENTRYPOINT|ARG|LABEL|USER|VOLUME|HEALTHCHECK)\s+\S/, // Dockerfile
   /^<!DOCTYPE\s+html/i,
-  /^<\/?[a-z][\w-]*(?:\s+[\w:@.-]+(?:=(?:"[^"]*"|'[^']*'|[^\s>]+))?)*\s*\/?>/, // a tag at the line's start
+  /^<\/?[a-z][\w-]*(?:\s+[\w:@.-]+(?:=(?:"[^"]*"|'[^']*'|[^\s>"']+))?)*\s*\/?>/, // a tag at the line's start
   /^[\w.#:\[\]="' *>+~-]*[.#][\w-]+[\w.#:\[\]="' *>+~-]*\s*\{\s*$/, // CSS selector {
-  /^(?:html|body|div|span|a|p|ul|li|h[1-6]|button|input|img|table|nav|header|footer|main|section)(?:\s*[,>+~ ]\s*[\w.#-]+)*\s*\{\s*$/,
+  /^(?:html|body|div|span|a|p|ul|li|h[1-6]|button|input|img|table|nav|header|footer|main|section)(?:(?:\s*[,>+~]\s*|\s+)[\w.#-]+)*\s*\{\s*$/,
   /^@(?:media|import|keyframes|font-face|tailwind|apply|layer|supports)\b/,
   /^--?[a-z][\w-]*\s*:\s*[^\s;][^;]*;$/, // CSS property / custom property
   /^[a-z-]+\s*:\s*[^\s;:$€£¥][^;:$€£¥]*;$/, // CSS property with ;
@@ -159,7 +159,7 @@ const STATEMENT_START = [
   /^\.PHONY:/,
   /^#!\/(?:usr\/)?bin\//,
   /^type\s+\w+\s+(?:struct|interface)\s*\{$/, // Go
-  /^(?:data\s+|sealed\s+|open\s+|abstract\s+)?class\s+\w+\s*\((?:\s*(?:val|var)\s+\w+\s*:\s*[\w<>?]+(?:\s*=\s*[^,)]+)?\s*,?)+\)/, // Kotlin
+  /^(?:data\s+|sealed\s+|open\s+|abstract\s+)?class\s+\w+\s*\((?:\s*(?:val|var)\s+\w+\s*:\s*[\w<>?]+(?:\s*=\s*[^,)\s](?:[^,)]*[^,)\s])?)?\s*(?:,|(?=\))))+\)/, // Kotlin
   /^(?:class|module)\s+[A-Z][\w:]*(?:\s*<\s*[A-Z][\w:]*)?$/, // Ruby
   /^[\w.#:\[\]="' *>+~,-]+\{\s*[\w-]+\s*:[^{}]+\}(?:[\w.#:@\[\]="' *>+~,()-]*\{[^{}]*\})*\s*\}?$/, // one-line or minified CSS
   /^(?:for|while)\s+.+;\s*do$|^if\s+\[\[?\s.+\]\]?;\s*then$/, // shell control
@@ -260,8 +260,17 @@ function syntaxScore(line: string): number {
 }
 
 function strongLine(line: string): boolean {
-  const t = line.trim();
+  const t = squash(line.trim());
   return STATEMENT_START.some((re) => re.test(t)) || shellLine(t);
+}
+
+/**
+ * Every run of whitespace as one space. The line patterns read `\s+` and `\s*` side by side, so a line padded with long
+ * runs of spaces or tabs could make them backtrack for seconds (Security FIX-402h); squashed, the same patterns match
+ * the same lines in linear-ish time.
+ */
+function squash(line: string): string {
+  return line.replace(/\s+/g, ' ');
 }
 
 /**
@@ -396,7 +405,7 @@ export function detectCode(input: string): CodeVerdict {
     return yes('compiler-output');
   }
 
-  const traceLines = lines.filter((l) => TRACE_LINE.some((re) => re.test(l))).length;
+  const traceLines = lines.filter((l) => TRACE_LINE.some((re) => re.test(squash(l)))).length;
   if (traceLines >= 2 && traceLines / lines.length >= 0.4) return yes('stack-trace');
   if (lines.length === 1 && traceLines === 1 && !sentenceLike(lines[0]!.replace(/^[^:]+:/, ''))) return yes('error-line');
   if (lines.length <= 3 && traceLines >= 1 && /^(?:Traceback|panic: |goroutine |npm (?:ERR!|error) |Exception in thread)/m.test(text)) return yes('error-output');
@@ -412,7 +421,7 @@ export function detectCode(input: string): CodeVerdict {
   }
 
   if (lines.length === 1) {
-    const one = oneLine(lines[0]!.trim());
+    const one = oneLine(squash(lines[0]!.trim()));
     if (one) return one;
   }
 
@@ -421,7 +430,7 @@ export function detectCode(input: string): CodeVerdict {
   let prose = 0;
   let weight = 0;
   for (const raw of lines) {
-    const line = raw.trim();
+    const line = squash(raw.trim());
     const score = syntaxScore(line);
     if (strongLine(line)) {
       strong++;
@@ -483,7 +492,7 @@ function oneLine(line: string): CodeVerdict | null {
 }
 
 function regexAlone(line: string): boolean {
-  if (/^\/(?:\\.|[^/\n])+\/[dgimsuyv]*$/.test(line) && /[\\[\](){}+*?|^$]/.test(line.slice(1, -1))) return true;
+  if (/^\/(?:\\.|[^/\\\n])+\/[dgimsuyv]*$/.test(line) && /[\\[\](){}+*?|^$]/.test(line.slice(1, -1))) return true;
   if (/^\^.*\$$/.test(line) && (line.match(/[\\[\](){}+*?|]/g) ?? []).length >= 3) return true;
   return glueCount(words(line)) === 0 && /\\[dwsbDWSB]/.test(line) && /[+*?]|\{\d/.test(line) && /[[(]/.test(line) && !/\s\w+\s\w+\s/.test(line);
 }

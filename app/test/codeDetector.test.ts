@@ -116,12 +116,30 @@ test('selections shaped to make line patterns backtrack are still judged quickly
     // An opening fence never closed, near the read's 20,000-character cap (Security SHOULD-402d).
     `\`\`\`\n${'x\n'.repeat(9_950)}`,
     `\`\`\`\n${'\n'.repeat(19_900)}\`\`\``,
+    // Shapes that backtracked exponentially (Security FIX-402h): a Kotlin class line with no commas or with a tab before
+    // each comma, an HTML tag of quotes and tabs, a regex literal of escaped spaces that never closes.
+    `class A(${'val a: Int = 1 '.repeat(30)}x`,
+    `x = 1\nclass A(${'val a: Int = 1 '.repeat(30)}x`,
+    `class b(val r:c=l${'\t,val\tr:c=('.repeat(40)}`,
+    `<a\t.=${'=\'\t.="\t\'>"\t.=\'\t.==\'\t.="\t\'>"\t.='.repeat(26)}='\t'>`,
+    `/${'\\ '.repeat(30)}x`,
+    // Shapes that took 1 to 3 s on long runs of spaces or tabs between \s quantifiers (a Python def and except, a JS
+    // stack frame), alone and 19 times.
+    `def c()->${' '.repeat(490)}${' '.repeat(490)}->s:`,
+    `except\t${' '.repeat(490)}s${' '.repeat(490)}\t(:`,
+    Array.from({ length: 19 }, () => `def c()->${' '.repeat(490)}${' '.repeat(490)}->s:`).join('\n'),
+    Array.from({ length: 19 }, () => `except\t${' '.repeat(490)}s${' '.repeat(490)}\t(:`).join('\n'),
+    Array.from({ length: 19 }, () => `at async\t${' '.repeat(490)}n${'0'.repeat(490)}0`).join('\n'),
+    `div${' '.repeat(450)}a${' '.repeat(450)}x`,
   ];
   for (const text of nasty) {
     const started = performance.now();
     detectCode(text);
     assert.ok(performance.now() - started < 500, `${text.slice(0, 12)}…: ${Math.round(performance.now() - started)} ms`);
   }
+  // The fixes keep what the patterns are for.
+  assert.equal(detectCode('class User(val name: String, val age: Int = 0)').code, true);
+  assert.equal(detectCode('div > ul li.active a {').code, true);
 });
 
 test('a fenced block is code only with something inside and a closing fence', () => {
