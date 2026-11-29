@@ -188,9 +188,11 @@ const BOT_UA =
 
 /**
  * Browser versions two or more years old (iOS 16 shipped Sep 2022, Firefox 120 Nov 2023, Chrome 130 Oct 2024).
- * People's browsers update themselves past these; scanners keep sending the old strings. On 22-28 Nov 2026 they
- * were 45 % of browser-looking page GETs, 443 of them one "iPhone OS 13_2_3" string. Edge, Opera and Samsung
- * Internet carry a Chrome/ token too, and iOS 26 Safari still says 18_x, so current versions of all of them pass.
+ * Most people's browsers update themselves past these; scanners keep sending the old strings. On 22-28 Nov 2026
+ * these cuts dropped 1,698 of 4,188 browser-looking page GETs, 443 of them one "iPhone OS 13_2_3" string. A few
+ * real visitors on devices stuck on an old OS (iPhone 6s/7 on iOS 15, Windows 7 on Chrome 109) are dropped too,
+ * so the counts are a floor. Edge, Opera and Samsung Internet carry a Chrome/ token too, and iOS 26 Safari still
+ * says 18_x, so current versions of all of them pass.
  */
 const STALE_UA: ReadonlyArray<readonly [RegExp, number]> = [
   [/(?:Chrome|Chromium|CriOS)\/(\d+)/, 130],
