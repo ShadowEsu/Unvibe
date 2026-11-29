@@ -4444,7 +4444,7 @@ Node.js v25.7.0`,
       },
       {
         concept: "another port",
-        text: "Started with `PORT=3001` in front, server.js came up too, because it reads `process.env.PORT`, and answered on 3001 with `\"version\":\"2\"`. But port 3000 still answered `{\"ok\":true,\"version\":\"1\"}`: anything still pointed at 3000 kept talking to the old code.",
+        text: "Started with `PORT=3001` in front, server.js came up too, because it reads the `PORT` environment variable, and answered on 3001 with `\"version\":\"2\"`. But port 3000 still answered `{\"ok\":true,\"version\":\"1\"}`: anything still pointed at 3000 kept talking to the old code.",
       },
     ],
     notes: [
