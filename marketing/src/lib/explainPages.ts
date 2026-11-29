@@ -4865,7 +4865,7 @@ find . -name '*.log' | xargs ls -l`,
   },
   {
     id: "nginx-502",
-    fileName: "error.log",
+    fileName: "bad-gateway.txt",
     sampleIsOutput: true,
     published: "2026-11-29",
     heading: "nginx 502 errors",
