@@ -3473,7 +3473,7 @@ Node.js v25.7.0`,
     shows: [
       {
         concept: "the message",
-        text: "`TypeError: orders.map is not a function` means the code called `orders.map` as a function, but the value in orders had nothing called map. Arrays have one; this value wasn't an array. The caret and `report.js:4:17` mark the call, and `at main (/home/dev/orders-report/report.js:10:15)` is where the value came from.",
+        text: "`TypeError: orders.map is not a function` means the code called `orders.map` as a function, but the value in orders had nothing called map. Arrays have one; this value wasn't an array. The caret and `report.js:4:17` mark the call. `at main (/home/dev/orders-report/report.js:10:15)` is the line that passed the value in; it came from `await res.json()` on line 9.",
       },
       {
         concept: "what arrived",
@@ -3490,7 +3490,7 @@ Node.js v25.7.0`,
     ],
     notes: [
       "Run with Node.js 25.7.0 on Linux, against Python's http.server serving api/orders.json on 127.0.0.1:8000, in a test folder mounted at /home/dev/orders-report.",
-      "`const formatTotal = require(\"./format\")` on a file ending in `module.exports = { formatTotal };` gave `TypeError: formatTotal is not a function`: require returned an object holding the function, so the import needs braces around formatTotal.",
+      "`const formatTotal = require(\"./format\")` on a file ending in `module.exports = { formatTotal };` gave `TypeError: formatTotal is not a function`: require returned an object holding the function, not the function itself.",
     ],
     watchOut:
       "Guarding with `Array.isArray(orders) ? orders : []` stops the crash, but the script then printed `0 orders` and an empty list, exit code 0. The 3 orders were still in the reply under orders; the guard hid them instead of reading them.",
@@ -3549,7 +3549,7 @@ npm error A complete log of this run can be found in: /home/dev/.npm/_logs/2026-
     ],
     notes: [
       "Run with Node.js 25.7.0 and npm 11.10.1 on Linux, against registry.npmjs.org, in a test folder mounted at /home/dev/storefront. The two log file names at the end carry the time of the run.",
-      "`npm install --force` also finished, `added 13 packages`, after printing `npm warn ERESOLVE overriding peer dependency` twice, once for react and once for react-dom.",
+      "`npm install --force` also finished, `added 13 packages`, after printing `npm warn using --force Recommended protections disabled.` and `npm warn ERESOLVE overriding peer dependency` twice, once for react and once for react-dom.",
     ],
     watchOut:
       "`--legacy-peer-deps` makes the install pass, `added 13 packages`, and the page even rendered here. But `npm ls` then reported `invalid: react@19.3.1` with `npm error code ELSPROBLEMS`. The flag skips the check; the conflict is still there, and the next clean `npm ci` hits it.",
@@ -3565,7 +3565,7 @@ npm error A complete log of this run can be found in: /home/dev/.npm/_logs/2026-
     lead: "Paste a React hydration error, such as \"Hydration failed because the server rendered HTML didn't match the client\", and Vibe explains it in plain English: what the server sent, what the browser rendered and which line of your component made them differ.",
     description:
       "Paste a hydration error like Hydration failed because the server rendered text didn't match and get it explained in plain English. The sample is a Next.js page.",
-    sampleSummary: "What headless Chromium 159 reported when a Next.js 16 page, rendered on a server set to UTC, loaded in a browser set to New York time: React's hydration error, its list of causes and the tree with the mismatched text. Left out of the box: 11 lines of Next.js's own components between the first `...` and `<Home>`, and the closing `...` lines.",
+    sampleSummary: "What headless Chromium 159 reported when a Next.js 16 page, rendered on a server set to UTC, loaded in a browser set to New York time: React's hydration error, its list of causes and the tree with the mismatched text. Left out of the box: the test harness's `pageerror:` label before the first line, 10 lines of Next.js's own components between the first `...` and `<Home>`, and the closing `...` lines.",
     sample: `Hydration failed because the server rendered text didn't match the client. As a result this tree will be regenerated on the client. This can happen if a SSR-ed Client Component used:
 
 - A server/client branch \`if (typeof window !== 'undefined')\`.
@@ -3594,7 +3594,7 @@ https://react.dev/link/hydration-mismatch
       },
       {
         concept: "reading the diff",
-        text: "The tree at the end is the path to the mismatch. In the full message, 11 lines above `<Home>`, such as `InnerLayoutRouter`, are Next.js's own components; yours start at `<Home>`, then `<main>`, `<TimeZoneNote>` and `<p className=\"note\">`. The `+` line is what the browser rendered, America/New_York, and the `-` line is what the server sent, UTC. The server's HTML was `Times are shown in <!-- -->UTC<!-- -->.`",
+        text: "The tree at the end is the path to the mismatch. In the full message, 10 lines above `<Home>`, such as `InnerLayoutRouter`, are Next.js's own components; yours start at `<Home>`, then `<main>`, `<TimeZoneNote>` and `<p className=\"note\">`. The `+` line is what the browser rendered, America/New_York, and the `-` line is what the server sent, UTC. The server's HTML was `Times are shown in <!-- -->UTC<!-- -->.`",
       },
       {
         concept: "the fix that worked",
