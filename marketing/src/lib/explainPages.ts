@@ -3767,7 +3767,7 @@ error: syntax error at or near "user"
     ],
     notes: [
       "Run with PostgreSQL 19.0 (built from source as an ordinary user), node-postgres 8.23.1 and Node.js 25.7.0, and with Python 3.14.7 and SQLite 3.53.4, on Linux in a test folder mounted at /home/dev/shop. Each Postgres case started from a new database.",
-      "With user renamed but the trailing comma left in, Postgres moved on to the next problem: `syntax error at or near \")\"` at `position: '164'`. A file with two mistakes reports them one at a time.",
+      "With user renamed but the trailing comma left in, Postgres moved on to the next problem: `syntax error at or near \")\"` at `position: '164'`. A file with 2 mistakes reports them one at a time.",
     ],
     watchOut:
       "Quoting the name as `\"user\"` lets the table be created, but every query then has to quote it too. `SELECT user, total FROM orders` returned `postgres` on both rows, the name of the database role, not the customers; only `SELECT \"user\", total` returned `acme` and `globex`.",
@@ -3816,7 +3816,7 @@ error: syntax error at or near "user"
     ],
     notes: [
       "Run with Next.js 16.4.6 (Turbopack), React 19.3.1 and Node.js 25.7.0 on Linux, with next dev in a test folder mounted at /home/dev/shop and Chromium 159 as the browser.",
-      "Calling `localStorage.getItem` without window. in front gave a different error on Node.js 25: `TypeError: localStorage.getItem is not a function`, with a warning that `--localstorage-file` `was provided without a valid path`. Node.js 25 has a localStorage of its own, so this error never mentions window.",
+      "Calling `localStorage.getItem` without `window.` in front gave a different error on Node.js 25: `TypeError: localStorage.getItem is not a function`, with a warning that `--localstorage-file` `was provided without a valid path`. Node.js 25 has a localStorage of its own, so this error never mentions window.",
     ],
     watchOut:
       "A `typeof window === \"undefined\"` guard stops the crash, but then the server rendered 0 items and the browser 2, so React threw `Hydration failed because the server rendered text didn't match the client` and rebuilt the tree. The page ended up right, after an error in the console.",
