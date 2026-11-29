@@ -377,7 +377,7 @@ function PermRow() {
         <div className="sl">Accessibility</div>
         <div className="sd">{isWindows
           ? `Nothing to allow on Windows. Ctrl+Alt+U copies the code you selected in any app, then sends it to ${CONSENT_PROVIDERS.unvibe} through Unvibe to explain it.`
-          : `macOS asks once. Unvibe uses it only to copy the code you selected when you press Control+U or the Unvibe button, or on its own if you turn on Explain automatically, then sends that code to ${CONSENT_PROVIDERS.unvibe} through Unvibe to explain it. It never reads your keystrokes or your screen.`}</div>
+          : `macOS asks once. Unvibe uses it only to copy the code you selected when you press Control+U or the Unvibe button and, if you turn on Explain automatically, to read what you select in other apps and check on your computer whether it's code. Only code is sent, to ${CONSENT_PROVIDERS.unvibe} through Unvibe, to explain it. It never reads your keystrokes or your screen.`}</div>
         {row.canAllow && asked && (
           <p className="perm-steps">In the list that opened, switch <b>Unvibe</b> on. This screen updates by itself.</p>
         )}

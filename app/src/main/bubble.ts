@@ -241,6 +241,9 @@ async function runAuto(armed: GhostState): Promise<void> {
     if (before !== 'read') return;
     const capture = await captureForAuto(armed.app, autoSettleStartedAt);
     if (!still() || !capture.code) return;
+    // The same rule as in other apps (ledger 655): a selection that isn't code (a README paragraph, a comment block)
+    // is never sent automatically. The button stays, so a press still explains it.
+    if (!detectCode(capture.code).code) return;
     // Not armed.app on the Mac: that's the helper's bundle id, and the panel and Library show frontmostApp()'s
     // process name ("Cursor", not "com.todesktop.…"). The button's idle waits for this run (AutoSettle's hold).
     const sourceApp = capture.sourceApp ?? (await frontmostApp()) ?? '';

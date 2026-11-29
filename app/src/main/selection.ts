@@ -401,9 +401,11 @@ const PS_AUTO_INPUT = `${PS_AUTO_CLASS}[UvAuto]::LastInput()`;
  * MAC_AUTO_READ come first (the selection's app is still in front; no input since the settle began, none in the last
  * 500 ms, no modifier key held). Then the focused element's `AXSelectedText`, or for web content its
  * `AXSelectedTextMarkerRange` read back with `AXStringForTextMarkerRange`, walking up through at most 8 parents. A
- * password field (`AXSecureTextField`) on the way stops it. Chromium and Electron apps build their accessibility tree
- * only when asked (`AXManualAccessibility`), so the first read in such an app may find nothing. The text goes out as
- * base64 on one line, with the app's name.
+ * password field (`AXSecureTextField`) on the way stops it. The text goes out as base64 on one line, with the app's name.
+ * Chromium and Electron build their accessibility tree only when an assistive app asks: Chrome when its `AXRole` is
+ * read, Electron when `AXManualAccessibility` is set, each about 2 s later (ax-coverage.md). So the app's role is
+ * always read, the flag is set only when it isn't already on (each set restarts Electron's 2 s), and a first read that
+ * finds nothing waits 2.3 s and tries once more, after the same front-app and no-input checks.
  */
 export const MAC_AX_READ = [
   "ObjC.import('AppKit');",
@@ -423,27 +425,43 @@ export const MAC_AX_READ = [
   '  var r = Ref();',
   "  return $.AXUIElementCopyParameterizedAttributeValue(el, $('AXStringForTextMarkerRange'), range, r) === 0 ? str(r[0]) : '';",
   '}',
-  'function run(argv) {',
-  '  var front = $.NSWorkspace.sharedWorkspace.frontmostApplication;',
-  "  if (!front || str(front.bundleIdentifier).toLowerCase() !== String(argv[0]).toLowerCase()) { emit('skip app'); return ''; }",
-  '  var name = str(front.localizedName);',
-  '  var since = Date.now() - Number(argv[1]);',
-  '  var h = hid();',
-  "  if (h[2] < Math.max(0.5, since / 1000) || ($.NSEvent.modifierFlags & 0x1E0000)) { emit('skip busy'); return ''; }",
-  '  var app = $.AXUIElementCreateApplication(front.processIdentifier);',
-  "  $.AXUIElementSetAttributeValue(app, $('AXManualAccessibility'), $.NSNumber.numberWithBool(true));",
+  'function walk(app) {',
   "  var el = attr(app, 'AXFocusedUIElement');",
   '  for (var depth = 0; el && depth < 8; depth++) {',
-  "    if (str(attr(el, 'AXSubrole')) === 'AXSecureTextField') { emit('skip secure'); return ''; }",
+  "    if (str(attr(el, 'AXSubrole')) === 'AXSecureTextField') return { skip: 'secure' };",
   '    var text = selected(el);',
-  '    if (text) {',
-  `      if (text.length > ${AX_MAX_CHARS}) { emit('skip big'); return ''; }`,
-  "      emit('text ' + str($(text).dataUsingEncoding($.NSUTF8StringEncoding).base64EncodedStringWithOptions(0)) + ' ' + name);",
-  "      return '';",
-  '    }',
+  '    if (text) return { text: text };',
   "    el = attr(el, 'AXParent');",
   '  }',
-  "  emit('none');",
+  '  return null;',
+  '}',
+  'function settled(argv) {',
+  '  var front = $.NSWorkspace.sharedWorkspace.frontmostApplication;',
+  "  if (!front || str(front.bundleIdentifier).toLowerCase() !== String(argv[0]).toLowerCase()) return 'skip app';",
+  '  var since = Date.now() - Number(argv[1]);',
+  "  if (hid()[2] < Math.max(0.5, since / 1000) || ($.NSEvent.modifierFlags & 0x1E0000)) return 'skip busy';",
+  '  return front;',
+  '}',
+  'function run(argv) {',
+  '  var front = settled(argv);',
+  "  if (typeof front === 'string') { emit(front); return ''; }",
+  '  var name = str(front.localizedName);',
+  '  var app = $.AXUIElementCreateApplication(front.processIdentifier);',
+  "  attr(app, 'AXRole');",
+  "  var manual = attr(app, 'AXManualAccessibility');",
+  '  var fresh = !(manual && ObjC.unwrap(manual) === true);',
+  "  if (fresh) $.AXUIElementSetAttributeValue(app, $('AXManualAccessibility'), $.NSNumber.numberWithBool(true));",
+  '  var found = walk(app);',
+  '  if (!found && fresh) {',
+  '    delay(2.3);',
+  '    var again = settled(argv);',
+  "    if (typeof again === 'string') { emit(again); return ''; }",
+  '    found = walk(app);',
+  '  }',
+  "  if (!found) { emit('none'); return ''; }",
+  "  if (found.skip) { emit('skip ' + found.skip); return ''; }",
+  `  if (found.text.length > ${AX_MAX_CHARS}) { emit('skip big'); return ''; }`,
+  "  emit('text ' + str($(found.text).dataUsingEncoding($.NSUTF8StringEncoding).base64EncodedStringWithOptions(0)) + ' ' + name);",
   "  return '';",
   '}',
 ].join('\n');
@@ -451,24 +469,33 @@ export const MAC_AX_READ = [
 /**
  * Windows, the same through UI Automation: the focused element (or one of up to 8 parents) with a TextPattern gives its
  * selection; an element marked IsPassword on the way stops it. No keystroke, no clipboard. The app and settle time come
- * in environment variables, as for PS_AUTO_READ.
+ * in environment variables, as for PS_AUTO_READ. Chromium turns UI Automation on when a client first asks, so a read
+ * that finds nothing waits 2.3 s and tries once more, after the same foreground and no-input checks.
  */
 export const PS_AX_READ =
   `${PS_FOREGROUND}; Add-Type -AssemblyName System.Windows.Forms; Add-Type -AssemblyName UIAutomationClient; Add-Type -AssemblyName UIAutomationTypes; ${PS_AUTO_CLASS}` +
   'if (-not ([bool]$name -and ("$name.exe" -ieq $env:UNVIBE_AUTO_APP) -and $elevated -eq "0")) { [Console]::Out.WriteLine("skip app $name"); exit }; ' +
-  '$need = [Math]::Max([int64]500, [DateTimeOffset]::UtcNow.ToUnixTimeMilliseconds() - [int64]$env:UNVIBE_AUTO_SINCE); ' +
-  "if ([UvAuto]::IdleMs() -lt $need -or [System.Windows.Forms.Control]::ModifierKeys -ne 'None') { [Console]::Out.WriteLine(\"skip busy $name\"); exit }; " +
-  '$el = $null; try { $el = [System.Windows.Automation.AutomationElement]::FocusedElement } catch { $el = $null }; ' +
+  'function UvBusy { $need = [Math]::Max([int64]500, [DateTimeOffset]::UtcNow.ToUnixTimeMilliseconds() - [int64]$env:UNVIBE_AUTO_SINCE); ' +
+  "return ([UvAuto]::IdleMs() -lt $need -or [System.Windows.Forms.Control]::ModifierKeys -ne 'None') }; " +
+  'if (UvBusy) { [Console]::Out.WriteLine("skip busy $name"); exit }; ' +
+  'function UvWalk { $el = $null; try { $el = [System.Windows.Automation.AutomationElement]::FocusedElement } catch { $el = $null }; ' +
   '$walker = [System.Windows.Automation.TreeWalker]::ControlViewWalker; ' +
   'for ($i = 0; $el -ne $null -and $i -lt 8; $i++) { ' +
-  'if ($el.Current.IsPassword) { [Console]::Out.WriteLine("skip secure $name"); exit }; ' +
+  'if ($el.Current.IsPassword) { return "skip secure" }; ' +
   '$p = $null; ' +
   'if ($el.TryGetCurrentPattern([System.Windows.Automation.TextPattern]::Pattern, [ref]$p)) { ' +
   `$t = (@($p.GetSelection()) | ForEach-Object { $_.GetText(${AX_MAX_CHARS + 1}) }) -join "\`r\`n"; ` +
-  `if ($t) { if ($t.Length -gt ${AX_MAX_CHARS}) { [Console]::Out.WriteLine("skip big $name"); exit }; ` +
-  '[Console]::Out.WriteLine("text " + [Convert]::ToBase64String([Text.Encoding]::UTF8.GetBytes($t)) + " $name"); exit } }; ' +
+  `if ($t) { if ($t.Length -gt ${AX_MAX_CHARS}) { return "skip big" }; ` +
+  'return "text " + [Convert]::ToBase64String([Text.Encoding]::UTF8.GetBytes($t)) } }; ' +
   'try { $el = $walker.GetParent($el) } catch { $el = $null } }; ' +
-  '[Console]::Out.WriteLine("none $name")';
+  'return $null }; ' +
+  '$r = UvWalk; ' +
+  'if (-not $r) { Start-Sleep -Milliseconds 2300; ' +
+  'if ([Fg]::GetForegroundWindow() -ne $h) { [Console]::Out.WriteLine("skip app $name"); exit }; ' +
+  'if (UvBusy) { [Console]::Out.WriteLine("skip busy $name"); exit }; ' +
+  '$r = UvWalk }; ' +
+  'if (-not $r) { $r = "none" }; ' +
+  '[Console]::Out.WriteLine("$r $name")';
 
 /**
  * Runs a helper and streams its output: `first` resolves with the first line the moment it's printed, not when the
@@ -559,7 +586,8 @@ export async function readSelectionAnywhere(app: string, settleStartedAt: number
       });
       return parseAxLine(await first);
     }
-    if (isMac) return parseAxLine(await streamLines('osascript', ['-l', 'JavaScript', '-e', MAC_AX_READ, app, String(settleStartedAt)], { timeout: 5000 }).first);
+    // 8 s: the read may wait 2.3 s once for a Chromium or Electron app's accessibility tree (MAC_AX_READ).
+    if (isMac) return parseAxLine(await streamLines('osascript', ['-l', 'JavaScript', '-e', MAC_AX_READ, app, String(settleStartedAt)], { timeout: 8000 }).first);
   } catch {
     /* failed below */
   }

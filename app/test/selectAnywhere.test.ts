@@ -14,6 +14,8 @@ const nowhere = () => false;
 test('the accessibility read gives text only from a text line; skips, nothing, junk, empty and huge selections give none', () => {
   assert.deepEqual(parseAxLine(`text ${b64('const x = 1;\nconst y = 2;')} Google Chrome`), { text: 'const x = 1;\nconst y = 2;', sourceApp: 'Google Chrome' });
   assert.deepEqual(parseAxLine(`text ${b64('héllo → wörld')}`), { text: 'héllo → wörld', sourceApp: null });
+  // Windows and RichEdit line ends, and an image inside the selection, come back as plain lines.
+  assert.deepEqual(parseAxLine(`text ${b64('a = 1\r\nb = 2\rc = 3\uFFFC')}`), { text: 'a = 1\nb = 2\nc = 3', sourceApp: null });
   assert.deepEqual(parseAxLine('skip secure Safari'), { text: null, skipped: 'secure' });
   assert.deepEqual(parseAxLine('skip busy'), { text: null, skipped: 'busy' });
   assert.deepEqual(parseAxLine('skip app Notes'), { text: null, skipped: 'app' });

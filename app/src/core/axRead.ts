@@ -15,19 +15,15 @@ export type AxReadResult = { text: string; sourceApp?: string | null } | { text:
 /**
  * The native call's line: `skip app|busy|secure|big [app name]`, `none [app name]` (no accessible selection), or
  * `text <base64 of the UTF-8 text> [app name]`. Anything else, an empty selection or one over AX_MAX_CHARS reads as
- * nothing.
+ * nothing. Line ends come back as \n (some apps give \r alone), and the object placeholder U+FFFC (an image or widget
+ * inside the selection) is dropped.
  */
-export function parseAxLine(line: string, decode: (base64: string) => string = (b) => Buffer.from(b, 'base64').toString('utf8')): AxReadResult {
+export function parseAxLine(line: string): AxReadResult {
   const [kind, second, ...rest] = line.trim().split(/\s+/);
   if (kind === 'skip' && (second === 'app' || second === 'busy' || second === 'secure' || second === 'big')) return { text: null, skipped: second };
   if (kind === 'none') return { text: null, skipped: 'none' };
   if (kind === 'text' && second && /^[A-Za-z0-9+/]+={0,2}$/.test(second)) {
-    let text: string;
-    try {
-      text = decode(second);
-    } catch {
-      return { text: null, skipped: 'failed' };
-    }
+    const text = Buffer.from(second, 'base64').toString('utf8').replace(/\r\n?/g, '\n').replace(/\uFFFC/g, '');
     if (!text.trim()) return { text: null, skipped: 'none' };
     if (text.length > AX_MAX_CHARS) return { text: null, skipped: 'big' };
     return { text, sourceApp: rest.join(' ') || null };
