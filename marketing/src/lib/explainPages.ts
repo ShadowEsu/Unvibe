@@ -4209,7 +4209,7 @@ failed to extract layer (application/vnd.oci.image.layer.v1.tar+gzip sha256:8678
     shows: [
       {
         concept: "the message",
-        text: "The layers downloaded, then unpacking failed: writing /usr/local/bin/node under /var/lib/docker hit `no space left on device`. Docker keeps its images and containers under /var/lib/docker, and here that disk was full.",
+        text: "The layers downloaded, then unpacking failed: writing /usr/local/bin/node under /var/lib/docker hit `no space left on device`. Here Docker kept its images and containers under /var/lib/docker, and that disk was full. On a fresh Docker 29 install, images live under /var/lib/containerd instead.",
       },
       {
         concept: "what fills it",
@@ -4296,7 +4296,7 @@ See https://react.dev/link/invalid-hook-call for tips about how to debug and fix
     lead: "Paste a Docker exec format error, such as exec /bin/sh: exec format error, and Vibe explains it in plain English: which CPU the image was built for, which CPU runs it and how to make them match.",
     description:
       "Paste a Docker exec format error and get it explained in plain English. The sample is an arm64 build that fails at its first RUN step on an x86_64 machine.",
-    sampleSummary: "What docker build 29.10.1 printed when an x86_64 machine with no emulation built a Node.js image with --platform linux/arm64: BuildKit's summary at the end, with the failed RUN step, the Dockerfile lines around it and the final ERROR. BuildKit's 32 progress lines before the summary are left out.",
+    sampleSummary: "What docker build 29.10.1 printed when an x86_64 machine with no emulation built a Node.js image with --platform linux/arm64: BuildKit's summary at the end, with the failed RUN step, the Dockerfile lines around it and the final ERROR. BuildKit's 30 progress lines before the summary are left out.",
     sample: `$ docker build --progress=plain --platform linux/arm64 -t orders-api .
 ------
  > [4/4] RUN npm install --omit=dev:
