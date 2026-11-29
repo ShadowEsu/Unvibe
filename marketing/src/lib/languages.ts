@@ -839,7 +839,7 @@ export const languages: Language[] = [
   },
   {
     id: "node-econnrefused",
-    name: "Node ECONNREFUSED error",
+    name: "Node connection error",
     categories: ["backend"],
     blurb: "What Node.js prints when a connection is refused: connect ECONNREFUSED with the address and port, and the AggregateError it gives when localhost has 2 addresses.",
     concepts: ["the message", "check the port", "the fix that worked", "localhost vs 127.0.0.1"],
