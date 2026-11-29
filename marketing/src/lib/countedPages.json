@@ -25,6 +25,7 @@
   "/explain/curl",
   "/explain/dart",
   "/explain/dns-records",
+  "/explain/docker-compose",
   "/explain/env",
   "/explain/eslint-config",
   "/explain/find",

@@ -4345,6 +4345,72 @@ Caused by: java.lang.NumberFormatException: For input string: " 3"
     watchOut:
       "A catch block that throws a new exception can drop the cause. With `e` taken out of `new IllegalStateException(\"Bad row \" + (i + 1) + \" in \" + file.getFileName(), e)`, the program printed only the first 4 lines of the trace: the message and 3 frames, with no `Caused by:` and nothing about `\" 3\"`. With `e` passed along, the cause and the line that failed were there. When an AI tool writes a catch that throws something new, check that the old exception is passed in.",
   },
+  {
+    id: "docker-compose",
+    fileName: "docker-compose.yml",
+    published: "2026-11-28",
+    heading: "docker-compose.yml files",
+    title: "docker-compose.yml explained, line by line",
+    related: ["yaml", "env", "sql", "bash"],
+    lead: "Paste the docker-compose.yml your AI wrote and Vibe explains what each service runs, where its settings come from and what starts first, so you can tell whether it does what you asked.",
+    description:
+      "Paste a docker-compose.yml and get a plain English explanation, free online. The sample runs a web app with Postgres, a .env password and a named volume.",
+    sampleSummary: "A web app built from the folder's Dockerfile and a Postgres 16 database, sharing a password from .env, with the database's data in a named volume.",
+    sample: `version: "3.8"
+
+services:
+  web:
+    build: .
+    ports:
+      - "8000:8000"
+    environment:
+      DATABASE_URL: postgres://app:\${POSTGRES_PASSWORD}@db:5432/app
+    depends_on:
+      - db
+  db:
+    image: postgres:16
+    environment:
+      POSTGRES_USER: app
+      POSTGRES_PASSWORD: \${POSTGRES_PASSWORD}
+      POSTGRES_DB: app
+    ports:
+      - "5432:5432"
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+
+volumes:
+  pgdata:`,
+    shows: [
+      {
+        concept: "services",
+        text: "`web` and `db` are 2 containers Compose starts together. `web` is built from the Dockerfile in the same folder (`build: .`), and `db` runs the published `postgres:16` image. Compose puts both on one network, `shop_default` for a folder called shop, where Docker's docs say each container is discoverable by its service name. That is why the URL says `@db:5432` and not `localhost`.",
+      },
+      {
+        concept: "variable substitution",
+        text: "`${POSTGRES_PASSWORD}` is filled in from your shell or from a `.env` file next to the Compose file before anything starts. With a `.env` holding a test value, `docker compose config` showed that value in both places, in `POSTGRES_PASSWORD` and inside `DATABASE_URL`.",
+      },
+      {
+        concept: "depends_on",
+        text: "`depends_on: - db` means `db` is started first, nothing more. Compose read it as `condition: service_started`, and Docker's docs say Compose waits until a container is running, not until it's ready, so `web` can try to connect before Postgres accepts connections. A `healthcheck` on `db` plus `condition: service_healthy` under `depends_on` makes `web` wait, and Compose accepted that version too.",
+      },
+      {
+        concept: "ports",
+        text: "`\"8000:8000\"` maps port 8000 on your computer to port 8000 in the container. `\"5432:5432\"` does the same for the database, and with no host address Docker's docs say it publishes on all host addresses, so other machines that can reach yours can reach the database too. `web` doesn't need that mapping: containers reach `db` over the Compose network. `\"127.0.0.1:5432:5432\"` came out as `host_ip: 127.0.0.1`, which keeps the port to your own machine.",
+      },
+      {
+        concept: "named volumes",
+        text: "`pgdata` keeps the database's files in a Docker volume, outside the container. Its real name starts with the project name, which by default is the folder's name: in a folder called shop it came out as `shop_pgdata`, and with `-p myproject` as `myproject_pgdata`. Run the same file from a folder with another name and it uses a different volume, so the data you saved before isn't the data you see.",
+      },
+    ],
+    notes: [
+      "`version: \"3.8\"` does nothing in current Compose. Compose v5.0.2 printed `the attribute \\`version\\` is obsolete, it will be ignored` and read the rest of the file.",
+      "With the `volumes:` block at the bottom taken out, Compose refused the file: `service \"db\" refers to undefined volume pgdata: invalid compose project`.",
+      "With a tab in front of `db:`, Compose stopped with `yaml: line 11: found a tab character that violates indentation`. Compose files are YAML, so spaces set the nesting.",
+      "Checked with `docker compose config` in Docker Compose v5.0.2 on Linux, which reads and resolves the file without starting containers. It doesn't check that the image exists or that the app starts.",
+    ],
+    watchOut:
+      "A missing password doesn't stop Compose. With no `.env` and nothing set in the shell, it printed `The \"POSTGRES_PASSWORD\" variable is not set. Defaulting to a blank string.` twice, made the URL `postgres://app:@db:5432/app` and still exited with code 0. Writing `${POSTGRES_PASSWORD:?set it in .env}` in the URL made it stop instead, with `required variable POSTGRES_PASSWORD is missing a value: set it in .env` and exit code 1.",
+  },
 ];
 
 /** The languages.ts entry behind a page. */
