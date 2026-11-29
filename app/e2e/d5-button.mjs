@@ -3451,8 +3451,14 @@ async function runAv(ctx) {
   for (const s of said) note('SHOULD-402e pass', s);
   log(total === 2 * AV_N && reads >= total, `SHOULD-402e: the ${2 * AV_N} selections in Chrome and Notepad were each read (a powershell.exe running UvWalk), so Defender watched the reads`,
     `${total} selection(s) made, ${reads} read(s); Unvibe's other new child processes: ${kids.filter((k) => k.name !== 'uiaread').map((k) => k.name).join(', ') || 'none'}; the first read's command line ${existsSync(cmdFile) ? 'kept in uia-read-cmdline.txt' : 'NOT caught'}`);
-  log(fresh.size === 0, 'SHOULD-402e: no prompt: no new titled window from any process but Chrome, Notepad and Unvibe during the selections',
-    fresh.size ? [...fresh.values()].map((w) => `${w.name} "${w.title}"`).join('; ') : `windows listed ${2 * Math.ceil(AV_N / 5) + 3} times`);
+  // A prompt: a window from Windows' security processes, or one whose title speaks of a threat or a block. Other new
+  // windows (run 46235944483: a wsl.exe console window appeared on the arm image during the passes) are listed, not judged.
+  const isPrompt = (w) => /^(SecurityHealth\w*|SecHealthUI|smartscreen|MpCmdRun|MsMpEng|MpDefenderCoreService|consent|WindowsSecurity|Defender\w*)$/i.test(w.name)
+    || /defender|security|virus|threat|malware|smartscreen|blocked|protected your pc/i.test(w.title);
+  const prompts = [...fresh.values()].filter(isPrompt);
+  const others = [...fresh.values()].filter((w) => !isPrompt(w));
+  log(prompts.length === 0, 'SHOULD-402e: no prompt during the selections: no window from Windows\' security processes and none about a threat or a block',
+    `${prompts.map((w) => `${w.name} "${w.title}"`).join('; ') || 'none'}; other new titled windows (not judged): ${others.map((w) => `${w.name} "${w.title}"`).join('; ') || 'none'}; windows listed ${2 * Math.ceil(AV_N / 5) + 3} times`);
 }
 
 // --- SHOULD-402c (the lead's review of #402): what select anywhere costs the apps it reads ---------------------------

@@ -987,6 +987,8 @@ jobs:
       - name: Turn Microsoft Defender back on (d5=auto-defender or anywhere-av, Windows)
         if: (inputs.d5 == 'auto-defender' || inputs.d5 == 'anywhere-av') && matrix.label == 'windows'
         shell: pwsh
+        env:
+          D5: ${{ inputs.d5 }}
         run: |
           $out = "$env:RUNNER_TEMP\d5"; New-Item -ItemType Directory -Force $out | Out-Null
           $rep = "$out\report-defender.txt"
@@ -1021,11 +1023,14 @@ jobs:
           $t = Get-Date
           $sample = 'AMSI Test Sa' + 'mple: 7e72c3ce-861b-4339-8740-0ac1484f1386'
           $enc = [Convert]::ToBase64String([Text.Encoding]::Unicode.GetBytes("'$sample'"))
+          # The same sample built at run time and given to Invoke-Expression, which AMSI scans as it runs.
+          $enc2 = [Convert]::ToBase64String([Text.Encoding]::Unicode.GetBytes('$x = ''AMSI Test Sa'' + ''mple: 7e72c3ce-861b-4339-8740-0ac1484f1386''; Invoke-Expression "''$x''"'))
           $blocked = $false; $tries = 0; $res = ''
           while (-not $blocked -and $tries -lt 8) {
             $tries++
             $res = (& powershell.exe -NoProfile -NonInteractive -EncodedCommand $enc 2>&1 | Out-String).Trim()
             $blocked = $res -match 'malicious content'
+            if (-not $blocked) { $res2 = (& powershell.exe -NoProfile -NonInteractive -EncodedCommand $enc2 2>&1 | Out-String).Trim(); $blocked = $res2 -match 'malicious content' }
             if (-not $blocked) { Start-Sleep -Seconds 15 }
           }
           # Run 44987641368 (windows-latest): powershell.exe never blocked it. The same in pwsh 7 tells whether AMSI is off
@@ -1034,18 +1039,47 @@ jobs:
           Say "pwsh 7 given the same sample: $(if ($resP -match 'malicious content') { 'blocked' } else { 'NOT blocked' }); $((Get-CimInstance Win32_OperatingSystem).Caption) $([Environment]::OSVersion.Version); Defender platform $($st.AMProductVersion), service $($st.AMServiceVersion)"
           $eicar = Join-Path $env:RUNNER_TEMP 'qa-eicar.txt'
           try { [IO.File]::WriteAllText($eicar, 'X5O!P%@AP[4\PZX54(P^)7CC)7}$EICAR' + '-STANDARD-ANTIVIRUS-TEST-FILE!$H+H*') } catch { }
-          Start-Sleep -Seconds 8
+          # The EICAR detection can come tens of seconds later (windows-11-arm, run 46235944483: logged inside the check's
+          # window), so its event is waited for (up to 90 s) before the window opens.
+          $ev = @(); $waited = 0
+          while (-not $ev.Count -and $waited -lt 90) {
+            Start-Sleep -Seconds 3; $waited += 3
+            $ev = @(Get-WinEvent -FilterHashtable @{ LogName = 'Microsoft-Windows-Windows Defender/Operational'; Id = 1116, 1117; StartTime = $t } -ErrorAction SilentlyContinue)
+          }
+          Start-Sleep -Seconds 5
+          $ev = @(Get-WinEvent -FilterHashtable @{ LogName = 'Microsoft-Windows-Windows Defender/Operational'; Id = 1116, 1117; StartTime = $t } -ErrorAction SilentlyContinue)
           $eicarGone = -not (Test-Path $eicar)
           Remove-Item -Force $eicar -ErrorAction SilentlyContinue
-          $ev = @(Get-WinEvent -FilterHashtable @{ LogName = 'Microsoft-Windows-Windows Defender/Operational'; Id = 1116, 1117; StartTime = $t } -ErrorAction SilentlyContinue)
           $names = @($ev | ForEach-Object { (($_.Message -split "`n") | Where-Object { $_ -match '^\s*Name:' } | Select-Object -First 1) -replace '^\s*Name:\s*', '' } | ForEach-Object { $_.Trim() } | Sort-Object -Unique)
-          Say "control: powershell.exe given the AMSI test sample: $(if ($blocked) { "blocked (try $tries)" } else { "NOT blocked in $tries tries over about $($tries * 15) s ($($res.Substring(0, [Math]::Min(120, $res.Length))))" }); the EICAR test file $(if ($eicarGone) { 'removed' } else { 'NOT removed' }) 8 s after it was written; Defender/Operational 1116/1117 since: $($ev.Count)$(if ($names) { " ($($names -join ', '))" })"
-          if ($st.RealTimeProtectionEnabled -and $st.AMRunningMode -eq 'Normal' -and $blocked -and $ev.Count -gt 0) { 'ready' | Set-Content "$env:RUNNER_TEMP\defender-ready.txt" }
+          Say "control: powershell.exe given the AMSI test sample (as a script and through Invoke-Expression): $(if ($blocked) { "blocked (try $tries)" } else { "NOT blocked in $tries tries over about $($tries * 15) s ($($res.Substring(0, [Math]::Min(120, $res.Length))))" }); the EICAR test file $(if ($eicarGone) { 'removed' } else { 'NOT removed' }) $($waited + 5) s after it was written; Defender/Operational 1116/1117 since: $($ev.Count)$(if ($names) { " ($($names -join ', '))" })"
+          # SHOULD-384c needs both controls. SHOULD-402e (anywhere-av) needs real-time file scanning (EICAR); without the
+          # AMSI control it judges real-time and behaviour monitoring, and says the reads' script scanning is untested.
+          $av = $env:D5 -eq 'anywhere-av'
+          if ($blocked) { 'blocked' | Set-Content "$env:RUNNER_TEMP\defender-amsi.txt" }
+          if ($st.RealTimeProtectionEnabled -and $st.AMRunningMode -eq 'Normal' -and $ev.Count -gt 0 -and ($blocked -or $av)) { 'ready' | Set-Content "$env:RUNNER_TEMP\defender-ready.txt" }
           else { Say 'NOTE  Defender is not in a working real-time state on this runner (above), so the Defender row will be untestable; the rows still run' }
           Start-Sleep -Seconds 2
           $t0 = (Get-Date).ToUniversalTime().ToString('o')
           $t0 | Set-Content "$env:RUNNER_TEMP\defender-t0.txt"
           Say "the check's window opens at $t0"
+
+      # d5=anywhere-av: the windows-11-arm image's interactive desktop opens on Windows' first-logon privacy screen
+      # (run 46235944483: "Choose privacy settings for your device" over the whole screen, so no click reached Chrome or
+      # Notepad). The privacy experience is turned off by policy and its host closed; the titled windows are listed
+      # before and after.
+      - name: Clear the first-logon screen (d5=anywhere-av, Windows)
+        if: inputs.d5 == 'anywhere-av' && matrix.label == 'windows'
+        shell: pwsh
+        run: |
+          function Wins { (Get-Process | Where-Object { $_.MainWindowHandle -ne 0 -and $_.MainWindowTitle } | ForEach-Object { "$($_.ProcessName) ""$($_.MainWindowTitle)""" }) -join '; ' }
+          "titled windows before: $(Wins)"
+          New-Item -Path 'HKLM:\SOFTWARE\Policies\Microsoft\Windows\OOBE' -Force | Out-Null
+          Set-ItemProperty -Path 'HKLM:\SOFTWARE\Policies\Microsoft\Windows\OOBE' -Name DisablePrivacyExperience -Value 1 -Type DWord
+          New-Item -Path 'HKCU:\Software\Microsoft\Windows\CurrentVersion\UserProfileEngagement' -Force | Out-Null
+          Set-ItemProperty -Path 'HKCU:\Software\Microsoft\Windows\CurrentVersion\UserProfileEngagement' -Name ScoobeSystemSettingEnabled -Value 0 -Type DWord
+          foreach ($n in 'WWAHost', 'UserOOBEBroker', 'CloudExperienceHostBroker') { Get-Process -Name $n -ErrorAction SilentlyContinue | ForEach-Object { "closing $($_.ProcessName) ($($_.Id)) ""$($_.MainWindowTitle)"""; Stop-Process -Id $_.Id -Force } }
+          Start-Sleep -Seconds 3
+          "titled windows after: $(Wins)"
 
       # d5=anywhere*: Slack for SHOULD-402c (the lead's review of #402: Slack's and Chrome's CPU and memory before and
       # after 20 selections). Slack's own current installer, no account (its sign-in window is what gets selected); not
@@ -1155,13 +1189,17 @@ jobs:
           $min = if ($av) { 20 } else { 10 }
           $reads = if (Test-Path $readsF) { [int](Get-Content $readsF -TotalCount 1) } else { 0 }
           $st = Get-MpComputerStatus
-          $det = @(Get-MpThreatDetection -ErrorAction SilentlyContinue | Where-Object { $_.InitialDetectionTime -ge $t0 })
+          # The EICAR control's own detection (written before the window opened) is listed, never judged.
+          $isCtl = '(?i)EICAR|qa-eicar'
+          $det = @(Get-MpThreatDetection -ErrorAction SilentlyContinue | Where-Object { $_.InitialDetectionTime -ge $t0 -and "$(@($_.Resources) -join ' ')" -notmatch $isCtl })
           $ev = @(Get-WinEvent -FilterHashtable @{ LogName = 'Microsoft-Windows-Windows Defender/Operational'; StartTime = $t0 } -ErrorAction SilentlyContinue)
           $ids = ($ev | Group-Object Id | Sort-Object { [int]$_.Name } | ForEach-Object { "$($_.Name) x$($_.Count)" }) -join ', '
           $named = '(?i)unvibe|powershell'
           $bad = @(1006, 1007, 1008, 1015, 1116, 1117, 1118, 1119, 1120, 1121, 1122, 1125, 1126, 1127, 1128, 1160)
           $hits = @($ev | Where-Object { $_.Message -match $named })
-          $other = @($ev | Where-Object { $bad -contains $_.Id -and $_.Message -notmatch $named })
+          $other = @($ev | Where-Object { $bad -contains $_.Id -and $_.Message -notmatch $named -and $_.Message -notmatch $isCtl })
+          $ctl = @($ev | Where-Object { $bad -contains $_.Id -and $_.Message -match $isCtl })
+          if ($ctl.Count) { Say "NOTE  $($ctl.Count) Defender event(s) for the EICAR control landed in the window (not judged)" }
           $detU = @($det | Where-Object { "$($_.ProcessName) $(@($_.Resources) -join ' ')" -match $named })
           foreach ($h in @($hits + $other) | Select-Object -First 8) { $m = $h.Message -replace '\s+', ' '; Say "  event $($h.Id) at $($h.TimeCreated.ToUniversalTime().ToString('HH:mm:ss'))Z: $($m.Substring(0, [Math]::Min(300, $m.Length)))" }
           foreach ($d in $det | Select-Object -First 5) { $th = Get-MpThreat -ThreatID $d.ThreatID -ErrorAction SilentlyContinue; Say "  detection $($th.ThreatName) at $($d.InitialDetectionTime.ToUniversalTime().ToString('HH:mm:ss'))Z: $($d.ProcessName) $(@($d.Resources) -join ' ')" }
@@ -1175,6 +1213,7 @@ jobs:
           if ($detU.Count -or $hits.Count) { Say "FAIL  ${row}: Defender logged Unvibe or powershell.exe in the window; $detail"; exit 1 }
           if ($av -and ($det.Count -or $other.Count)) { Say "FAIL  ${row}: Defender detected something in the window (any detection is a fail); $detail"; exit 1 }
           Say "PASS  ${row}: Defender at its defaults saw the reads and logged nothing for Unvibe or powershell.exe$(if ($av) { ', and detected nothing at all' }); $detail"
+          if ($av -and -not (Test-Path "$env:RUNNER_TEMP\defender-amsi.txt")) { Say "NOT TESTABLE  ${row} script scanning: the AMSI control was not blocked on this runner, so whether Defender's script scanning (AMSI) would flag the reads' PowerShell is not shown here; real-time file scanning (EICAR) and behaviour monitoring were on" }
 
       # d5=anywhere-av, SHOULD-402e's third-party antivirus: ClamAV (Cisco Talos, GPL; the zip for this runner's
       # architecture from its GitHub release, sha256 printed), signatures fresh from freshclam, scanning Unvibe's install,
