@@ -176,7 +176,7 @@ export default async function AlternativesAiCodeExplainersPage() {
           Paste-box tools such as CodeConvert and Contral&apos;s free web tool are the quickest way to explain a one-off
           snippet in your browser. GitHub Copilot Chat answers in the editors and apps GitHub lists for it, and Cursor&apos;s
           Ask mode in the Cursor editor. ChatGPT answers in a chat; its desktop app on macOS and Windows can send it the
-          front window, and on a Mac ChatGPT Classic can read code in supported editors and terminals. Unvibe explains code
+          front window, and, on a Mac, ChatGPT Classic can read code in supported editors and terminals. Unvibe explains code
           you select in any app on Mac or Windows, at the depth you pick, and Test me can check you.
         </p>
       </section>
