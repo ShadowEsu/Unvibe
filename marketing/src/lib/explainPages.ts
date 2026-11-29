@@ -3267,7 +3267,7 @@ Node.js v25.7.0`,
     shows: [
       {
         concept: "the message",
-        text: "`Error: listen EACCES: permission denied 0.0.0.0:80` means the system refused the `listen` call: the program asked to open port 80 on every address and wasn't allowed to. The fields at the end say the same in parts: `code: 'EACCES'`, `syscall: 'listen'` and `port: 80`. The one line from the project is `/home/dev/status-app/server.js:12:8`, the `server.listen` call; the run ended with exit code 1.",
+        text: "`Error: listen EACCES: permission denied 0.0.0.0:80` means the system refused the `listen` call: the program asked to open port 80 on every IPv4 address and wasn't allowed to. The fields at the end say the same in parts: `code: 'EACCES'`, `syscall: 'listen'` and `port: 80`. The one line from the project is `/home/dev/status-app/server.js:12:8`, the `server.listen` call; the run ended with exit code 1.",
       },
       {
         concept: "why port 80",
@@ -3328,7 +3328,7 @@ Node.js v25.7.0`,
       },
       {
         concept: "the fix that worked",
-        text: "`NODE_EXTRA_CA_CERTS=certs/root.pem` added that root to the ones Node.js trusts, and the report printed `Coffee: $3.50` and `Bagel: $2.25` with exit code 0. For curl, `--cacert certs/root.pem` did the same. Get the root certificate from whoever runs the server or proxy.",
+        text: "`NODE_EXTRA_CA_CERTS=certs/root.pem` added that root to the ones Node.js trusts, and the report printed `Coffee: $3.50` and `Bagel: $2.25` with exit code 0. For curl, `--cacert certs/root.pem`, which checks against that file instead of curl's default list, worked too. Get the root certificate from whoever runs the server or proxy.",
       },
       {
         concept: "expired certificates",
@@ -3370,7 +3370,7 @@ IndentationError: unexpected indent`,
       },
       {
         concept: "seeing the whitespace",
-        text: "`cat -A` prints whitespace exactly, with `^I` for a tab and `$` at each line end. Line 8, `qty = int(row[\"qty\"])`, starts after 12 spaces and line 9 after 16, so line 9 sat one level deeper than anything that opened a block.",
+        text: "`cat -A` prints whitespace exactly, with `^I` for a tab and `$` at each line end. Line 8, `qty = int(row[\"qty\"])`, starts after 12 spaces and line 9 after 16, so line 9 sat one level deeper than line 8, which doesn't open a block.",
       },
       {
         concept: "the fix that worked",
