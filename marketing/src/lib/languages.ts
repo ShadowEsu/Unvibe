@@ -971,10 +971,10 @@ export const languages: Language[] = [
     id: "sql-group-by",
     name: "SQL GROUP BY error",
     categories: ["data", "backend"],
-    blurb: "What SQL's must appear in the GROUP BY clause error means: a selected column has several values per group, so pick an aggregate or group by a key.",
+    blurb: "What SQL's must appear in the GROUP BY clause error means: a selected column could have several values per group, so pick an aggregate or group by a key.",
     concepts: ["the message", "one row, many values", "the fix that worked", "grouping by the key"],
     frameworks: ["PostgreSQL", "MySQL", "SQLite", "Supabase"],
-    learningPath: ["Read which column has many values", "Aggregate it: COUNT, MAX, FILTER", "Group by a primary key", "Know that SQLite picks a value"],
+    learningPath: ["Read which column could have many values", "Aggregate it: COUNT, MAX, FILTER", "Group by a primary key", "Know that SQLite picks a value"],
     sample: `psql:revenue.sql:6: ERROR:  column "o.status" must appear in the GROUP BY clause or be used in an aggregate function`,
   },
   {

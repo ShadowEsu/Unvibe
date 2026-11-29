@@ -5010,7 +5010,7 @@ tar -xzf site-backup.tar.gz -C ~/restore my-site/package.json`,
     lead: "Paste a Node.js heap error, such as FATAL ERROR: JavaScript heap out of memory, and Vibe explains it in plain English: what filled the heap, why a bigger limit only delays it and how to hold less at once.",
     description:
       "Paste a Node.js JavaScript heap out of memory crash and get it explained in plain English. The sample is an export job that loads 3 million orders at once.",
-    sampleSummary: "What Node.js 25 printed when an export job running with a 128 MB heap loaded 3 million orders into one array before writing a CSV: its progress, V8's last garbage collection and the fatal error. The native stack trace printed below it is left out.",
+    sampleSummary: "What Node.js 25 printed when an export job running with a 128 MB heap tried to load 3 million orders into one array before writing a CSV: its progress, V8's last garbage collection and the fatal error. The native stack trace printed below it is left out.",
     sample: `$ node export.js
 loaded 500000 orders
 loaded 1000000 orders
@@ -5052,7 +5052,7 @@ FATAL ERROR: Ineffective mark-compacts near heap limit Allocation failed - JavaS
     heading: "SQL GROUP BY errors",
     title: "SQL: must appear in the GROUP BY clause, explained",
     related: ["sql", "sql-joins", "sqlite", "supabase-rls"],
-    lead: "Paste a SQL GROUP BY error, such as column must appear in the GROUP BY clause, and Vibe explains it in plain English: why the column has no single value per group and the fixes that keep your totals right.",
+    lead: "Paste a SQL GROUP BY error, such as column must appear in the GROUP BY clause, and Vibe explains it in plain English: why the column could have more than one value per group and the fixes that keep your totals right.",
     description:
       "Paste a SQL GROUP BY error and get it explained in plain English. The sample is a revenue per customer report that also selects each order's status.",
     sampleSummary: "What PostgreSQL 19 printed for a report of revenue per customer that grouped by name but also selected each order's status: the query as psql read it, then the error and the column it marks. Nothing is left out.",
