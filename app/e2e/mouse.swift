@@ -45,6 +45,10 @@
 //                                     of the needle's first and last character (AXBoundsForRange); exit 1 if none
 //   mouse axsel <pid>                 that app's focused element: its role and AXSelectedText (length and the first
 //                                     400 characters), as one JSON line; what the app gives through Accessibility
+//   mouse axtexts <pid>               plain static text in that app's windows (none inside a link, button or field),
+//                                     top to bottom: "x y w h<TAB>text"; turns the app's tree on as a screen reader
+//                                     does (AXManualAccessibility for Electron) and waits for it, up to 4 x 2.5 s
+//   mouse cpu                         the machine's CPU time since boot over all cores, in seconds: "busy all"
 import AppKit
 import Carbon
 import CoreGraphics
@@ -219,6 +223,27 @@ func axBounds(_ e: AXUIElement, _ location: Int, _ length: Int) -> CGRect? {
         let o = out, CFGetTypeID(o) == AXValueGetTypeID() else { return nil }
   var rect = CGRect.zero
   return AXValueGetValue(o as! AXValue, .cgRect, &rect) ? rect : nil
+}
+/// An element's screen box from AXPosition and AXSize (points, top-left origin).
+func axFrame(_ e: AXUIElement) -> CGRect? {
+  guard let p = axValue(e, kAXPositionAttribute), CFGetTypeID(p) == AXValueGetTypeID(),
+        let s = axValue(e, kAXSizeAttribute), CFGetTypeID(s) == AXValueGetTypeID() else { return nil }
+  var origin = CGPoint.zero
+  var size = CGSize.zero
+  guard AXValueGetValue(p as! AXValue, .cgPoint, &origin), AXValueGetValue(s as! AXValue, .cgSize, &size) else { return nil }
+  return CGRect(origin: origin, size: size)
+}
+/// Plain static text under `e` with its screen box, at most 60: none inside a link, button or field, where a drag
+/// could press or change something.
+func axTexts(_ e: AXUIElement, _ inControl: Bool, _ depth: Int, _ out: inout [(CGRect, String)]) {
+  if depth > 60 || out.count >= 60 { return }
+  let role = axValue(e, kAXRoleAttribute) as? String ?? ""
+  let control = inControl || ["AXLink", "AXButton", "AXTextField", "AXTextArea", "AXComboBox", "AXPopUpButton", "AXCheckBox", "AXRadioButton", "AXMenuButton"].contains(role)
+  if role == "AXStaticText", !control, let v = axValue(e, kAXValueAttribute) as? String,
+     v.trimmingCharacters(in: .whitespacesAndNewlines).count >= 12, let r = axFrame(e), r.width >= 60, r.height >= 8 {
+    out.append((r, v))
+  }
+  for c in (axValue(e, kAXChildrenAttribute) as? [AXUIElement]) ?? [] { axTexts(c, control, depth + 1, &out) }
 }
 
 // AppKit up (no Dock icon, never activated): without it NSCursor.iBeam read as hot 0,0, 0×0 in this command-line tool
@@ -424,6 +449,32 @@ case "axsel" where a.count > 2:
     text = axValue(fe, kAXSelectedTextAttribute) as? String ?? ""
   }
   printJSON(["role": role, "len": (text as NSString).length, "text": String(text.prefix(400))])
+case "axtexts" where a.count > 2:
+  guard let pid = pid_t(a[2]) else { exit(2) }
+  let ax = AXUIElementCreateApplication(pid)
+  AXUIElementSetMessagingTimeout(ax, 5)
+  _ = axValue(ax, kAXRoleAttribute)
+  AXUIElementSetAttributeValue(ax, "AXManualAccessibility" as CFString, kCFBooleanTrue)
+  var found: [(CGRect, String)] = []
+  for _ in 0..<4 where found.isEmpty {
+    Thread.sleep(forTimeInterval: 2.5)
+    for w in (axValue(ax, kAXWindowsAttribute) as? [AXUIElement]) ?? [] { axTexts(w, false, 0, &found) }
+  }
+  for (r, s) in found.sorted(by: { $0.0.minY < $1.0.minY }) {
+    let one = s.replacingOccurrences(of: "\n", with: " ").replacingOccurrences(of: "\t", with: " ")
+    print("\(Int(r.minX.rounded())) \(Int(r.minY.rounded())) \(Int(r.width.rounded())) \(Int(r.height.rounded()))\t\(one.prefix(80))")
+  }
+case "cpu":
+  // host_statistics' CPU ticks (CLK_TCK a second) over all cores: user, system, idle, nice.
+  var load = host_cpu_load_info()
+  var count = mach_msg_type_number_t(MemoryLayout<host_cpu_load_info>.stride / MemoryLayout<integer_t>.stride)
+  let kr = withUnsafeMutablePointer(to: &load) {
+    $0.withMemoryRebound(to: integer_t.self, capacity: Int(count)) { host_statistics(mach_host_self(), HOST_CPU_LOAD_INFO, $0, &count) }
+  }
+  guard kr == KERN_SUCCESS else { exit(1) }
+  let hz = Double(sysconf(Int32(_SC_CLK_TCK)))
+  let busy = Double(load.cpu_ticks.0) + Double(load.cpu_ticks.1) + Double(load.cpu_ticks.3)
+  print(String(format: "%.2f %.2f", busy / hz, (busy + Double(load.cpu_ticks.2)) / hz))
 default:
   exit(2)
 }

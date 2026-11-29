@@ -166,7 +166,7 @@ import { readPng, rgbDiff } from './png.mjs';
 import { chromium } from 'playwright';
 import { execFileSync, spawn } from 'node:child_process';
 import { createHash } from 'node:crypto';
-import { existsSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, writeFileSync } from 'node:fs';
+import { appendFileSync, existsSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { lookup } from 'node:dns/promises';
 import { tmpdir } from 'node:os';
 import path from 'node:path';
@@ -205,7 +205,11 @@ mkdirSync(netDir, { recursive: true });
 
 const report = [];
 let n = 0;
-const line = (s) => { report.push(s); console.log(s); };
+// Each line also lands in progress-d5-<os>.txt as it comes, with the time, so a run stopped by its step's time limit
+// (run 46216566166's Windows job hung with no report and no log) still uploads how far it got.
+const progressFile = path.join(out, `progress-d5-${os}.txt`);
+const progress = (s) => { try { appendFileSync(progressFile, `${new Date().toISOString().slice(11, 19)}  ${s}\n`); } catch { /* the report still has it */ } };
+const line = (s) => { report.push(s); console.log(s); progress(s); };
 const log = (ok, step, detail = '') => line(`${ok ? 'PASS' : 'FAIL'}  ${step}${detail ? `: ${detail}` : ''}`);
 const note = (step, detail = '') => line(`NOTE  ${step}${detail ? `: ${detail}` : ''}`);
 /** A row the runner can't judge, with the reason (counted apart from PASS and FAIL). */
@@ -2080,8 +2084,10 @@ let personN = 0;
 /** The person's own clipboard text for one row (made up, different each time). */
 const person = () => `qa-person-clip-${++personN}-${Date.now().toString(36)}`;
 const TYPED = 'qatyped';
-/** X0 / Y0: auto mode through Settings' own calls (the main window is Settings' window). Alone, with the button off,
- * it records nothing; with the button ("Turn on both": withButton) main records both choices in one write. */
+/** X0 / Y0 / Z0 / W0: auto mode through Settings' own calls (the main window is Settings' window). Alone, with the
+ * button off, it records nothing; with the button ("Turn on both": withButton) main records both choices in one write,
+ * under the build's copy version (2026-11-21 on 0.1.56, 2026-11-30 from 0.1.57). For Z and W it must also say it
+ * works in every app (`anywhere`, #402: only under the any-app copy). */
 async function autoOn(app, companion, tag) {
   const alone = await companion.evaluate(() => window.unvibe.setBubble('auto', true));
   const file0 = existsSync(bubbleFileOf(tag));
@@ -2091,10 +2097,12 @@ async function autoOn(app, companion, tag) {
   const g = rec.find((c) => c.item === 'ghost');
   const a = rec.find((c) => c.item === 'auto');
   const helper = await waitFor(async () => { const h = processTree(app.process.pid).filter(isHelper); return h.length ? h : null; }, 10000, 500);
+  const anywhere = tag === 'z' || tag === 'w';
   log(alone?.ghost === false && alone?.auto === false && !file0 && both?.ghost === true && both?.auto === true && rec.length === 2
-    && g?.on === true && a?.on === true && g.copyVersion === '2026-11-21' && a.copyVersion === '2026-11-21' && g.at === a.at && Boolean(helper),
-  `${tag.toUpperCase()}0: auto mode turns on only with the button ("Turn on both"), both choices recorded in one write`,
-  `alone, the button off: ghost ${alone?.ghost}, auto ${alone?.auto}, unvibe-bubble.json ${file0 ? 'on file' : 'none'}; with the button: ghost ${both?.ghost}, auto ${both?.auto}; ${rec.length} choice(s): ${rec.map((c) => `${c.item} ${c.on} ${c.copyVersion} ${c.at}`).join('; ')}; helper ${helper ? helper.map((p) => `${p.name}#${p.pid}`).join(', ') : 'not running in 10 s'}`);
+    && g?.on === true && a?.on === true && g.copyVersion === a.copyVersion && a.copyVersion >= '2026-11-21' && g.at === a.at && Boolean(helper)
+    && (!anywhere || both?.anywhere === true),
+  `${tag.toUpperCase()}0: auto mode turns on only with the button ("Turn on both"), both choices recorded in one write${anywhere ? ', and it works in every app' : ''}`,
+  `alone, the button off: ghost ${alone?.ghost}, auto ${alone?.auto}, unvibe-bubble.json ${file0 ? 'on file' : 'none'}; with the button: ghost ${both?.ghost}, auto ${both?.auto}, every app ${both?.anywhere}; ${rec.length} choice(s): ${rec.map((c) => `${c.item} ${c.on} ${c.copyVersion} ${c.at}`).join('; ')}; helper ${helper ? helper.map((p) => `${p.name}#${p.pid}`).join(', ') : 'not running in 10 s'}`);
 }
 /** The app's own "an explanation started" moments: startReview sends shortcut:fired to the main window first thing,
  * for a press, the shortcut and an auto start alike. */
@@ -2761,7 +2769,8 @@ let chromeS = null; // { browser, page, off: { dx, dy } }
 async function chromeFront() {
   if (os === 'mac') execFileSync('open', ['-a', 'Google Chrome']);
   else {
-    try { uia('front', 'QA select anywhere'); } catch (e) { note('Chrome to the front', short(e)); }
+    // Win32 only: a UI Automation call would turn Chrome's own tree on before Unvibe's first read (SHOULD-402c).
+    try { win32('front', 'chrome'); } catch (e) { note('Chrome to the front', short(e)); }
   }
   await sleep(700);
 }
@@ -2830,6 +2839,76 @@ async function chromeBox(id) {
 }
 const chromeSelection = () => chromeS.page.evaluate(() => getSelection().toString()).catch(() => '');
 
+// Windows, Win32 only (no UI Automation, so no app's accessibility tree turns on): a process's main window (its box,
+// brought to the front), CPU time and memory per process name with the machine's CPU time (GetSystemTimes), and the
+// child processes of one process (Unvibe's readers, SHOULD-402c).
+const winScript = path.join(TMP, 'unvibe-d5-win.ps1');
+if (os === 'windows') writeFileSync(winScript, [
+  "param([string]$Cmd, [string]$Who = 'none')",
+  "$ErrorActionPreference = 'Stop'",
+  'Add-Type @"',
+  'using System; using System.Runtime.InteropServices;',
+  'public struct QaRect { public int L; public int T; public int R; public int B; }',
+  'public class QaW32 {',
+  '  [DllImport("user32.dll")] public static extern bool SetProcessDPIAware();',
+  '  [DllImport("user32.dll")] public static extern bool GetWindowRect(IntPtr h, out QaRect r);',
+  '  [DllImport("user32.dll")] public static extern bool SetForegroundWindow(IntPtr h);',
+  '  [DllImport("user32.dll")] public static extern bool ShowWindow(IntPtr h, int c);',
+  '  [DllImport("user32.dll")] public static extern bool IsIconic(IntPtr h);',
+  '  [DllImport("user32.dll")] public static extern void keybd_event(byte vk, byte scan, uint flags, IntPtr extra);',
+  '  [DllImport("kernel32.dll")] public static extern bool GetSystemTimes(out long idle, out long kernel, out long user); }',
+  '"@',
+  '[void][QaW32]::SetProcessDPIAware()',
+  'function MainWin($name) { Get-Process -Name $name -ErrorAction SilentlyContinue | Where-Object { $_.MainWindowHandle -ne 0 } | Sort-Object StartTime | Select-Object -First 1 }',
+  "if ($Cmd -eq 'rect') {",
+  '  $p = MainWin $Who',
+  "  if (-not $p) { '{\"error\":\"no window\"}'; exit 0 }",
+  '  $r = New-Object QaRect',
+  '  [void][QaW32]::GetWindowRect($p.MainWindowHandle, [ref]$r)',
+  '  @{ x = $r.L; y = $r.T; w = $r.R - $r.L; h = $r.B - $r.T; pid = $p.Id; title = $p.MainWindowTitle } | ConvertTo-Json -Compress; exit 0',
+  '}',
+  "if ($Cmd -eq 'front') {",
+  '  $p = MainWin $Who',
+  "  if (-not $p) { '{\"error\":\"no window\"}'; exit 0 }",
+  '  $h = $p.MainWindowHandle',
+  '  if ([QaW32]::IsIconic($h)) { [void][QaW32]::ShowWindow($h, 9) }',
+  '  [QaW32]::keybd_event(0x12, 0, 0, [IntPtr]::Zero); [QaW32]::keybd_event(0x12, 0, 2, [IntPtr]::Zero)',
+  '  @{ ok = [QaW32]::SetForegroundWindow($h) } | ConvertTo-Json -Compress; exit 0',
+  '}',
+  "if ($Cmd -eq 'sample') {",
+  '  $idle = [long]0; $kern = [long]0; $user = [long]0',
+  '  [void][QaW32]::GetSystemTimes([ref]$idle, [ref]$kern, [ref]$user)',
+  '  $apps = @{}',
+  "  foreach ($n in ($Who -split ',')) {",
+  '    $cpu = 0.0; $ws = [long]0; $pv = [long]0; $c = 0',
+  '    foreach ($q in @(Get-Process -Name $n -ErrorAction SilentlyContinue)) { $c++; try { $cpu += $q.TotalProcessorTime.TotalSeconds } catch { }; $ws += $q.WorkingSet64; $pv += $q.PrivateMemorySize64 }',
+  '    $apps[$n] = @{ n = $c; cpu = [Math]::Round($cpu, 2); mem = [Math]::Round($ws / 1MB, 1); priv = [Math]::Round($pv / 1MB, 1) }',
+  '  }',
+  '  @{ busy = [Math]::Round(($kern + $user - $idle) / 1e7, 2); all = [Math]::Round(($kern + $user) / 1e7, 2); apps = $apps } | ConvertTo-Json -Compress -Depth 4; exit 0',
+  '}',
+  "if ($Cmd -eq 'kids') { ConvertTo-Json -Compress -InputObject @(Get-CimInstance Win32_Process -Filter \"ParentProcessId=$Who\" | ForEach-Object { [int]$_.ProcessId }); exit 0 }",
+  "if ($Cmd -eq 'watch') {",
+  '  $seen = @{}',
+  '  while ($true) {',
+  '    foreach ($c in @(Get-CimInstance Win32_Process -Filter "ParentProcessId=$Who" -ErrorAction SilentlyContinue)) {',
+  '      if (-not $seen.ContainsKey([int]$c.ProcessId)) { $seen[[int]$c.ProcessId] = 1; [Console]::Out.WriteLine("$($c.ProcessId) $($c.Name)"); [Console]::Out.Flush() }',
+  '    }',
+  '    Start-Sleep -Milliseconds 300',
+  '  }',
+  '}',
+  "'{\"error\":\"unknown command\"}'",
+].join('\r\n'));
+function win32(cmd, who) {
+  let said;
+  try {
+    said = execFileSync('powershell', ['-NoProfile', '-ExecutionPolicy', 'Bypass', '-File', winScript, cmd, String(who)], { encoding: 'utf8', timeout: 60000, stdio: ['ignore', 'pipe', 'pipe'] }).trim();
+  } catch (e) {
+    const err = String(e.stderr ?? '').trim().split(/\r?\n/).filter(Boolean).slice(0, 4).join(' | ');
+    throw new Error(`Win32 ${cmd} "${who}": ${err || short(e)}`);
+  }
+  return JSON.parse(said.split(/\r?\n/).pop() || '{}');
+}
+
 // Windows: UI Automation (what a screen reader reads) for the native apps' text, their selection, and their windows.
 const uiaScript = path.join(TMP, 'unvibe-d5-uia.ps1');
 if (os === 'windows') writeFileSync(uiaScript, [
@@ -2875,6 +2954,25 @@ if (os === 'windows') writeFileSync(uiaScript, [
   '}',
   "if ($Cmd -eq 'place') { [void][QaWin]::ShowWindow($hw, 9); @{ ok = [QaWin]::MoveWindow($hw, $X, $Y, $W, $H, $true) } | ConvertTo-Json -Compress; exit 0 }",
   "if ($Cmd -eq 'pid') { @{ pid = $win.Current.ProcessId } | ConvertTo-Json -Compress; exit 0 }",
+  '# SHOULD-402c: plain text (not inside a link, button or field) with its box; asking turns Chromium/Electron UIA on.',
+  "if ($Cmd -eq 'texts') {",
+  '  $out = @()',
+  '  $isText = New-Object System.Windows.Automation.PropertyCondition($AE::ControlTypeProperty, [System.Windows.Automation.ControlType]::Text)',
+  '  $walker = [System.Windows.Automation.TreeWalker]::ControlViewWalker',
+  '  for ($try = 0; $try -lt 4 -and $out.Count -eq 0; $try++) {',
+  '    Start-Sleep -Milliseconds 2500',
+  '    foreach ($e in @($win.FindAll($TS::Descendants, $isText))) {',
+  '      try {',
+  '        $n = [string]$e.Current.Name; $r = $e.Current.BoundingRectangle',
+  '        if ($n.Trim().Length -lt 12 -or $r.IsEmpty -or $r.Width -lt 60 -or $r.Height -lt 8) { continue }',
+  '        $up = $walker.GetParent($e)',
+  "        if ($up -and $up.Current.ControlType.ProgrammaticName -match 'Hyperlink|Button|Edit|ComboBox|CheckBox|RadioButton|MenuItem') { continue }",
+  '        $out += @{ x = [int]$r.X; y = [int]$r.Y; w = [int]$r.Width; h = [int]$r.Height; t = $n.Substring(0, [Math]::Min(80, $n.Length)) }',
+  '      } catch { }',
+  '    }',
+  '  }',
+  '  ConvertTo-Json -Compress -Depth 3 -InputObject @($out); exit 0',
+  '}',
   '$needle = [IO.File]::ReadAllText($NeedleFile)',
   '$cond = New-Object System.Windows.Automation.PropertyCondition($AE::IsTextPatternAvailableProperty, $true)',
   'foreach ($e in @($win.FindAll($TS::Subtree, $cond))) {',
@@ -3037,8 +3135,9 @@ const nativeHow = (start, end, g) => (g === 'triple'
 const zNorm = (s) => norm(s).replace(/\s+/g, ' ').trim();
 async function zSpaced(ctx) { const w = ctx.lastUp + 16000 - Date.now(); if (w > 0) await sleep(w); }
 /** One selection (how: { g: 'drag', x1, y1, x2, y2 } or { g: 'triple', x, y }), 16 s after the last one so the spacing
- * never decides a row, then `watch` ms of what came of it. */
-async function zSelect(ctx, how, watch = 6000, onUp = null) {
+ * never decides a row, then `watch` ms of what came of it: 10 s, as the read outside editors may wait 2.3 s once and
+ * gives up at 8 s (#402 readSelectionAnywhere). Its starts count in ctx.seen (see "every auto start" in runZ). */
+async function zSelect(ctx, how, watch = 10000, onUp = null) {
   await zSpaced(ctx);
   const c0 = Date.now();
   let up;
@@ -3046,11 +3145,29 @@ async function zSelect(ctx, how, watch = 6000, onUp = null) {
   ctx.lastUp = up;
   const now = onUp ? onUp() : null;
   await sleep(Math.max(0, watch - (Date.now() - up)));
+  const starts = await startsSince(ctx.companion, c0);
+  ctx.seen = (ctx.seen ?? 0) + starts.length;
   return {
-    c0, up, now, starts: await startsSince(ctx.companion, c0), reads: await readsSince(ctx.app, c0), posts: reviewPostsSince(ctx.tag, c0), clip: clipChanges(c0).ev.length,
+    c0, up, now, starts, reads: await readsSince(ctx.app, c0), posts: reviewPostsSince(ctx.tag, c0), clip: clipChanges(c0).ev.length,
     helper: helperSaid(c0, up + 1500),
     where: how.g === 'triple' ? `triple click at (${S(how.x)}, ${S(how.y)})` : `drag (${S(how.x1)}, ${S(how.y1)}) → (${S(how.x2)}, ${S(how.y2)})`,
   };
+}
+/** SHOULD-402c: a code row's time from the mouse-up to its start and to the panel's read of the code. */
+function zTime(ctx, where, got) {
+  if (got.starts.length) ctx.times.push({ where, start: got.starts[0] - got.up, panel: got.reads[0] ? got.reads[0].t - got.up : null });
+}
+/** The code rows' times as a NOTE (median, fastest, slowest) and one line per row for z12-cost.txt. */
+function zTimesNote(times) {
+  const title = `SHOULD-402c mouse-up to the panel for code (${os})`;
+  if (!times.length) { note(title, 'no code row started'); return [`${title}: no code row started`]; }
+  const sorted = (k) => times.map((x) => x[k]).filter((v) => v !== null).sort((p, q) => p - q);
+  const mid = (v) => (v.length ? v[Math.floor((v.length - 1) / 2)] : '?');
+  const p = sorted('panel');
+  const s = sorted('start');
+  const sum = `${times.length} code row(s) started; the panel had the code a median ${mid(p)} ms after the mouse-up (fastest ${p[0] ?? '?'}, slowest ${p.at(-1) ?? '?'}); the start a median ${mid(s)} ms after it; the first row (${times[0].where}) ${times[0].panel ?? '?'} ms. The 700 ms settle is part of each`;
+  note(title, sum);
+  return [`${title}: ${sum}`, ...times.map((x) => `  ${x.where}: start +${x.start} ms, panel +${x.panel ?? '?'} ms`)];
 }
 /** A selection's verdict. code: one auto start, the panel read the selection, no clipboard change. not: no start, no
  * panel read, no review POST, no clipboard change. */
@@ -3076,13 +3193,14 @@ async function runZ(app, companion) {
   await watchStarts(companion);
   await watchReads(app);
   startClipWatch();
-  const ctx = { app, companion, tag: 'z', lastUp: 0 };
+  const ctx = { app, companion, tag: 'z', lastUp: 0, seen: 0, times: [], z0: Date.now() };
   const det = [];
   try {
     // Chrome: the held-out set, each item a row; "not" rows count once a code row in Chrome has started.
     await openChrome([...ZSET, ZGUARD.switch, ZGUARD.secret], true);
     const rows = [];
     for (const it of ZSET) {
+      progress(`.. Chrome row ${it.id}`);
       await chromeFront();
       const b = await chromeBox(it.id);
       await chromeS.page.evaluate(() => getSelection().removeAllRanges());
@@ -3099,19 +3217,22 @@ async function runZ(app, companion) {
       if (!selOk) { untestable(label, `the harness's ${it.g} selected "${zNorm(selected).slice(0, 80)}", not the item; the helper said: ${helper}`); continue; }
       const v = zVerdict(it.expect, got, selected);
       det.push({ kind: it.kind, expect: it.expect, got: v.started ? 'code' : 'not' });
+      if (it.expect === 'code') zTime(ctx, `Chrome, ${it.kind}`, got);
       if (it.expect === 'not' && !live) untestable(label, `no code row in Chrome started, so "nothing" can't be told from "never read" (${v.detail})`);
       else log(v.ok, label, `${it.g}; ${v.detail}${v.ok ? '' : `; the helper said: ${helper}`}`);
     }
     // Z11: an app switch before the 700 ms settle: nothing starts.
     {
+      progress('.. Z11');
       await chromeFront();
       const b = await chromeBox(ZGUARD.switch.id);
       await zSpaced(ctx);
       const c0 = Date.now();
       const r = dragKey(b.x1, b.y1, b.x2, b.y2, 250, 'switch');
       ctx.lastUp = r.up;
-      await sleep(6000);
+      await sleep(10000);
       const st = await startsSince(companion, c0);
+      ctx.seen += st.length;
       log(st.length === 0 && clipChanges(c0).ev.length === 0, `Z11 Chrome: ${os === 'mac' ? '⌘Tab' : 'Alt+Tab'} 250 ms after the mouse-up (before the 700 ms settle): nothing starts`,
         `the switch ${r.key - r.up} ms after the mouse-up; ${st.length} start(s); clipboard changes ${clipChanges(c0).ev.length}`);
     }
@@ -3119,8 +3240,10 @@ async function runZ(app, companion) {
     for (const nat of NATIVE) {
       const label = (s) => `Z${nat.term ? '9' : '1/Z2'} ${nat.name}: ${s}`;
       let h = null;
+      progress(`.. ${nat.name}: opening`);
       try { h = await nat.open(`${nativeCode(nat.key)}\n\n${nativeProse(nat.word)}`); } catch (e) { untestable(label('code and a sentence'), `${nat.name} not set up: ${short(e)}`); desktop(`z-${nat.key}-setup`); nat.kill(); continue; }
       try {
+        progress(`.. ${nat.name}: to the front, finding the text`);
         await h.front();
         const codeLines = nativeCode(nat.key).split('\n');
         const start = h.find(codeLines[0]);
@@ -3128,18 +3251,21 @@ async function runZ(app, companion) {
         const prose = h.find(nativeProse(nat.word));
         if (!start || !end || !prose) { untestable(label('code and a sentence'), `the harness found the text on screen through ${os === 'mac' ? 'Accessibility' : 'UI Automation'}: code ${Boolean(start && end)}, sentence ${Boolean(prose)}`); desktop(`z-${nat.key}-find`); continue; }
         const aliveBefore = nat.term ? h.alive() : null;
+        progress(`.. ${nat.name}: the code row`);
         // A click below the text first, as a person puts the app's window in focus before selecting.
         pointer.click(prose.a.x + 4, prose.a.y + prose.a.h * 2.5);
         await sleep(600);
         // The code row: from the function's first character to past its last full line's end.
-        const got = await zSelect(ctx, nativeHow(start, end, 'drag'), 6000, () => h.sel());
+        const got = await zSelect(ctx, nativeHow(start, end, 'drag'), 10000, () => h.sel());
         const sel = h.sel();
         const v = zVerdict('code', got, sel.text || codeLines.slice(0, -1).join('\n'));
-        const how = `${got.where}; the app's selection right after the mouse-up ${got.now?.len ?? '?'} chars, 6 s later ${sel.len} (${sel.role}); the helper said: ${got.helper}`;
+        zTime(ctx, nat.name, got);
+        const how = `${got.where}; the app's selection right after the mouse-up ${got.now?.len ?? '?'} chars, 10 s later ${sel.len} (${sel.role}); the helper said: ${got.helper}`;
         if (v.started) log(v.ok, label('code selected and left is explained (read through Accessibility, the clipboard untouched)'), `${v.detail}; ${how}`);
         else if (!sel.len && !got.now?.len) untestable(label('code selected and left is explained'), `${v.detail}; ${nat.name} gives no selected text through ${os === 'mac' ? 'Accessibility' : 'UI Automation'}, so auto mode does nothing there by design (D1); ${how}`);
         else log(false, label('code selected and left is explained'), `${v.detail}; the app gives its selection ("${zNorm(sel.text || got.now?.text).slice(0, 60)}"); ${how}`);
         // The sentence: a triple click.
+        progress(`.. ${nat.name}: the sentence row`);
         await h.front();
         const p2 = h.find(nativeProse(nat.word)) ?? prose;
         const got2 = await zSelect(ctx, nativeHow(p2, p2, 'triple'));
@@ -3152,6 +3278,7 @@ async function runZ(app, companion) {
       } catch (e) { log(false, label('rows'), `stopped: ${short(e)}`); desktop(`z-${nat.key}-stopped`); } finally { h?.close(); await sleep(1000); }
     }
     // Z4: the password field (a drag across it); then Z5: code holding a key id (the secret scan's question).
+    progress('.. Z4 and Z5');
     await chromeFront();
     {
       const b = await chromeS.page.evaluate((id) => { const el = document.getElementById(id); el.scrollIntoView({ block: 'center' }); const r = el.getBoundingClientRect(); return { x: r.left, y: r.top, w: r.width, h: r.height }; }, ZGUARD.pw.id);
@@ -3175,6 +3302,10 @@ async function runZ(app, companion) {
     }
     const copies = await chromeS.page.evaluate(() => window.__copies).catch(() => null);
     log(copies === 0, 'Z10 Chrome: the page saw no copy or cut event in the whole launch (D4: no copy outside editors)', `${copies ?? 'not read'} event(s)`);
+    // Every start belongs to its own row: a start later than its row's 10 s would be blamed on no row, or let a
+    // "nothing happens" row pass while the start lands unseen.
+    const all = await startsSince(companion, ctx.z0);
+    log(all.length === ctx.seen, 'Z rows: every auto start came within 10 s of its own selection (none late, none stray)', `${all.length} start(s) in the launch's rows, ${ctx.seen} inside the rows' own windows`);
   } finally {
     await closeChrome();
     stopClipWatch();
@@ -3192,6 +3323,228 @@ async function runZ(app, companion) {
   ];
   writeFileSync(path.join(out, 'z3-detector.txt'), `${tally.join('\n')}\n`);
   note('Z3 tally (z3-detector.txt)', `${tally[1]}; ${tally[2]}`);
+  await runCost(app, companion, zTimesNote(ctx.times));
+}
+
+// --- SHOULD-402c (the lead's review of #402): what select anywhere costs the apps it reads ---------------------------
+// Slack and Chrome, each given 20 selections with auto mode off (the control), then 20 with it on: each app's CPU time
+// and memory, Unvibe's, the machine's CPU time (Unvibe's short-lived readers included), and the readers Unvibe starts
+// (osascript on a Mac, powershell.exe on Windows). Nothing reads either app through accessibility before its passes,
+// so each tree starts off as on a person's computer: Slack's text is found that way first and Slack restarted after
+// (a tree stays on until its app restarts); Chrome is a fresh window, found over its debug port and brought to the front
+// with no accessibility call. Prose only, so no explanation starts; 6 s between selections.
+const SLACK = os === 'mac' ? '/Applications/Slack.app' : (process.env.SLACK_EXE ?? '');
+const COST_N = 20;
+const COST_GAP = 6000;
+const costApps = () => (os === 'mac'
+  ? { slack: '/Slack.app/', chrome: `${(CHROME ?? '').split('.app/')[0]}.app/`, unvibe: `${exe.split('.app/')[0]}.app/` }
+  : { slack: 'slack', chrome: 'chrome', unvibe: path.basename(exe, '.exe'), helper: 'unvibe-selection-watch' });
+const cpuSecs = (s) => s.split(':').reduce((acc, part) => acc * 60 + Number(part), 0);
+/** Per app: process count, CPU seconds and memory in MB (RSS on a Mac, working set on Windows); the machine's busy CPU
+ * seconds over all cores. On Windows the sampler's own start (PowerShell, a C# compile) falls in every interval alike. */
+function costSample() {
+  const t = Date.now();
+  const apps = costApps();
+  if (os === 'mac') {
+    const [busy] = execFileSync(process.env.MOUSE, ['cpu'], { encoding: 'utf8' }).trim().split(/\s+/).map(Number);
+    const got = Object.fromEntries(Object.keys(apps).map((k) => [k, { n: 0, cpu: 0, mem: 0 }]));
+    for (const l of execFileSync('ps', ['-ww', '-A', '-o', 'rss=,time=,comm='], { encoding: 'utf8', maxBuffer: 16 << 20 }).split('\n')) {
+      const m = /^\s*(\d+)\s+([\d:.]+)\s+(.+)$/.exec(l);
+      const k = m && Object.keys(apps).find((key) => m[3].includes(apps[key]));
+      if (!k) continue;
+      got[k].n++;
+      got[k].cpu += cpuSecs(m[2]);
+      got[k].mem += Number(m[1]) / 1024;
+    }
+    return { t, busy, apps: got };
+  }
+  const s = win32('sample', Object.values(apps).join(','));
+  return { t, busy: s.busy, apps: Object.fromEntries(Object.entries(apps).map(([k, n]) => [k, s.apps?.[n] ?? { n: 0, cpu: 0, mem: 0 }])) };
+}
+const kidsOf = (pid) => {
+  if (os === 'mac') {
+    try { return new Set(execFileSync('pgrep', ['-P', String(pid)], { encoding: 'utf8' }).trim().split('\n').filter(Boolean)); } catch { return new Set(); }
+  }
+  const v = win32('kids', pid);
+  return new Set((Array.isArray(v) ? v : typeof v === 'number' ? [v] : []).map(String));
+};
+/** Unvibe's child processes started from now on (pid, name, first seen); the returned stop() ends the watch. */
+function watchKids(pid) {
+  const before = kidsOf(pid);
+  const seen = new Map();
+  const child = os === 'mac'
+    ? spawn('sh', ['-c', `while :; do pgrep -l -P ${pid}; sleep 0.1; done`], { stdio: ['ignore', 'pipe', 'ignore'] })
+    : spawn('powershell', ['-NoProfile', '-ExecutionPolicy', 'Bypass', '-File', winScript, 'watch', String(pid)], { stdio: ['ignore', 'pipe', 'ignore'], windowsHide: true });
+  createInterface({ input: child.stdout }).on('line', (l) => {
+    const m = /^\s*(\d+)\s+(\S+)/.exec(l);
+    if (m && !before.has(m[1]) && !seen.has(m[1])) seen.set(m[1], { t: Date.now(), name: m[2] });
+  });
+  child.on('error', () => {});
+  return () => { child.kill(); return [...seen.values()]; };
+}
+const killSlack = () => {
+  try {
+    if (os === 'mac') execFileSync('pkill', ['-x', 'Slack']);
+    else execFileSync('taskkill', ['/IM', 'slack.exe', '/T', '/F'], { stdio: 'ignore' });
+  } catch { /* not running */ }
+};
+function startSlack() {
+  if (os === 'mac') execFileSync('open', ['-a', SLACK]);
+  else if (SLACK.startsWith('shell:')) spawn('explorer.exe', [SLACK], { detached: true, stdio: 'ignore' }).unref();
+  else spawn(SLACK, [], { detached: true, stdio: 'ignore' }).unref();
+}
+/** Slack's main window with no accessibility call (the window list on a Mac, GetWindowRect on Windows), or null. */
+function slackRect() {
+  try {
+    if (os === 'mac') {
+      const v = execFileSync(process.env.MOUSE, ['frame', 'Slack'], { encoding: 'utf8' }).trim().split(/\s+/).map(Number);
+      return v.length === 4 && v[2] > 200 ? { x: v[0], y: v[1], w: v[2], h: v[3] } : null;
+    }
+    const r = win32('rect', 'slack');
+    return r.error || !(r.w > 200) ? null : r;
+  } catch { return null; }
+}
+/** Slack's plain text lines with their boxes, through accessibility (this turns Slack's tree on). */
+function slackTexts() {
+  if (os === 'mac') {
+    const pid = macPid('Slack');
+    if (!pid) throw new Error('no Slack process');
+    return execFileSync(process.env.MOUSE, ['axtexts', pid], { encoding: 'utf8', timeout: 30000 }).trim().split('\n').filter(Boolean).map((l) => {
+      const [box, t = ''] = l.split('\t');
+      const v = box.split(' ').map(Number);
+      return { x: v[0], y: v[1], w: v[2], h: v[3], t };
+    });
+  }
+  const r = uia('texts', 'slack');
+  return Array.isArray(r) ? r : r && typeof r.x === 'number' ? [r] : [];
+}
+/** Slack on its sign-in window with its tree off: started, its text mapped (the tree goes on), quit and started again.
+ * Returns its window and up to 10 lines of plain text to drag across. */
+async function slackReady() {
+  killSlack();
+  await sleep(2000);
+  startSlack();
+  const r = await waitFor(async () => slackRect(), 90000, 1000);
+  if (!r) throw new Error('no Slack window in 90 s');
+  await sleep(12000);
+  let texts = [];
+  try { texts = slackTexts(); } catch (e) { note('SHOULD-402c Slack', `its text not found through ${os === 'mac' ? 'Accessibility' : 'UI Automation'}: ${short(e)}`); }
+  desktop('z-cost-slack-first-start');
+  killSlack();
+  // Gone as a process (a Mac app quits after its window closes), so the start below is a new Slack, its tree off.
+  await waitFor(async () => ((os === 'mac' ? macPid('Slack') : slackRect()) ? null : true), 30000, 1000);
+  await sleep(3000);
+  startSlack();
+  const r2 = await waitFor(async () => slackRect(), 90000, 1000);
+  if (!r2) throw new Error('no Slack window in 90 s after its restart');
+  await sleep(12000);
+  const inWin = (t) => t.x >= r.x && t.y >= r.y && t.x + t.w <= r.x + r.w && t.y + t.h <= r.y + r.h;
+  const lines = texts.filter(inWin).slice(0, 10).map((t) => ({ ...t, x: t.x - r.x + r2.x, y: t.y - r.y + r2.y }));
+  const resized = Math.abs(r2.w - r.w) > 4 || Math.abs(r2.h - r.h) > 4;
+  note('SHOULD-402c Slack', `${SLACK}; its window ${r.w}x${r.h} at (${r.x}, ${r.y}), after the restart ${r2.w}x${r2.h} at (${r2.x}, ${r2.y})${resized ? ' (another size, so its text may have moved)' : ''}; ${texts.length} line(s) of plain text found before the restart, ${lines.length} used: ${lines.map((t) => `"${t.t.slice(0, 32)}"`).join(', ') || 'none, so the drags go across the middle of its window'}`);
+  return { rect: r2, lines };
+}
+async function costFront(which) {
+  if (os === 'mac') execFileSync('open', ['-a', which === 'slack' ? SLACK : 'Google Chrome']);
+  else win32('front', which);
+  await sleep(800);
+}
+/** One pass: the app in front, COST_N selections COST_GAP apart, then 3 s for the last read. */
+async function costPass(which, gesture, unvibePid) {
+  await costFront(which);
+  const stop = watchKids(unvibePid);
+  await sleep(2500);
+  const s0 = costSample();
+  for (let i = 0; i < COST_N; i++) {
+    const t = Date.now();
+    if (i % 5 === 0) progress(`.. SHOULD-402c ${which}: selection ${i + 1} of ${COST_N}`);
+    await gesture(i);
+    await sleep(Math.max(0, COST_GAP - (Date.now() - t)));
+  }
+  await sleep(3000);
+  const s1 = costSample();
+  const kids = stop();
+  const readers = kids.filter((k) => /^(osascript|powershell(\.exe)?)$/i.test(k.name)).length;
+  const selects = shadow ? shadow.lines.filter((l) => l.e === 'select' && l.t >= s0.t && l.t <= s1.t).length : null;
+  return { s0, s1, readers, others: kids.filter((k) => !/^(osascript|powershell(\.exe)?)$/i.test(k.name)).map((k) => k.name), selects };
+}
+async function runCost(app, companion, timeLines) {
+  const lines = [...timeLines, ''];
+  const title = (name) => `SHOULD-402c ${name} (${os}): CPU and memory before and after ${COST_N} selections`;
+  let slack = null;
+  let chromeOk = false;
+  try {
+    await panelPage(app)?.evaluate(() => window.unvibe.closeWidget()).catch(() => {});
+    const off = await companion.evaluate(() => window.unvibe.setBubble('auto', false)).catch(() => null);
+    if (off?.auto !== false) { untestable(title('Slack and Chrome'), `auto mode did not turn off for the control passes (${JSON.stringify(off)})`); return; }
+    if (!SLACK || (!SLACK.startsWith('shell:') && !existsSync(SLACK))) untestable(title('Slack'), `Slack is not installed (${SLACK || 'no SLACK_EXE'})`);
+    else {
+      try { slack = await slackReady(); } catch (e) { untestable(title('Slack'), `not set up: ${short(e)}`); desktop('z-cost-slack-setup'); killSlack(); }
+    }
+    const prose = ZSET.filter((i) => i.expect === 'not' && i.id !== 'n-regex');
+    try { await openChrome(prose, false); chromeOk = true; } catch (e) { untestable(title('Chrome'), `not set up: ${short(e)}`); }
+    const apps = [
+      slack && {
+        key: 'slack', name: 'Slack', what: slack.lines.length ? 'drags across its sign-in text' : 'drags across the middle of its window',
+        gesture: async (i) => {
+          if (slack.lines.length) { const t = slack.lines[i % slack.lines.length]; pointer.drag(t.x + 3, t.y + t.h / 2, t.x + t.w - 3, t.y + t.h / 2); return; }
+          const y = slack.rect.y + slack.rect.h * (0.3 + 0.04 * (i % 10));
+          pointer.drag(slack.rect.x + slack.rect.w * 0.2, y, slack.rect.x + slack.rect.w * 0.8, y);
+        },
+      },
+      chromeOk && {
+        key: 'chrome', name: 'Chrome', what: 'triple clicks and drags on prose',
+        gesture: async (i) => {
+          const it = prose[i % prose.length];
+          await chromeS.page.evaluate(() => getSelection().removeAllRanges()).catch(() => {});
+          const b = await chromeBox(it.id);
+          if (it.g === 'triple') pointer.click(b.tx, b.ty, 3); else pointer.drag(b.x1, b.y1, b.x2, b.y2);
+        },
+      },
+    ].filter(Boolean);
+    if (!apps.length) return;
+    const pid = app.process.pid;
+    const idle = async (label) => { const a = costSample(); await sleep(30000); return { label, a, b: costSample() }; };
+    const i0 = await idle('30 s idle before, auto mode off');
+    const ctrl = {};
+    for (const a of apps) ctrl[a.key] = await costPass(a.key, a.gesture, pid);
+    const i1 = await idle('30 s idle after the passes with auto mode off');
+    const on = await companion.evaluate(() => window.unvibe.setBubble('auto', true)).catch(() => null);
+    note('SHOULD-402c auto mode back on for the second passes', `auto ${on?.auto}, any app ${on?.anywhere}`);
+    const auto = {};
+    for (const a of apps) {
+      auto[a.key] = await costPass(a.key, a.gesture, pid);
+      desktop(`z-cost-${a.key}`);
+    }
+    const i2 = await idle('30 s idle after the passes with auto mode on');
+    await companion.evaluate(() => window.unvibe.setBubble('auto', false)).catch(() => {});
+    const cpu = (p, k) => (p.s1.apps[k]?.cpu ?? 0) - (p.s0.apps[k]?.cpu ?? 0);
+    const unv = (p) => cpu(p, 'unvibe') + (os === 'windows' ? cpu(p, 'helper') : 0);
+    const busy = (p) => p.s1.busy - p.s0.busy;
+    const mem = (s, k) => Math.round(s.apps[k]?.mem ?? 0);
+    const pct = (w, k) => (((w.b.apps[k]?.cpu ?? 0) - (w.a.apps[k]?.cpu ?? 0)) / ((w.b.t - w.a.t) / 1000) * 100).toFixed(1);
+    const reader = os === 'mac' ? 'osascript' : 'powershell.exe';
+    for (const a of apps) {
+      const c = ctrl[a.key];
+      const u = auto[a.key];
+      log(c.readers === 0 && u.readers > 0 && (u.selects === null || u.readers === u.selects),
+        `Z13 ${a.name}: with auto mode off nothing reads it; with it on, one read per selection`,
+        `${a.what}, ${COST_N} a pass: Unvibe's ${reader} readers ${c.readers} with it off, ${u.readers} with it on; the helper saw ${c.selects ?? '?'} and ${u.selects ?? '?'} selections${c.others.length + u.others.length ? `; other children: ${[...c.others, ...u.others].join(', ')}` : ''}`);
+      note(title(a.name), `memory ${mem(i0.a, a.key)} MB before, ${mem(c.s1, a.key)} MB after ${COST_N} with auto mode off, ${mem(u.s1, a.key)} MB after ${COST_N} with it on, ${mem(i2.b, a.key)} MB 30 s later; ${a.name}'s CPU in the pass ${cpu(c, a.key).toFixed(1)} s off vs ${cpu(u, a.key).toFixed(1)} s on; ${a.name} idle ${pct(i0, a.key)} % of a core before, ${pct(i1, a.key)} % after the passes with it off, ${pct(i2, a.key)} % after them with it on; Unvibe's CPU in the pass ${unv(c).toFixed(1)} vs ${unv(u).toFixed(1)} s; the machine's ${busy(c).toFixed(1)} vs ${busy(u).toFixed(1)} s (all cores, the readers included)`);
+    }
+    const row = (label, s) => `${label}: machine busy ${s.busy.toFixed(2)} s; ${Object.entries(s.apps).map(([k, v]) => `${k} ${v.n} proc, cpu ${Number(v.cpu).toFixed(2)} s, ${Math.round(v.mem)} MB`).join('; ')}`;
+    lines.push(`SHOULD-402c on ${os}: ${COST_N} selections a pass, ${COST_GAP / 1000} s apart; prose only; samples (cumulative CPU since each process started):`);
+    for (const w of [i0, i1, i2]) lines.push(row(`${w.label}, start`, w.a), row(`${w.label}, end`, w.b));
+    for (const a of apps) {
+      for (const [k, p] of [['auto mode off', ctrl[a.key]], ['auto mode on', auto[a.key]]]) {
+        lines.push(row(`${a.name} pass, ${k}, start`, p.s0), row(`${a.name} pass, ${k}, end`, p.s1), `  readers ${p.readers}, helper selects ${p.selects ?? '?'}${p.others.length ? `, other children ${p.others.join(', ')}` : ''}`);
+      }
+    }
+  } finally {
+    writeFileSync(path.join(out, 'z12-cost.txt'), `${lines.join('\n')}\n`);
+    if (slack) killSlack();
+    if (chromeOk) await closeChrome();
+  }
 }
 /** Z8, after launch Z's app has closed: none of the made-up prose words is anywhere in its folder (UTF-8 or UTF-16). */
 function zKept() {
@@ -3268,7 +3621,7 @@ async function runW(app, companion) {
     const b = await chromeBox(ZGUARD.ai.id);
     const got = await zSelect(ctx, { g: 'drag', x1: b.x1, y1: b.y1, x2: b.x2, y2: b.y2 }, 1500);
     const selected = await chromeSelection();
-    const st = await waitFor(async () => { const s = await startsSince(companion, got.c0); return s.length ? s : null; }, 8000, 100);
+    const st = await waitFor(async () => { const s = await startsSince(companion, got.c0); return s.length ? s : null; }, 10000, 100);
     if (st) {
       line(`CALL  1/${os === 'mac' ? 2 : 1}: select anywhere: code selected in Chrome explained with no press, ${st[0] - got.up} ms after the mouse-up`);
       const ended = await waitFor(async () => { const e = await endsSince(app, got.c0); return e.length ? e : null; }, 90000, 500);
@@ -3278,14 +3631,14 @@ async function runW(app, companion) {
       const ans = await panelAnswer(panel);
       log(st.length === 1 && rd[0]?.auto === true && zNorm(rd[0].full).slice(0, 200) === zNorm(selected).slice(0, 200) && posts.length === 1 && posts[0].status === 200 && ended?.[0]?.type === 'done' && clipChanges(got.c0).ev.length === 0,
         'W1 Chrome: code selected and left is explained with no press (one POST, answered 200; the clipboard untouched)',
-        `read "${zNorm(rd[0]?.full ?? '?').slice(0, 60)}" (${rd[0]?.len ?? '?'} chars, auto ${rd[0]?.auto}); POST /api/v1/reviews ${posts.length} (${posts.map((q) => q.status || 'no answer').join(', ') || 'none'}); ended ${ended ? `${ended[0].type} ${ended[0].t - st[0]} ms after the start` : 'not in 90 s'}; clipboard changes ${clipChanges(got.c0).ev.length}`);
+        `read "${zNorm(rd[0]?.full ?? '?').slice(0, 60)}" (${rd[0]?.len ?? '?'} chars, auto ${rd[0]?.auto}), the panel had it ${rd[0] ? rd[0].t - got.up : '?'} ms after the mouse-up; POST /api/v1/reviews ${posts.length} (${posts.map((q) => q.status || 'no answer').join(', ') || 'none'}); ended ${ended ? `${ended[0].type} ${ended[0].t - st[0]} ms after the start` : 'not in 90 s'}; clipboard changes ${clipChanges(got.c0).ev.length}`);
       log(ans.fixHead && /suggested fixes/i.test(ans.heads.at(-1) ?? '') && ((ans.fixes.length >= 1 && ans.fixes.length <= 3) || ans.nothing),
         'W1b Chrome: the answer ends with Suggested fixes (#383)', `headings ${ans.heads.map((x) => `"${x}"`).join(', ') || 'none'}; ${ans.fixes.length} fix(es); answer ${ans.len} chars`);
       await panel.screenshot({ path: file('anywhere-chrome-panel') }).catch((e) => note('Still anywhere-chrome-panel', short(e)));
       desktop('anywhere-chrome-and-panel');
     } else {
       await autoOff();
-      log(false, 'W1 Chrome: code selected and left is explained with no press', `no start in 9.5 s after the mouse-up (selected "${zNorm(selected).slice(0, 60)}"); auto turned off; the helper said: ${got.helper}`);
+      log(false, 'W1 Chrome: code selected and left is explained with no press', `no start in 11.5 s after the mouse-up (selected "${zNorm(selected).slice(0, 60)}"); auto turned off; the helper said: ${got.helper}`);
       return;
     }
     // W2: the sentence in Notes / Notepad does nothing.
@@ -3294,7 +3647,7 @@ async function runW(app, companion) {
       const p = h.find(nativeProse(nat.word));
       if (!p) untestable(`W2 ${nat.name}: a sentence does nothing`, 'the harness did not find the sentence on screen');
       else {
-        const got2 = await zSelect(ctx, nativeHow(p, p, 'triple'), 5000);
+        const got2 = await zSelect(ctx, nativeHow(p, p, 'triple'), 10000);
         if (got2.starts.length) await autoOff();
         const v2 = zVerdict('not', got2, '');
         log(v2.ok, `W2 ${nat.name}: a sentence selected and left does nothing (no start, no panel, no POST)`, v2.detail);
