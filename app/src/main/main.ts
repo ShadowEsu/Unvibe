@@ -24,7 +24,7 @@ import {
 import { execFile } from 'node:child_process';
 import { readFileSync, writeFileSync } from 'node:fs';
 import { randomUUID } from 'node:crypto';
-import { readFile } from 'node:fs/promises';
+import { readFile, stat } from 'node:fs/promises';
 import path from 'node:path';
 import { homedir, userInfo } from 'node:os';
 import {
@@ -76,6 +76,7 @@ import {
 import { takeSelectionCredit, type SelectionCredit } from './selectionCredit';
 import { openSavedLesson, savedLessons } from './panelSaved';
 import { onLearningChanged, store, type ChatThread } from './store';
+import { forgetWritten, syncLibraryFolder, type LibraryFolderResult } from './libraryFolder';
 import { applyLoginItem, loginItemState, settings, type Settings } from './settings';
 import { capGiftUsed, giftCodeFromInput, GIFT_LIMIT } from './gift';
 import { deviceVerificationUrl } from '../core/deviceAuth';
@@ -449,7 +450,24 @@ onSyncStatus((status) => {
 // Lessons saved from the panel, sync or the Library show in a companion that stays open but unfocused.
 onLearningChanged(() => {
   if (companion && !companion.isDestroyed()) companion.webContents.send('learning:changed');
+  scheduleLibrarySync();
 });
+
+// The Library as Markdown files (Settings › Learning): changes are batched for a second, then only
+// changed lessons are written, off the main thread's way. Nothing is sent; a missing folder is skipped
+// (libraryFolder.ts).
+let librarySyncTimer: NodeJS.Timeout | undefined;
+function syncLibraryNow(): Promise<LibraryFolderResult> {
+  return syncLibraryFolder(() => {
+    const folder = settings().all().libraryFolder ?? '';
+    return { folder, events: store().events(), forgottenIds: store().forgottenIds(), stillChosen: () => settings().all().libraryFolder === folder };
+  });
+}
+function scheduleLibrarySync(): void {
+  if (!settings().all().libraryFolder) return;
+  clearTimeout(librarySyncTimer);
+  librarySyncTimer = setTimeout(() => void syncLibraryNow(), 1000);
+}
 
 async function persistAccount(account: BackendAccount): Promise<void> {
   invalidateAppUsage();
@@ -835,6 +853,8 @@ app.whenReady().then(() => {
   const s = settings().all();
   applyLoginItem(s.launchAtLogin);
   void flush();
+  // Lessons saved while the Library folder was unplugged or the app was older reach it now.
+  scheduleLibrarySync();
   // The watch asks macOS for System Events, so a fresh install gets that question once setup is done
   // (onboarding:complete), or at its first shortcut press if that comes sooner.
   if (s.onboarded) startFrontmostWatch();
@@ -1221,6 +1241,45 @@ app.whenReady().then(() => {
   ipcMain.handle('chat:deleteThread', (_e, id: string) => {
     store().deleteChatThread(id);
     return { ok: true };
+  });
+
+  ipcMain.handle('library:chooseFolder', async () => {
+    const options: Electron.OpenDialogOptions = { properties: ['openDirectory', 'createDirectory'], title: 'Choose a folder for your Library', buttonLabel: 'Use this folder' };
+    const picked = companion && !companion.isDestroyed() ? await dialog.showOpenDialog(companion, options) : await dialog.showOpenDialog(options);
+    const folder = picked.filePaths[0];
+    if (picked.canceled || !folder) return { ok: false, cancelled: true };
+    const previous = settings().all().libraryFolder;
+    try {
+      settings().setLibraryFolder(folder);
+    } catch {
+      return { ok: false, error: 'Could not save that choice. Try again.' };
+    }
+    clearTimeout(librarySyncTimer);
+    forgetWritten();
+    const result = await syncLibraryNow();
+    if (!result.found) {
+      try { settings().setLibraryFolder(previous); } catch { /* the next sync skips a folder it can't open */ }
+      return { ok: false, error: 'Unvibe could not open that folder.' };
+    }
+    if (result.failed) return { ok: true, folder, error: `Unvibe couldn't write ${result.failed} of the files there. Check that the folder isn't read-only.` };
+    return { ok: true, folder };
+  });
+  ipcMain.handle('library:stopFolder', () => {
+    clearTimeout(librarySyncTimer);
+    try {
+      settings().setLibraryFolder(undefined);
+      return { ok: true };
+    } catch {
+      return { ok: false, error: 'Could not save that choice. Try again.' };
+    }
+  });
+  ipcMain.handle('library:openFolder', async () => {
+    const folder = settings().all().libraryFolder;
+    if (!folder) return { ok: false, error: 'No folder is chosen.' };
+    // Some desktops report success for a path that's gone, so check first.
+    const there = await stat(folder).then((info) => info.isDirectory(), () => false);
+    const error = there ? await shell.openPath(folder) : 'gone';
+    return error ? { ok: false, error: 'That folder is gone. Choose a folder again.' } : { ok: true };
   });
 
   ipcMain.handle('project:pickRoot', async () => {

@@ -76,10 +76,11 @@ export function keepOnDisplays(spot: Spot, size: { width: number; height: number
 
 /**
  * A settings patch from a renderer, as main applies it. Window spots are main's to write (drag, nudge, always kept on
- * screen), so a page's are dropped; a new Island position (Settings › Island position) starts the Island over.
+ * screen), so a page's are dropped; a new Island position (Settings › Island position) starts the Island over. The
+ * Library folder is set only from the system folder dialog (library:chooseFolder), never by a page.
  */
 export function rendererSettingsPatch(raw: Partial<Settings> | null | undefined): Partial<Settings> {
-  const { overlaySpots: _overlay, islandSpots: _island, ...patch } = raw ?? {};
+  const { overlaySpots: _overlay, islandSpots: _island, libraryFolder: _library, ...patch } = raw ?? {};
   return patch.barPosition ? { ...patch, islandSpots: undefined } : patch;
 }
 

@@ -236,25 +236,35 @@ export function deriveSkillState(events: LocalEvent[]): SkillState {
   return latest.outcome === 'reviewed' ? 'New' : 'Insufficient evidence';
 }
 
-const OUTCOME_LABEL: Record<Outcome, string> = {
+export const OUTCOME_LABEL: Record<Outcome, string> = {
   reviewed: 'Reviewed',
   understood: 'Understood',
   needs_review: 'To revisit',
 };
 
+/** A lesson the Library lists: not an Ask chat, an app open or a day marker (the sample is listed). */
+export function isLibraryLesson(event: LocalEvent): boolean {
+  return event.scope !== 'chat' && isLearningEvent(event);
+}
+
 export function computeLearningItems(events: LocalEvent[], limit: number): LearningItem[] {
   return [...events]
-    .filter((e) => e.scope !== 'chat' && isLearningEvent(e))
+    .filter(isLibraryLesson)
     .sort((a, b) => b.ts.localeCompare(a.ts))
     .slice(0, limit)
     .map((e) => toLearningItem(e));
+}
+
+/** The lesson's name in the Library: its concept, else the file's name, else "4 lines of javascript". */
+export function lessonTitle(e: LocalEvent): string {
+  return e.conceptLabel ?? (e.file ? pathTitle(e.file) : `${linesLabel(e.lines)} of ${e.language ?? 'code'}`);
 }
 
 function toLearningItem(e: LocalEvent, dueLabel?: string): LearningItem {
   return {
     id: e.id,
     ts: e.ts,
-    title: e.conceptLabel ?? (e.file ? pathTitle(e.file) : `${linesLabel(e.lines)} of ${e.language ?? 'code'}`),
+    title: lessonTitle(e),
     meta: [e.scope && e.scope !== 'selection' ? e.scope : undefined, e.sourceApp, OUTCOME_LABEL[e.outcome]].filter(Boolean).join(' · '),
     outcome: e.outcome,
     concept: e.conceptLabel ?? e.concept,

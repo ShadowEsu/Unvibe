@@ -110,6 +110,8 @@ interface Settings {
   rightPaneHidden: boolean;
   shareSetupProgress: boolean;
   nearbyFiles: boolean;
+  /** Set only by main from the system folder dialog (Settings › Learning › Markdown copy). */
+  libraryFolder?: string;
   features: {
     changeBrief: boolean;
     whyExists: boolean;
@@ -1214,7 +1216,55 @@ function AiSendRow() {
   );
 }
 
-function AccountPanel({ account, onChange, onDeleted, onNotice }: { account: Account; onChange: () => void; onDeleted: (message?: string) => void; onNotice: (message: string) => void }) {
+/**
+ * The Library as Markdown files in a folder the person picks (653). On opens the system folder
+ * dialog; main writes every lesson there and keeps the files current. Nothing is sent. Off, Erase
+ * everything and deleting the folder leave the app's Library and any files already written alone.
+ */
+function LibraryFolderRows({ folder, onChanged }: { folder: string | undefined; onChanged: () => void }) {
+  const [error, setError] = useState('');
+  const choose = async () => {
+    setError('');
+    const result = await window.unvibe.chooseLibraryFolder();
+    if (result.error) setError(result.error);
+    onChanged();
+  };
+  const stop = async () => {
+    setError('');
+    const result = await window.unvibe.stopLibraryFolder();
+    if (!result.ok) setError(result.error ?? '');
+    onChanged();
+  };
+  const open = async () => {
+    setError('');
+    const result = await window.unvibe.openLibraryFolder();
+    if (!result.ok) setError(result.error ?? '');
+  };
+  return (
+    <>
+      <div className="setrow">
+        <div>
+          <div className="sl">Markdown copy of your Library</div>
+          <div className="sd">
+            {folder
+              ? 'On. Each lesson is a Markdown file with its code, the explanation, your Test me result and your note, updated when the lesson changes. Turning this off leaves the files where they are.'
+              : 'One Markdown file per lesson, with its code, the explanation, your Test me result and your note, in a folder you choose. Point any AI assistant or notes app at it. Unvibe sends nothing. If iCloud, OneDrive or Dropbox syncs that folder, it uploads the files like any other.'}
+          </div>
+          {error && !folder ? <div className="field-err" role="alert">{error}</div> : null}
+        </div>
+        <Toggle label="Markdown copy of your Library" on={Boolean(folder)} onClick={() => void (folder ? stop() : choose())} />
+      </div>
+      {folder ? (
+        <div className="setrow">
+          <div><div className="sl">Library folder</div><div className="sd" style={{ overflowWrap: 'anywhere' }}>{folder}</div>{error ? <div className="field-err" role="alert">{error}</div> : null}</div>
+          <div className="danger-row"><button className="act" onClick={() => void open()}>{isMac ? 'Show in Finder' : isWindows ? 'Show in File Explorer' : 'Open'}</button><button className="act" onClick={() => void choose()}>Change…</button></div>
+        </div>
+      ) : null}
+    </>
+  );
+}
+
+function AccountPanel({ account, libraryFolder, onChange, onDeleted, onNotice }: { account: Account; libraryFolder?: string; onChange: () => void; onDeleted: (message?: string) => void; onNotice: (message: string) => void }) {
   const [confirming, setConfirming] = useState(false);
   const [phrase, setPhrase] = useState('');
   const [busy, setBusy] = useState(false);
@@ -1236,7 +1286,7 @@ function AccountPanel({ account, onChange, onDeleted, onNotice }: { account: Acc
         </div>
         <div className="setrow setrow--stack">
           <div className="sl">Erase learning on this {deviceName}</div>
-          <div className="sd" style={{ marginBottom: 12 }}>Removes every saved explanation on this {deviceName}. This cannot be undone.</div>
+          <div className="sd" style={{ marginBottom: 12 }}>Removes every saved explanation on this {deviceName}. This cannot be undone.{libraryFolder ? ' Markdown files in your Library folder stay; delete them like any other file.' : null}</div>
           {!confirming ? <button className="act danger" onClick={() => setConfirming(true)}>Erase everything…</button> : (
             <div className="danger-row">
               <input className="field delete-confirm" aria-label="Type DELETE to confirm" value={phrase} placeholder="Type DELETE to confirm" onChange={(e) => setPhrase(e.target.value)} />
@@ -1656,6 +1706,7 @@ function Settings({ info, account, settings, onAccountChange, onSettings, onClos
           {tab === 'Learning' && <>
             <div className="setrow"><div><div className="sl">Default explanation depth</div><div className="sd">The starting depth for a new explanation. You can always switch it in the overlay.</div></div><select className="sel-input" aria-label="Default explanation depth" value={settings.defaultExplanationLevel} onChange={(e) => onSettings({ defaultExplanationLevel: e.target.value as Settings['defaultExplanationLevel'] })}>{STUDY_LEVELS.map((item) => <option key={item.id} value={item.id}>{item.label}</option>)}</select></div>
             <div className="setrow"><div><div className="sl">Learning records</div><div className="sd">Explanations, quiz results, and concepts save immediately on this {deviceName}. Open Learn to search, revisit, or remove a lesson.</div></div></div>
+            <LibraryFolderRows folder={settings.libraryFolder} onChanged={() => void onSettings({})} />
             <div className="setrow"><div><div className="sl">Briefs</div><div className="sd">Build a brief from the working tree, staged files, latest commit, or branch diff.</div></div><Toggle label="Briefs" on={settings.features?.changeBrief !== false} onClick={() => onSettings({ features: { ...settings.features, changeBrief: !settings.features?.changeBrief } })} /></div>
             <div className="setrow"><div><div className="sl">Why does this exist</div><div className="sd">Look up git blame and commit messages. Facts stay separate from inference.</div></div><Toggle label="Why does this exist" on={settings.features?.whyExists !== false} onClick={() => onSettings({ features: { ...settings.features, whyExists: !settings.features?.whyExists } })} /></div>
             <div className="setrow"><div><div className="sl">Teach it back</div><div className="sd">After an explanation, write what you understood. This is evidence, not a score.</div></div><Toggle label="Teach it back" on={settings.features?.teachBack !== false} onClick={() => onSettings({ features: { ...settings.features, teachBack: !settings.features?.teachBack } })} /></div>
@@ -1681,7 +1732,7 @@ function Settings({ info, account, settings, onAccountChange, onSettings, onClos
             </>
           )}
 
-          {tab === 'Account & Plan' && <AccountPanel account={account} onChange={onAccountChange} onDeleted={onAccountDeleted} onNotice={onNotice} />}
+          {tab === 'Account & Plan' && <AccountPanel account={account} libraryFolder={settings.libraryFolder} onChange={onAccountChange} onDeleted={onAccountDeleted} onNotice={onNotice} />}
           {tab === 'About' && <><div className="settings-about-mark"><Buddy mood="happy" size={48} label="Vibe" /></div><div className="setrow"><div><div className="sl">Unvibe for {isWindows ? 'Windows' : 'macOS'}</div><div className="sd">Version {info.version}. A private learning layer for understanding AI-generated code.</div></div></div><div className="setrow"><div><div className="sl">Need help?</div><div className="sd">{SUPPORT_EMAIL}</div></div><button className="act" onClick={() => void window.open(`mailto:${SUPPORT_EMAIL}`)}>Email →</button></div><div className="setrow"><div><div className="sl">Credits</div><div className="sd">Inter, © 2016 The Inter Project Authors; Instrument Serif, © 2022 The Instrument Serif Project Authors; Bricolage Grotesque, © 2022 The Bricolage Grotesque Project Authors; JetBrains Mono, © 2020 The JetBrains Mono Project Authors: all SIL Open Font License 1.1. ascii-sharks, © 2026 drewdi, MIT License. Background photo: Tim Marshall (Unsplash), CC0, recoloured.</div></div></div></>}
         </div>
       </div>
