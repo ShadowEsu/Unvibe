@@ -20,7 +20,8 @@ const PATH = "/vs/ask-your-ai";
  * The day we last read every other product's own pages for this page (Pacific). The source note shows it; change it only
  * after re-reading every SOURCES page, and re-check each sentence that cites one (competitor-pages skill: every fact
  * about another product comes from its own public page, with an "as of" date).
- * Evidence: agents/unvibe-content/vs-ai/competitor-facts.md (quotes, URLs, the date).
+ * Evidence: agents/unvibe-content/vs-ai/competitor-facts.md (quotes, URLs, the date), and for ChatGPT's desktop app
+ * and appshots agents/unvibe-content/vs-chatgpt/competitor-facts.md.
  */
 const CHECKED = "28 Nov 2026";
 

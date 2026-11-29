@@ -51,7 +51,7 @@ const description =
 
 export const metadata: Metadata = pageMetadata({ path: PATH, title, absolute: true, description });
 
-/** Re-read the payments status at most every 5 minutes, as /pricing does, for Unvibe's Pro line and Free and Pro. */
+/** Re-read the payments status at most every 5 minutes, as /pricing does, for Unvibe's Pro price line and the Free and Pro card. */
 export const revalidate = 300;
 
 /** Questions and answers, shown on the page word for word and in its FAQPage data. */
@@ -135,9 +135,8 @@ export default async function VsChatGptPage() {
         <h1>Unvibe vs ChatGPT for understanding code</h1>
         <p>
           ChatGPT explains code well enough that many people need nothing else, and its desktop apps can read code from
-          your editor and other apps. Unvibe is ours. It does one job: it explains the code you select, at a depth you set
-          with one control, then Test me checks you on that exact code and the Library keeps the lesson. It doesn&apos;t do
-          general chat.
+          your editor and other apps. Unvibe is ours. It explains the code you select, at a depth you set with one control,
+          then Test me checks you on that exact code and the Library keeps the lesson.
         </p>
       </div>
 
@@ -146,8 +145,8 @@ export default async function VsChatGptPage() {
         <p>
           ChatGPT is a general assistant: it explains code when you ask, and on a Mac it can also edit code in your IDE.
           Unvibe is a desktop app for Mac and Windows: select code in any app, press {mac.anywhere} ({windows.anywhere} on
-          Windows), and read it at your depth beside your editor. Choose ChatGPT if you want one assistant for everything,
-          including changes to your code. Choose Unvibe if you want to learn the code you select and check that you did.
+          Windows), and read it at your depth beside your editor. Choose ChatGPT if you want one assistant for code, writing
+          and research, including changes to your code. Choose Unvibe if you want to learn the code you select and check that you did.
           Many people will use both.
         </p>
       </section>
@@ -160,17 +159,17 @@ export default async function VsChatGptPage() {
           chatgpt={
             <>
               Paste it or add a file in a chat. In the desktop app on macOS and Windows, an appshot sends the front app
-              window to a chat: an image of it and the text the app makes available. On a Mac, ChatGPT Classic&apos;s Work
-              with Apps opens with Option+Space and reads the last 200 lines of open panes in Xcode, VS Code, Cursor,
+              window to a chat: an image of it and the text the app makes available. On a Mac, Option+Space opens ChatGPT
+              Classic&apos;s chat bar, and Work with Apps reads the last 200 lines of open panes in Xcode, VS Code, Cursor,
               Windsurf, JetBrains IDEs, Terminal, iTerm, Warp and other apps it lists. When you select text, it focuses on
-              the selection.
+              the selection. Most apps need the macOS Accessibility permission, and VS Code needs a VS Code extension.
             </>
           }
           unvibe={
             <>
               Select code in any app and press {mac.anywhere} ({windows.anywhere} on Windows). Unvibe copies only your
               selection and opens a panel beside your editor. On a Mac it needs the Accessibility permission once to copy
-              the selection, and Work with Apps needs it for most apps too.
+              the selection.
             </>
           }
         />
@@ -180,7 +179,7 @@ export default async function VsChatGptPage() {
           chatgpt={
             <>
               As deep as you ask in your prompt. Study mode suggests telling it your level, such as beginner or advanced,
-              and can start with a short explanation and add detail when you are ready.
+              and can start with a basic explanation, then add more detail when you are ready.
             </>
           }
           unvibe={
@@ -195,7 +194,7 @@ export default async function VsChatGptPage() {
           heading="Checking that you understood"
           chatgpt={
             <>
-              You can ask it to quiz you. Study mode can quiz you one question at a time, wait for your answer and tell you
+              You can ask it to quiz you. Study mode can quiz you one question at a time, wait for your answer and explain
               what to review next.
             </>
           }
@@ -231,7 +230,8 @@ export default async function VsChatGptPage() {
               Content that Work with Apps reads becomes part of your chat history, saved in your account until you delete
               it; OpenAI says deleted chats are removed from its systems within 30 days, with exceptions for security or
               legal reasons and for chats already de-identified. On Free, Go, Plus and Pro, OpenAI may use your content to
-              train its models unless you turn off Improve the model for everyone. A temporary chat isn&apos;t saved to your
+              train its models, and you can opt out by turning off Improve the model for everyone in Settings &gt; Data
+              controls or in OpenAI&apos;s Privacy Portal. A temporary chat isn&apos;t saved to your
               account or used for training, though OpenAI may keep a copy for up to 30 days for safety.
             </>
           }
@@ -239,8 +239,9 @@ export default async function VsChatGptPage() {
             <>
               Only what you ask about: the code you select and its language, the file&apos;s path in your project when
               Unvibe knows it, your project folder&apos;s name and any question you type, plus some nearby code or the git
-              changes you ask about on Pro. Keys and tokens are checked for on your computer first. Your code, explanations
-              and notes stay on your computer. The full list is in our <Link className="paper-text-link" href="/faq">FAQ</Link>.
+              changes you ask about on Pro. Keys and tokens are checked for on your computer first. Your repo is never
+              uploaded, and your Library keeps the code, the explanations and your notes on your computer. The full list is
+              in our <Link className="paper-text-link" href="/faq">FAQ</Link>.
             </>
           }
         />
@@ -260,7 +261,7 @@ export default async function VsChatGptPage() {
           heading="Price"
           chatgpt={
             <>
-              Free is $0, with unlimited text chats within abuse limits and limited messages with uploads. Go is $8 a month,
+              Free is $0, with unlimited text chats, subject to abuse guardrails, and limited messages with uploads. Go is $8 a month,
               Plus $20 a month and Pro from $100 a month.
             </>
           }
@@ -276,13 +277,16 @@ export default async function VsChatGptPage() {
       <section className="explain-card" aria-labelledby="vs-better">
         <h2 id="vs-better">When ChatGPT is the better choice</h2>
         <ul className="explain-notes">
-          <li>You want one assistant for code, writing and everything else, in one chat history.</li>
-          <li>You want the code changed, not only explained. ChatGPT can edit files in your IDE; Unvibe can&apos;t.</li>
+          <li>You want one assistant for code, writing and research, in one chat history.</li>
+          <li>
+            You want the code changed, not only explained. On a Mac, ChatGPT Classic can edit open files in your IDE; Unvibe
+            doesn&apos;t write or edit your files.
+          </li>
           <li>
             The question is about a whole repository. OpenAI describes using Codex to explain the modules and data flow of a
             codebase. Unvibe explains what you select, not a whole repository in one go.
           </li>
-          <li>You work on Linux or a phone. Unvibe runs on Mac and Windows only.</li>
+          <li>You work on Linux or a phone. ChatGPT is on the web, iOS and Android; Unvibe runs on Mac and Windows only.</li>
           <li>
             You don&apos;t want another app. Unvibe is a separate desktop app, and it isn&apos;t notarized by Apple or
             signed for Windows yet, so the first open takes an extra step.
@@ -300,7 +304,7 @@ export default async function VsChatGptPage() {
         <pre className="os-cmd">{`Explain this code to me. I'm a [beginner / intermediate] [language] developer.
 1. In 2 sentences, what does it do?
 2. Then go line by line in plain English, at my level.
-3. What would break if I changed line [N]?
+3. Pick the line that matters most and tell me what would break if I changed it. Then do the same for this line: [paste one line]
 4. Ask me 3 questions to check I understood. Wait for my answers before you show yours.
 
 [paste the code here]`}</pre>
