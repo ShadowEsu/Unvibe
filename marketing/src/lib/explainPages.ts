@@ -4185,6 +4185,166 @@ _dmarc  IN  TXT   "v=DMARC1; p=quarantine; rua=mailto:dmarc@notes-app.example"
     watchOut:
       "The dot at the end of a name matters. With `mx1.mail.example` written without it, named-checkzone still said `OK`, with only a warning that `mx1.mail.example.notes-app.example` has no address records, but the server answered `10 mx1.mail.example.notes-app.example.`: a name without the final dot gets the zone's own domain added. In a DNS provider's web form the rules can differ, so compare what dig returns with what you meant.",
   },
+  {
+    id: "js-typeerror",
+    fileName: "typeerror.txt",
+    sampleIsOutput: true,
+    published: "2026-11-28",
+    heading: "JavaScript TypeErrors",
+    title: "TypeError: Cannot read properties of undefined",
+    related: ["javascript", "json", "python-traceback", "npm-error"],
+    lead: "Paste a JavaScript TypeError, such as \"Cannot read properties of undefined\", and Vibe explains it in plain English: which value was undefined, which line of your code tried to read it and which calls led there.",
+    description:
+      "Paste a JavaScript TypeError like Cannot read properties of undefined and get it explained in plain English, free online. The sample is a Node.js crash.",
+    sampleSummary: "What Node.js 25.7.0 printed when a short script that totals shop orders from a saved API reply met an order with no `shipping` object: one good line of output, then the failing line with a `^` under it, the error and the stack.",
+    sample: `$ node report.js
+A1 29.50
+file:///home/sam/shop/report.js:8
+  return items + order.shipping.cost;
+                                ^
+
+TypeError: Cannot read properties of undefined (reading 'cost')
+    at orderTotal (file:///home/sam/shop/report.js:8:33)
+    at report (file:///home/sam/shop/report.js:14:19)
+    at file:///home/sam/shop/report.js:21:1
+
+Node.js v25.7.0`,
+    shows: [
+      {
+        concept: "the message",
+        text: "`TypeError: Cannot read properties of undefined (reading 'cost')` means the code asked for `.cost` on a value that was `undefined`. The name in parentheses is the property it tried to read, not the thing that was missing. The first line of the error, `file:///home/sam/shop/report.js:8`, names the file and line, and Node.js ended the run with exit code 1.",
+      },
+      {
+        concept: "which value was undefined",
+        text: "The `^` sits under the `c` of `cost`, and the top `at` line says the same with `report.js:8:33`: line 8, column 33. The undefined value is the part right before it, `order.shipping`. In orders.json, order A2 has `\"shipping_cost\": 6` and no `shipping` object, so the run stopped at A2: A1 had already printed `A1 29.50`, and A3 was never reached.",
+      },
+      {
+        concept: "the stack",
+        text: "The `at` lines start at the line that failed and go back through the calls: `orderTotal` at line 8 was called by `report` at line 14, which was called from line 21. That last entry has no function name because line 21, `report(orders);`, is at the top level of the file. Each entry ends in line and column.",
+      },
+      {
+        concept: "null vs undefined",
+        text: "With `\"shipping\": null` for A2 instead of no `shipping` key, the same line failed with `TypeError: Cannot read properties of null (reading 'cost')`: same caret, same stack, one word changed. That word tells you which case you have: `null` when the reply had the key with no value, `undefined` when the key wasn't there.",
+      },
+    ],
+    notes: [
+      "Run with Node.js 25.7.0 on Linux in a test folder mounted at /home/sam/shop, which is why the paths start with `file:///home/sam/shop`. On your computer they show where your own file is.",
+      "`A1 29.50` came before the error, and output from before a crash stays on screen. The error and the stack go to stderr: with `2>/dev/null` only `A1 29.50` was left, and with `>/dev/null` only the error block. Both runs ended with exit code 1.",
+    ],
+    watchOut:
+      "`?.` stops the crash, not the problem. Adding `order.shipping?.cost` to the item total printed `A2 NaN` and then `revenue NaN`, with exit code 0. `order.shipping?.cost ?? 0` printed `A2 18.00` and `revenue 72.00` without a word, leaving out A2's `\"shipping_cost\": 6`. A check that skips and reports the order printed `skipped A2: no shipping object in the reply` and `revenue 54.00`.",
+  },
+  {
+    id: "pip-error",
+    fileName: "pip-install.txt",
+    sampleIsOutput: true,
+    published: "2026-11-28",
+    heading: "pip install errors",
+    title: "pip install subprocess-exited-with-error explained",
+    related: ["requirements-txt", "python-traceback", "npm-error", "pyproject-toml"],
+    lead: "Paste the output of a failed `pip install` and Vibe explains it in plain English: which requirement in your file failed, why pip tried to build it from source, which line in a long build log holds the cause and what \"No matching distribution found\" means.",
+    description:
+      "Paste pip install errors and get them explained in plain English, free online. The sample is a psycopg2 build that stops at pg_config on Python 3.14.",
+    sampleSummary: "`pip install -r requirements.txt` in a fresh venv with Python 3.14, where line 2 pins `psycopg2==2.9.9`. pip downloads the source archive, tries to build it and stops because pg_config is missing. Left out of the box, counting blank lines: 18 lines of a setuptools warning and egg_info steps before the error, 5 lines on pointing the build at pg_config by hand and 4 lines linking to the install docs.",
+    sample: `$ pip install -r requirements.txt
+Collecting flask==3.1.0 (from -r requirements.txt (line 1))
+  Downloading flask-3.1.0-py3-none-any.whl.metadata (2.7 kB)
+Collecting psycopg2==2.9.9 (from -r requirements.txt (line 2))
+  Downloading psycopg2-2.9.9.tar.gz (384 kB)
+  Installing build dependencies: started
+  Installing build dependencies: finished with status 'done'
+  Getting requirements to build wheel: started
+  Getting requirements to build wheel: finished with status 'error'
+  error: subprocess-exited-with-error
+  
+  × Getting requirements to build wheel did not run successfully.
+  │ exit code: 1
+  ╰─> [34 lines of output]
+      Error: pg_config executable not found.
+      
+      pg_config is required to build psycopg2 from source.  Please add the directory
+      containing pg_config to the $PATH or specify the full executable path with the
+      option:
+      If you prefer to avoid building psycopg2 from source, please install the PyPI
+      'psycopg2-binary' package instead.
+      [end of output]
+  
+  note: This error originates from a subprocess, and is likely not a problem with pip.
+ERROR: Failed to build 'psycopg2' when getting requirements to build wheel`,
+    shows: [
+      {
+        concept: "which requirement failed",
+        text: "`Collecting psycopg2==2.9.9 (from -r requirements.txt (line 2))` names the file and the line pip was on. flask's line names a `.whl` file, a ready-built wheel, but for psycopg2 pip downloaded `psycopg2-2.9.9.tar.gz`, source code that pip has to build first. The last line names the same package. Nothing was installed: `pip freeze` afterwards printed nothing, not even flask.",
+      },
+      {
+        concept: "subprocess errors",
+        text: "`error: subprocess-exited-with-error` means pip ran the package's own build step, here `Getting requirements to build wheel`, as a separate process, and it failed with `exit code: 1`. Everything between `╰─> [34 lines of output]` and `[end of output]` is that process's output, which is why pip adds `likely not a problem with pip`. pip itself then exited with code 1.",
+      },
+      {
+        concept: "the cause in the build output",
+        text: "`Error: pg_config executable not found.` is the cause: psycopg2's build needs a program called pg_config, and `which pg_config` found none on this machine. In the full output it's line 19 of the 34 in the box, after a setuptools warning about license classifiers that has nothing to do with it. The same message suggests a way out, the PyPI `'psycopg2-binary'` package.",
+      },
+      {
+        concept: "the versions pip found",
+        text: "A pin that doesn't exist fails before any build. `pip install psycopg2-binary==9.9` printed `Could not find a version that satisfies the requirement`, listed the 26 versions it did find, from `2.7.4` to `2.9.13`, then `No matching distribution found`. A misspelled `pyscopg2` got `(from versions: none)`. With `--only-binary :all:`, which stops pip from building anything, the psycopg2-binary list shrank to `2.9.11, 2.9.12, 2.9.13`, and `psycopg2==2.9.9` got `(from versions: none)`.",
+      },
+    ],
+    notes: [
+      "Run with pip 26.2.1 and Python 3.14.7 on Linux, in a fresh venv made with `python3 -m venv` in a test project. Its requirements.txt has 2 lines, `flask==3.1.0` and `psycopg2==2.9.9`. pip's output went to a file, not a terminal, so each step printed `started` and `finished with status` lines. In a terminal the same steps showed as `Installing build dependencies ... done` and `Getting requirements to build wheel ... error`.",
+      "Dropping the pin didn't help: plain `psycopg2` downloaded `psycopg2-2.9.13.tar.gz` and stopped at the same `pg_config executable not found`. What worked was `psycopg2-binary==2.9.11`. pip downloaded a wheel made for Python 3.14, `psycopg2_binary-2.9.11-cp314-cp314-manylinux2014_x86_64.manylinux_2_17_x86_64.whl`, printed `Successfully installed` for flask, the 6 packages flask needs and `psycopg2-binary-2.9.11`, and exited with 0. The import name stays the same: `import psycopg2` worked and printed `2.9.11 (dt dec pq3 ext lo64)`.",
+    ],
+    watchOut:
+      "A new package name doesn't help if the pinned version has no wheel for your Python. Switching to `psycopg2-binary==2.9.9` failed the same way: pip downloaded `psycopg2-binary-2.9.9.tar.gz`, a source archive, ran the same build and printed `Error: pg_config executable not found.` along with the advice to install 'psycopg2-binary', the package it was already installing. With `--only-binary :all:`, pip listed only `2.9.11, 2.9.12, 2.9.13` for this Python, and 2.9.9 isn't among them. Before you trust a fix, check that the `Downloading` line for that package names a `.whl` file, not a `.tar.gz`, as it did for `psycopg2-binary==2.9.11`.",
+  },
+  {
+    id: "java-stack-trace",
+    fileName: "stacktrace.txt",
+    sampleIsOutput: true,
+    published: "2026-11-28",
+    heading: "Java stack traces",
+    title: "Java stack trace explained: Caused by and ... more",
+    related: ["java", "python-traceback", "js-typeerror", "csv"],
+    lead: "Paste a Java stack trace, the exception and `at` lines a program prints when it crashes, and Vibe explains it in plain English: which exception stopped the program, which line of your code it came from, what `Caused by:` and `... 2 more` mean, and where the real cause is.",
+    description:
+      "Paste a Java stack trace and get it explained in plain English, free online. The sample is a NumberFormatException wrapped in an IllegalStateException.",
+    sampleSummary: "What Java 21 printed when a small program that loads shop orders from a CSV file met a quantity with a space in front of it: the exception that stopped it and the calls that led there, then the exception under `Caused by:` that started it.",
+    sample: `$ java -cp out com.example.shop.Main
+Exception in thread "main" java.lang.IllegalStateException: Bad row 3 in orders.csv
+	at com.example.shop.OrderLoader.load(OrderLoader.java:19)
+	at com.example.shop.Main.run(Main.java:12)
+	at com.example.shop.Main.main(Main.java:8)
+Caused by: java.lang.NumberFormatException: For input string: " 3"
+	at java.base/java.lang.NumberFormatException.forInputString(NumberFormatException.java:67)
+	at java.base/java.lang.Integer.parseInt(Integer.java:648)
+	at java.base/java.lang.Integer.parseInt(Integer.java:778)
+	at com.example.shop.OrderLoader.parseQty(OrderLoader.java:26)
+	at com.example.shop.OrderLoader.load(OrderLoader.java:16)
+	... 2 more`,
+    shows: [
+      {
+        concept: "the first line",
+        text: "`Exception in thread \"main\"` means nothing caught the exception, so the main thread ended, and with no other threads running, the program stopped with exit code 1. Then come the exception's class, `java.lang.IllegalStateException`, and its message, `Bad row 3 in orders.csv`. That message is from the program's own code: inside a `catch`, line 19 of OrderLoader.java threw this exception in place of the one it caught.",
+      },
+      {
+        concept: "frames",
+        text: "Each `at` line is a method that was still running, the newest first: `OrderLoader.load` at line 19 was called by `Main.run` at line 12, which was called by `Main.main` at line 8. Frames that start with `java.base/` are inside Java's own library, like the 2 `Integer.parseInt` lines. The first frame from the program's own package, `com.example.shop`, is the place to start reading.",
+      },
+      {
+        concept: "Caused by",
+        text: "`Caused by:` is the error that started it, printed because the code passed it along when it threw the new one. `NumberFormatException: For input string: \" 3\"` means `Integer.parseInt` got text that isn't a whole number, and the quotes show the space before the 3. Row 3 of orders.csv, counting the header as row 1 the way the message does, is `A1002,TEE-M, 3`, and `split(\",\")` keeps that space. The first frame from the program in this block, `OrderLoader.parseQty` at line 26, is the line that called `parseInt`.",
+      },
+      {
+        concept: "... N more",
+        text: "`... 2 more` means the cause's last 2 frames are the same as the last 2 frames printed above it, `Main.run` and `Main.main`, so Java prints them once. The cause block ends at `OrderLoader.load(OrderLoader.java:16)`, the line inside the `try` that called `parseQty`; line 19 in the first block is where the new exception was thrown.",
+      },
+    ],
+    notes: [
+      "Run with OpenJDK 21.0.13.1 (Temurin) on Linux, in a test project with 3 files in the package com.example.shop and an orders.csv with a header line and 3 orders. Java prints file names and line numbers, not folders, so no paths appear.",
+      "Removing the space from row 3 printed `3 orders, 6 units` and exited with code 0. So did keeping the space and changing line 26 to `Integer.parseInt(raw.trim())`.",
+    ],
+    watchOut:
+      "A catch block that throws a new exception can drop the cause. With `e` taken out of `new IllegalStateException(\"Bad row \" + (i + 1) + \" in \" + file.getFileName(), e)`, the program printed only the first 4 lines of the trace: the message and 3 frames, with no `Caused by:` and nothing about `\" 3\"`. With `e` passed along, the cause and the line that failed were there. When an AI tool writes a catch that throws something new, check that the old exception is passed in.",
+  },
 ];
 
 /** The languages.ts entry behind a page. */

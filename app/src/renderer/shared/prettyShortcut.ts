@@ -1,3 +1,11 @@
+/**
+ * The shortcut a fresh install has (main/settings.ts DEFAULT_SHORTCUT), for labels shown before settings load: ⌃U on a
+ * Mac, Ctrl+Alt+U on Windows and Linux. Never Ctrl+U there: that only works inside VS Code and Cursor with the bridge.
+ */
+export function defaultShortcut(pcKeys = !/Macintosh|Mac OS X/i.test(navigator.userAgent)): string {
+  return pcKeys ? 'Control+Alt+U' : 'Control+U';
+}
+
 /** Display an Electron accelerator in the glyphs this OS actually uses: ⌃⌥ on a Mac, Ctrl+Alt on Windows and Linux. */
 export function prettyShortcut(value = 'CommandOrControl+U', pcKeys = !/Macintosh|Mac OS X/i.test(navigator.userAgent)): string {
   if (pcKeys) {

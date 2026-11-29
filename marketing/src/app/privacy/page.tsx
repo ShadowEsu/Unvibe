@@ -13,7 +13,7 @@ export default function PrivacyPage() {
   return (
     <LegalLayout
       title="Privacy"
-      updated="16 November 2026"
+      updated="28 November 2026"
       intro="Unvibe is a desktop app that helps you understand code. This page describes what it processes and why, in plain language. It reflects how the product actually behaves. It is a summary, not a substitute for the full policy."
     >
       <LegalSection heading="What Unvibe processes">
@@ -32,6 +32,25 @@ export default function PrivacyPage() {
             Unvibe. The full path on your computer is not sent. <strong>Git diffs</strong> are sent
             only when you ask a Brief to explain them. Unvibe does not read your repository in the
             background.
+          </li>
+          <li>
+            <strong>The Unvibe button, if you turn it on.</strong> It is off until you switch it on
+            in Settings. While it is on, Unvibe watches your mouse clicks and scrolling, the
+            pointer&apos;s shape, and which app is in front, on your computer, to notice when you
+            select code in a code editor, and shows a small button. It reads no text and sends
+            nothing until you press it (unless you also turn on Explain automatically), and
+            pressing it does the same as the shortcut. With Quick look also on, pressing the button
+            sends the selected code for a short preview, after the same check for keys and tokens
+            (or to your own provider if you added your own API key). With Explain automatically on,
+            when you select code in a code editor and leave it selected for a moment, Unvibe copies
+            the selection and sends it to the AI to explain it, without a press. The copy passes
+            through your clipboard, so clipboard history apps may keep it. Before it copies, it
+            checks on your computer when you last used the keyboard or mouse and whether a key like
+            Shift is held down, so it doesn&apos;t copy while you&apos;re typing. After the copy it
+            checks again (on a Mac it also counts key presses and clicks since the first check) and
+            sends nothing if you used the keyboard or mouse in between. It never learns what you
+            type. It doesn&apos;t watch your typing, skips password fields and password managers,
+            and doesn&apos;t store or send your mouse clicks.
           </li>
           <li>
             <strong>Learning records:</strong> which snippets you reviewed (with the file&apos;s
@@ -184,13 +203,15 @@ export default function PrivacyPage() {
           If you press Allow on the analytics bar, unvibe.site uses Mixpanel to
           understand how visitors use the site, including page views, clicks, and session replays.
           Until you press Allow, and if you press No thanks, ignore the bar, or your browser sends
-          Global Privacy Control, Mixpanel does not load. unvibe.site still keeps daily totals: how
-          many times visitors pressed Allow or No thanks, how many pages were loaded and which campaign
-          label (utm_source) the link that brought them carried, how many times the install scripts
-          were downloaded, and how many times each download link (Mac, Intel
+          Global Privacy Control, Mixpanel does not load. unvibe.site still keeps totals: how
+          many times visitors pressed Allow or No thanks, how many pages were loaded, which page each
+          was and which campaign label (utm_source) the link that brought them carried, how many times
+          the install scripts were downloaded, and how many times each download link (Mac, Intel
           Mac or Windows) was used. Each total is just a day, a number and, for page loads and download
-          links, that campaign label, with no ID, IP address, cookie, time or page address, so it
-          can&apos;t be linked to you.
+          links, that campaign label; page load and download link totals are also kept by hour of the
+          day, and a daily page load total also names the page, if it is one of the site&apos;s own
+          public pages (any other address counts as &quot;other&quot;). No total has an ID, IP
+          address, cookie, exact time or the rest of the address, so it can&apos;t be linked to you.
           The Analytics settings link at the bottom of every page changes your answer, and No thanks
           stops recording at once. Mixpanel receives your IP address with each event and uses it to
           estimate a rough location. Replays hide all page text and

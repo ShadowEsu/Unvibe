@@ -1,5 +1,6 @@
 import { contextBridge, ipcRenderer } from 'electron';
 import type { ConsentProvider } from '../core/consent';
+import type { BubbleSettings, GhostView } from '../main/bubble';
 import type { PmfDraft, PmfTextKey } from '../core/pmf';
 import type { ConsentStatus } from '../main/consent';
 import type { SavedLesson, SavedRow } from '../main/panelSaved';
@@ -60,6 +61,8 @@ const api = {
   widgetReady: () => ipcRenderer.send('widget:ready'),
   /** Overlay B: the content's natural height; main fits the window between 360 and 560. */
   fitHeight: (height: number) => ipcRenderer.send('widget:fitHeight', height),
+  /** A finished answer's table: how wide it is against the 320 px pane, numbers only (main logs it; Design, 0.1.55). */
+  tableFit: (fit: { columns: number; scrollWidth: number; clientWidth: number }) => ipcRenderer.send('widget:tableFit', fit),
   /** Moving the panel by its header: drag (pointer travel since the drag began), arrow keys, double-click to put it back. */
   panelDragStart: () => ipcRenderer.send('widget:dragStart'),
   panelDragMove: (dx: number, dy: number) => ipcRenderer.send('widget:dragMove', dx, dy),
@@ -165,6 +168,20 @@ const api = {
   setShortcutRecording: (on: boolean) => ipcRenderer.send('settings:recordingShortcut', on),
   integrations: () => ipcRenderer.invoke('integrations:status'),
   installDesktopBridge: (editor: 'cursor' | 'vscode') => ipcRenderer.invoke('integrations:installBridge', editor),
+  /**
+   * Settings › the Unvibe button, Quick look and auto mode (D5, ledger 646): read, and turn one on or off (main records
+   * version and time). `withButton`: auto mode on with the button's line ticked too, while the button is off.
+   */
+  bubbleSettings: (): Promise<BubbleSettings> => ipcRenderer.invoke('bubble:get'),
+  setBubble: (item: 'ghost' | 'preview' | 'auto', on: boolean, withButton = false): Promise<BubbleSettings> => ipcRenderer.invoke('bubble:set', item, on, withButton),
+  // the Unvibe button's own window (main ignores these from any other window)
+  onGhostView: (cb: (view: GhostView) => void) => ipcRenderer.on('ghost:view', (_e, view: GhostView) => cb(view)),
+  ghostHover: (on: boolean) => ipcRenderer.send('ghost:hover', on),
+  ghostPress: () => ipcRenderer.send('ghost:press'),
+  ghostClose: () => ipcRenderer.send('ghost:close'),
+  ghostOpenFull: () => ipcRenderer.send('ghost:openFull'),
+  ghostHeight: (height: number) => ipcRenderer.send('ghost:height', height),
+  ghostWidth: (width: number) => ipcRenderer.send('ghost:width', width),
 
   // permissions
   accessibility: () => ipcRenderer.invoke('perms:accessibility'),
@@ -241,6 +258,10 @@ const api = {
   signUp: (email: string) => ipcRenderer.invoke('account:signUp', email),
   startDeviceAuth: () => ipcRenderer.invoke('account:startDevice'),
   openDeviceAuth: () => ipcRenderer.invoke('account:openDeviceAuth'),
+  /** The sign-in card closed: drop its waiting code (`userCode`), so approving it later signs nobody in. */
+  cancelDeviceAuth: (userCode: string) => ipcRenderer.invoke('account:cancelDevice', userCode),
+  /** The sign-in card closed while main was still asking the server for its code: open no browser and poll nothing for it. */
+  cancelDeviceStart: () => ipcRenderer.invoke('account:cancelDeviceStart'),
   onDeviceAuth: (cb: (result: { ok: boolean; email?: string; name?: string; error?: string }) => void) => {
     const listener = (_e: Electron.IpcRendererEvent, r: { ok: boolean; email?: string; name?: string; error?: string }) => cb(r);
     ipcRenderer.on('account:device', listener);

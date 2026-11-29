@@ -19,3 +19,11 @@ test('Vibe does not react when it first appears, only when something happens lat
   const html = renderToStaticMarkup(createElement(Buddy, { mood: 'happy', react: 1, listen: true }));
   assert.doesNotMatch(html, /buddy--react/);
 });
+
+test('Vibe beside words that already say it is hidden from screen readers, not an unnamed image; otherwise it is named', () => {
+  const decoration = renderToStaticMarkup(createElement(Buddy, { mood: 'thinking', label: '' }));
+  assert.match(decoration, /^<span class="buddy buddy--thinking" style="[^"]*" aria-hidden="true">/);
+  assert.doesNotMatch(decoration, /role="img"/);
+  const named = renderToStaticMarkup(createElement(Buddy, { mood: 'thinking' }));
+  assert.match(named, /role="img" aria-label="Vibe is thinking"/);
+});

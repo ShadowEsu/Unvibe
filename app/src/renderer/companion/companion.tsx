@@ -1,13 +1,14 @@
-import { Fragment, useEffect, useMemo, useReducer, useRef, useState, type ReactNode } from 'react';
+import { Fragment, useEffect, useId, useMemo, useReducer, useRef, useState, type ReactNode } from 'react';
 import { UpdateCard } from './update';
 import { createRoot } from 'react-dom/client';
 import { LogoMark } from '../shared/logo';
 import { browserOpenedFor, deviceBrowserReducer, DEVICE_BROWSER_START } from '../shared/deviceBrowser';
+import { useDeviceCodeDroppedOnClose } from '../shared/deviceCodeCard';
 import { Learn } from './learn';
 import { Chat } from './chat';
 import { Gift } from './gift';
 import { configureTones, playTone, playUiTone } from '../shared/tones';
-import { prettyShortcut, shortcutCaps } from '../shared/prettyShortcut';
+import { defaultShortcut, prettyShortcut, shortcutCaps } from '../shared/prettyShortcut';
 import { giftStatusLine, paidStatusLine, proCard, resetLabel } from '../shared/planStatus';
 import { deviceName, isMac, isWindows, modKey, platformAttr, reviewKeyHint } from '../shared/platform';
 import { SearchPalette, type SearchPaletteGroup } from './searchPalette';
@@ -31,6 +32,7 @@ import { askForConsent, ConsentDialog } from '../shared/consentForm';
 import { CONSENT_PROVIDERS } from '../../core/consent';
 import { SUPPORT_EMAIL } from '../../core/support';
 import type { ConsentStatus } from '../../main/consent';
+import type { BubbleSettings } from '../../main/bubble';
 import { PasteTarget } from '../shared/pasteTarget';
 import { ShortcutGuide, turnOnShortcut, watchGrant } from '../shared/shortcutGuide';
 import { SettingsIcon } from './settingsIcons';
@@ -308,17 +310,20 @@ function SignInForm({ onDone, label }: { onDone: (email: string, name?: string) 
   const browserOpened = browserOpenedFor(browser);
   const done = useRef(onDone);
   done.current = onDone;
-  useEffect(() => window.unvibe.onDeviceAuth((r) => { setBusy(false); if (r.ok && r.email) done.current(r.email, r.name); else if (!r.ok) setErr(r.error ?? 'Secure sign-in failed.'); }), []);
+  const cardCode = useDeviceCodeDroppedOnClose();
+  useEffect(() => window.unvibe.onDeviceAuth((r) => { cardCode.ended(); setBusy(false); if (r.ok && r.email) done.current(r.email, r.name); else if (!r.ok) setErr(r.error ?? 'Secure sign-in failed.'); }), []);
   // The code shows as soon as main has it; the browser opens alongside and reports only a failure, for its own link.
   useEffect(() => window.unvibe.onDeviceBrowserFailed((r) => dispatchBrowser({ type: 'failed', url: r.verificationUri })), []);
   const startDevice = async () => {
     setBusy(true); setErr('');
+    cardCode.starting();
     const r = (await window.unvibe.startDeviceAuth()) as { ok: boolean; userCode?: string; verificationUri?: string; error?: string };
     if (r.ok && r.userCode && r.verificationUri) {
+      cardCode.arrived(r.userCode);
       dispatchBrowser({ type: 'code', url: r.verificationUri });
       setCode(r.userCode);
       setVerificationUrl(r.verificationUri);
-    } else { setBusy(false); setErr(r.error ?? 'Could not start secure sign-in.'); }
+    } else { cardCode.ended(); setBusy(false); setErr(r.error ?? 'Could not start secure sign-in.'); }
   };
   const openBrowser = async () => {
     const result = await window.unvibe.openDeviceAuth() as { ok?: boolean; error?: string };
@@ -371,7 +376,7 @@ function PermRow() {
         <div className="sl">Accessibility</div>
         <div className="sd">{isWindows
           ? `Nothing to allow on Windows. Ctrl+Alt+U copies the code you selected in any app, then sends it to ${CONSENT_PROVIDERS.unvibe} through Unvibe to explain it.`
-          : `macOS asks once. Unvibe uses it only to copy the code you selected when you press Control+U, then sends that code to ${CONSENT_PROVIDERS.unvibe} through Unvibe to explain it. It never reads your keystrokes or your screen.`}</div>
+          : `macOS asks once. Unvibe uses it only to copy the code you selected when you press Control+U or the Unvibe button, or on its own if you turn on Explain automatically, then sends that code to ${CONSENT_PROVIDERS.unvibe} through Unvibe to explain it. It never reads your keystrokes or your screen.`}</div>
         {row.canAllow && asked && (
           <p className="perm-steps">In the list that opened, switch <b>Unvibe</b> on. This screen updates by itself.</p>
         )}
@@ -391,6 +396,70 @@ function PermRow() {
         {row.canAllow ? <button className="act act--primary" onClick={() => void allow()}>Allow Accessibility</button> : null}
       </div>
     </div>
+  );
+}
+
+/**
+ * The Unvibe button (D5 A), Quick look (T3) and auto mode (ledger 646): each its own unticked switch with Security's
+ * words (file 1235; 646 S-2); main keeps every choice with its version and time. Quick look shows only while the button
+ * is on. Auto mode always shows: turned on while the button is off, it asks for both lines, ticked one by one, and
+ * turns both on together. Mac and Windows only.
+ */
+function BubbleRows() {
+  const [bubble, setBubble] = useState<BubbleSettings | null>(null);
+  const [error, setError] = useState('');
+  const [asking, setAsking] = useState(false);
+  useEffect(() => {
+    void window.unvibe.bubbleSettings().then(setBubble);
+  }, []);
+  if (!bubble?.available) return null;
+  const flip = (item: 'ghost' | 'preview' | 'auto', on: boolean, withButton = false) => {
+    setError('');
+    window.unvibe.setBubble(item, on, withButton).then((next) => {
+      setBubble(next);
+      setAsking(false);
+    }, () => setError("Couldn't save that. Try again."));
+  };
+  const flipAuto = () => {
+    if (bubble.auto) flip('auto', false);
+    else if (bubble.ghost) flip('auto', true);
+    else setAsking(true);
+  };
+  return (
+    <>
+      <div className="setrow"><div><div className="sl">{bubble.copy.ghost.label}</div><div className="sd">{bubble.copy.ghost.help}</div><div className="sd">Works in {bubble.editors}.</div>{error && <div className="field-err" role="alert">{error}</div>}</div><Toggle label={bubble.copy.ghost.label} on={bubble.ghost} onClick={() => flip('ghost', !bubble.ghost)} /></div>
+      {bubble.ghost && <div className="setrow"><div><div className="sl">{bubble.copy.preview.label}</div><div className="sd">{bubble.copy.preview.help}</div></div><Toggle label={bubble.copy.preview.label} on={bubble.preview} onClick={() => flip('preview', !bubble.preview)} /></div>}
+      <div className="setrow"><div><div className="sl">{bubble.copy.auto.label}</div><div className="sd">{bubble.copy.auto.help}</div>{asking && !bubble.ghost && <AutoWithButton copy={bubble.copy} onConfirm={() => flip('auto', true, true)} onCancel={() => setAsking(false)} />}</div><Toggle label={bubble.copy.auto.label} on={bubble.auto} onClick={flipAuto} /></div>
+    </>
+  );
+}
+
+/**
+ * Explaining automatically needs the button: both consent lines, each its own unticked box, inside the row under its help
+ * (Design S-1 on #384); Turn on both does nothing until both are ticked. Focus moves to the first box for keyboard users;
+ * its ring shows on :focus-visible only, so a mouse click on the switch shows none.
+ */
+function AutoWithButton({ copy, onConfirm, onCancel }: { copy: BubbleSettings['copy']; onConfirm: () => void; onCancel: () => void }) {
+  const [button, setButton] = useState(false);
+  const [auto, setAuto] = useState(false);
+  const id = useId();
+  const ready = button && auto;
+  return (
+    <section className="consent-form auto-ask" aria-label={`${copy.auto.label} and ${copy.ghost.label.toLowerCase()}`}>
+      <p className="auto-ask__text">Explaining automatically needs the Unvibe button. Tick both to turn them on.</p>
+      <label className="consent-form__row" htmlFor={`${id}-button`}>
+        <input id={`${id}-button`} type="checkbox" autoFocus checked={button} onChange={(e) => setButton(e.target.checked)} />
+        <span className="auto-ask__text"><strong>{copy.ghost.label}.</strong> {copy.ghost.help}</span>
+      </label>
+      <label className="consent-form__row" htmlFor={`${id}-auto`}>
+        <input id={`${id}-auto`} type="checkbox" checked={auto} onChange={(e) => setAuto(e.target.checked)} />
+        <span className="auto-ask__text"><strong>{copy.auto.label}.</strong> {copy.auto.help}</span>
+      </label>
+      <div className="consent-form__actions">
+        <button type="button" className="primary-btn" aria-disabled={!ready} onClick={() => { if (ready) onConfirm(); }}>Turn on both</button>
+        <button type="button" className="field-btn" onClick={onCancel}>Not now</button>
+      </div>
+    </section>
   );
 }
 
@@ -1636,6 +1705,7 @@ function Settings({ info, account, settings, onAccountChange, onSettings, onClos
               </div>
               <div className="setrow"><div><div className="sl">Activation shortcut</div><div className="sd">Select code in any app, then press this.{isMac ? ' Control+U is always registered as well.' : ''}{recording ? ' Press Escape to cancel.' : ''}</div>{shortcutErr && <div className="field-err" role="alert">{shortcutErr}</div>}</div><button type="button" className={`act kbd-cap${recording ? ' rec' : ''}`} aria-label={recording ? 'Recording shortcut. Press the new keys' : `Activation shortcut ${prettyAccel(settings.shortcut)}. Change`} onClick={() => { setShortcutErr(''); setRecording(true); }}>{recording ? 'Press keys…' : prettyAccel(settings.shortcut)}</button></div>
               <PermRow />
+              <BubbleRows />
               </div>
             </>
           )}
@@ -2120,15 +2190,15 @@ function App() {
   // which the sharks then swim into; otherwise the app's ground. No stage starts here: a first run never gets one.
   if (gate === 'checking') return FIRST_FRAME_STAGE ? <><div className="sharks-intro" aria-hidden="true" /><div className="titlebar" /></> : <div className="titlebar" />;
   if (gate === 'onboarding') {
-    return (<><div className="titlebar" /><Onboarding soundEffects={settings?.soundEffects ?? true} soundVolume={settings?.soundVolume ?? 0.3} soundStyle={settings?.soundStyle ?? 'soft'} shortcut={settings?.shortcut ?? (isMac ? 'Control+U' : 'Control+Alt+U')} onDone={async () => { await refresh(); setGate('app'); }} /></>);
+    return (<><div className="titlebar" /><Onboarding soundEffects={settings?.soundEffects ?? true} soundVolume={settings?.soundVolume ?? 0.3} soundStyle={settings?.soundStyle ?? 'soft'} shortcut={settings?.shortcut ?? defaultShortcut()} onDone={async () => { await refresh(); setGate('app'); }} /></>);
   }
   if (gate === 'login') {
-    return (<><div className="titlebar" /><LoginScreen shortcut={settings?.shortcut ?? 'CommandOrControl+U'} notice={deletionNotice} onSignedIn={async () => { setDeletionNotice(''); await refresh(); setGate('app'); }} onSkip={() => { setDeletionNotice(''); setGate('app'); }} /></>);
+    return (<><div className="titlebar" /><LoginScreen shortcut={settings?.shortcut ?? defaultShortcut()} notice={deletionNotice} onSignedIn={async () => { setDeletionNotice(''); await refresh(); setGate('app'); }} onSkip={() => { setDeletionNotice(''); setGate('app'); }} /></>);
   }
   if (ownCodeStep) {
     // Hidden at once, and again once main has it, so a refresh already under way can't bring it back.
     const notNow = () => { setOwnCodeStep(false); void window.unvibe.ownCodeNotNow().then(() => setOwnCodeStep(false)); };
-    return (<><div className="titlebar" /><OwnCodeWelcome soundEffects={settings?.soundEffects ?? true} shortcut={settings?.shortcut ?? (isMac ? 'Control+U' : 'Control+Alt+U')} onNotNow={notNow} /></>);
+    return (<><div className="titlebar" /><OwnCodeWelcome soundEffects={settings?.soundEffects ?? true} shortcut={settings?.shortcut ?? defaultShortcut()} onNotNow={notNow} /></>);
   }
 
   // The stage starts with the first real screen: the window is still hidden before it (#208).

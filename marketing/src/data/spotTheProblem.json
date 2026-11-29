@@ -1,0 +1,121 @@
+[
+  {
+    "id": "s1",
+    "language": "JavaScript (Node)",
+    "fileName": "totalOrders.js",
+    "prompt": "Write a function that adds up the order counts for a list of user IDs",
+    "code": "// Adds up the order counts for a list of users\nasync function totalOrders(userIds, fetchOrderCount) {\n  let total = 0;\n  userIds.forEach(async (id) => {\n    const count = await fetchOrderCount(id);\n    total += count;\n  });\n  return total;\n}\n\nmodule.exports = { totalOrders };\n",
+    "question": "We call totalOrders for 3 users. What goes wrong?",
+    "options": [
+      "It throws, because await is not allowed inside a forEach callback",
+      "It counts every user twice, so the total comes out at 20",
+      "It returns 0, because forEach does not wait for the async callbacks",
+      "It joins the counts as text and returns \"352\""
+    ],
+    "answer": 2,
+    "explanation": "We ran it with counts of 3, 5 and 2 for users u1, u2 and u3, so the expected total is 10. It printed total: 0, because forEach starts each async callback and moves on, and the function returns before any await finishes. Swapping forEach for a for...of loop, so each await finishes before the next one starts, printed total: 10.",
+    "fixed": "// Adds up the order counts for a list of users\nasync function totalOrders(userIds, fetchOrderCount) {\n  let total = 0;\n  for (const id of userIds) {\n    const count = await fetchOrderCount(id);\n    total += count;\n  }\n  return total;\n}\n\nmodule.exports = { totalOrders };\n"
+  },
+  {
+    "id": "s2",
+    "language": "TypeScript",
+    "fileName": "dueDate.ts",
+    "prompt": "Write a TypeScript function that turns a due date like 2026-12-01 into a label like Dec 1, 2026",
+    "code": "// Turns \"2026-12-01\" into \"Dec 1, 2026\"\nexport function dueDateLabel(isoDate: string): string {\n  const d = new Date(isoDate);\n  const months = [\"Jan\", \"Feb\", \"Mar\", \"Apr\", \"May\", \"Jun\",\n    \"Jul\", \"Aug\", \"Sep\", \"Oct\", \"Nov\", \"Dec\"];\n  return `${months[d.getMonth()]} ${d.getDate()}, ${d.getFullYear()}`;\n}\n",
+    "question": "A user in New York has a task due 2027-01-01. What goes wrong?",
+    "options": [
+      "West of UTC it shows the day before, so 2027-01-01 reads Dec 31, 2026",
+      "getMonth() starts at 1, so January shows up as Feb",
+      "East of UTC it shows the day after, so users in Tokyo see Jan 2, 2027",
+      "new Date() throws on a date with no time part, so the page crashes"
+    ],
+    "answer": 0,
+    "explanation": "We ran dueDateLabel(\"2027-01-01\") with the time zone set to America/New_York and got Dec 31, 2026, while UTC and Asia/Tokyo gave Jan 1, 2027. A date written with no time is read as midnight UTC, and getDate() then reports the local day, which in New York is still Dec 31. Appending T00:00:00 to the string, so it is read as local midnight, printed Jan 1, 2027 in every time zone we tried.",
+    "fixed": "// Turns \"2026-12-01\" into \"Dec 1, 2026\"\nexport function dueDateLabel(isoDate: string): string {\n  const d = new Date(isoDate + \"T00:00:00\");\n  const months = [\"Jan\", \"Feb\", \"Mar\", \"Apr\", \"May\", \"Jun\",\n    \"Jul\", \"Aug\", \"Sep\", \"Oct\", \"Nov\", \"Dec\"];\n  return `${months[d.getMonth()]} ${d.getDate()}, ${d.getFullYear()}`;\n}\n"
+  },
+  {
+    "id": "s3",
+    "language": "Python",
+    "fileName": "cart.py",
+    "prompt": "Write a function that starts a shopping cart for a user, with optional starting items",
+    "code": "def new_cart(user_id, items=[]):\n    \"\"\"Start a cart for a user, optionally with some items.\"\"\"\n    return {\"user\": user_id, \"items\": items}\n\n\ndef add_item(cart, sku):\n    cart[\"items\"].append(sku)\n    return cart\n",
+    "question": "We start a cart for u1, add a mug, then start a cart for u2. What goes wrong?",
+    "options": [
+      "add_item returns None, so the caller loses the cart",
+      "It raises a KeyError, because the cart has no \"items\" key yet",
+      "Each cart gets its own copy of the list, so add_item changes nothing",
+      "Carts made without items all share the same list, so u2 starts with u1's mug"
+    ],
+    "answer": 3,
+    "explanation": "We made a cart for u1, added 'mug', then made a new cart for u2, and it printed {'user': 'u2', 'items': ['mug']} instead of an empty cart. Python builds the default items=[] once, when the function is defined, so every cart made without items shares that same list (same list object: True). Defaulting to None and creating a fresh list inside the function printed {'user': 'u2', 'items': []}.",
+    "fixed": "def new_cart(user_id, items=None):\n    \"\"\"Start a cart for a user, optionally with some items.\"\"\"\n    return {\"user\": user_id, \"items\": [] if items is None else items}\n\n\ndef add_item(cart, sku):\n    cart[\"items\"].append(sku)\n    return cart\n"
+  },
+  {
+    "id": "s4",
+    "language": "SQL (SQLite)",
+    "fileName": "active_orders.sql",
+    "prompt": "Write a SQLite query that counts each customer's orders and total, leaving out cancelled ones",
+    "code": "-- Each customer's orders, leaving out cancelled ones\nSELECT customer_id,\n       COUNT(*) AS active_orders,\n       SUM(total) AS active_total\nFROM orders\nWHERE status <> 'cancelled'\nGROUP BY customer_id\nORDER BY customer_id;\n",
+    "question": "New orders have no status yet (NULL). What goes wrong?",
+    "options": [
+      "COUNT(*) still counts the cancelled orders",
+      "Orders with a NULL status are dropped, so customer 2 vanishes from the report",
+      "SQLite does not support <>, so the query fails",
+      "Customer 3, who only has cancelled orders, shows up with a count of 0"
+    ],
+    "answer": 1,
+    "explanation": "Customer 1 has orders of 20.0 (paid), 15.0 (NULL) and 30.0 (cancelled), and customer 2 has 1 order of 40.0 with a NULL status. The query returned only 1|1|20.0, because NULL <> 'cancelled' is neither true nor false and WHERE throws those rows away. Changing the filter to status IS NOT 'cancelled', which treats NULL as an ordinary value, returned 1|2|35.0 and 2|1|40.0.",
+    "fixed": "-- Each customer's orders, leaving out cancelled ones\nSELECT customer_id,\n       COUNT(*) AS active_orders,\n       SUM(total) AS active_total\nFROM orders\nWHERE status IS NOT 'cancelled'\nGROUP BY customer_id\nORDER BY customer_id;\n"
+  },
+  {
+    "id": "s5",
+    "language": "Bash",
+    "fileName": "backup.sh",
+    "prompt": "Write a bash script that copies every .txt file in a folder into a backup folder",
+    "code": "#!/usr/bin/env bash\n# Copy every .txt file in a folder into backup/\nsrc=\"$1\"\nmkdir -p backup\nfor f in \"$src\"/*.txt; do\n  name=$(basename $f)\n  cp $f backup/$name\n  echo \"backed up $name\"\ndone\n",
+    "question": "The notes folder has a file called meeting notes.txt. What goes wrong?",
+    "options": [
+      "The *.txt glob skips names with spaces, so meeting notes.txt is silently ignored",
+      "mkdir -p backup fails when the backup folder already exists",
+      "It copies the files but drops the .txt from each name",
+      "Unquoted $f splits \"meeting notes.txt\" into 2 words, so cp fails"
+    ],
+    "answer": 3,
+    "explanation": "With todo.txt and meeting notes.txt in the folder, the run printed cp: target 'backup/meeting': No such file or directory, and backup/ ended up holding only todo.txt. Because $f is not in quotes, bash splits the path at the space and hands basename and cp separate words; the script still printed backed up meeting and exit: 0. Putting quotes around $f, $name and the backup path copied both files.",
+    "fixed": "#!/usr/bin/env bash\n# Copy every .txt file in a folder into backup/\nsrc=\"$1\"\nmkdir -p backup\nfor f in \"$src\"/*.txt; do\n  name=$(basename \"$f\")\n  cp \"$f\" \"backup/$name\"\n  echo \"backed up $name\"\ndone\n"
+  },
+  {
+    "id": "s6",
+    "language": "JavaScript (Node)",
+    "fileName": "topScores.js",
+    "prompt": "Write a function that returns the top 3 players by score for the leaderboard",
+    "code": "// Returns the n highest scores, best first\nfunction topScores(players, n = 3) {\n  return players\n    .sort((a, b) => b.score - a.score)\n    .slice(0, n);\n}\n\nmodule.exports = { topScores };\n",
+    "question": "Elsewhere the app lists players in signup order. What goes wrong?",
+    "options": [
+      "sort() reorders the caller's players array, so the signup order is lost",
+      "b.score - a.score sorts lowest first, so the worst players come out on top",
+      "slice(0, n) leaves out the 3rd player",
+      "sort() compares scores as text, so a score of 9 ranks above 85"
+    ],
+    "answer": 0,
+    "explanation": "Players joined in the order kit,mo,ray,lu and the top 3 came back right as mo 90, lu 85, ray 70. But after the call the original array read mo,lu,ray,kit, because sort() sorts the array in place and returns that same array. Using toSorted(), which returns a sorted copy, left the signup order as kit,mo,ray,lu.",
+    "fixed": "// Returns the n highest scores, best first\nfunction topScores(players, n = 3) {\n  return players\n    .toSorted((a, b) => b.score - a.score)\n    .slice(0, n);\n}\n\nmodule.exports = { topScores };\n"
+  },
+  {
+    "id": "s7",
+    "language": "Python",
+    "fileName": "batches.py",
+    "prompt": "Write a function that splits a mailing list into batches of 100 for the email API",
+    "code": "def make_batches(emails, size=100):\n    \"\"\"Split a mailing list into batches the email API accepts.\"\"\"\n    batches = []\n    for i in range(len(emails) // size):\n        batches.append(emails[i * size:(i + 1) * size])\n    return batches\n",
+    "question": "We pass a list of 250 emails. What goes wrong?",
+    "options": [
+      "Each batch after the 1st skips an email at the boundary",
+      "The last 50 emails are dropped, because // rounds the batch count down",
+      "Each batch has 101 emails, because the slice end is included",
+      "It crashes with an IndexError on the last, shorter batch"
+    ],
+    "answer": 1,
+    "explanation": "With 250 emails it returned batches: 2 sizes: [100, 100] and sent: 200 of 250, so user250@example.com never got the message. 250 // 100 is 2, so the loop never makes a batch for the 50 left over. Rounding the count up with (len(emails) + size - 1) // size gave batches: 3 sizes: [100, 100, 50] and sent: 250 of 250.",
+    "fixed": "def make_batches(emails, size=100):\n    \"\"\"Split a mailing list into batches the email API accepts.\"\"\"\n    batches = []\n    for i in range((len(emails) + size - 1) // size):\n        batches.append(emails[i * size:(i + 1) * size])\n    return batches\n"
+  }
+]

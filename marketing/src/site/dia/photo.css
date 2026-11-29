@@ -49,6 +49,7 @@
 .dg-faq__item summary::after { content: "+"; flex: none; width: 24px; text-align: center; font: 400 24px/1.1 var(--d-sans); color: var(--d-ink); }
 .dg-faq__item[open] summary::after { content: "−"; }
 .dg-faq__item p { margin: 0 0 18px; max-width: 68ch; font-size: 16px; line-height: 1.55; color: var(--d-ink-2); }
+.dg-faq__item .dg-faq__more { text-decoration: underline; text-underline-offset: 3px; }
 
 /* /investors (Design 2055 §7): 1080 wide; stats in the header card, thesis columns, releases, roadmap, the runway table */
 .dgi-stats { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 12px; margin: 28px 0 0; }
