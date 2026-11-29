@@ -5996,7 +5996,7 @@ Total billed: 77.50`,
     shows: [
       {
         concept: "what happened",
-        text: "dee has no orders, yet the report gave dee 1, the same as ben and cho, with no error. The LEFT JOIN keeps dee as one row with NULL in every orders column, and COUNT(*) counts that row.",
+        text: "Customer dee has no orders, yet the report gave dee 1, the same as ben and cho, with no error. The LEFT JOIN keeps dee as one row with NULL in every orders column, and COUNT(*) counts that row.",
       },
       {
         concept: "star versus column",
@@ -6012,7 +6012,7 @@ Total billed: 77.50`,
       },
     ],
     notes: [
-      "Run with PostgreSQL 19.0 and psql on Linux, with a new database for each run, in a test folder mounted at /home/dev/shop.",
+      "Run with PostgreSQL 19.0 and psql on Linux, on one new database built from schema.sql, in a test folder mounted at /home/dev/shop.",
       "To count only some rows in PostgreSQL, `COUNT(*) FILTER (WHERE total > 20)` gave 3 of the 5 orders in the same query as the full count.",
     ],
     watchOut:
@@ -6055,11 +6055,11 @@ LINE 3: WHERE SUM(total) > 100
       },
       {
         concept: "both together",
-        text: "WHERE and HAVING can work in one query: WHERE status = 'paid' dropped the refund first, then HAVING kept customers over 100. Ben fell to 90.00 and left the list; dee and ana stayed.",
+        text: "WHERE and HAVING can work in one query: WHERE status = 'paid' dropped the refund first, then HAVING kept customers over 100. The total for ben fell to 90.00, so ben left the list; dee and ana stayed.",
       },
     ],
     notes: [
-      "Run with PostgreSQL 19.0 and psql on Linux, with a new database for each run, in a test folder mounted at /home/dev/shop. psql printed the error but exited 0: a script run with -f carries on past errors unless ON_ERROR_STOP is set.",
+      "Run with PostgreSQL 19.0 and psql on Linux, on one new database built from schema.sql, in a test folder mounted at /home/dev/shop. psql printed the error but exited 0: a script run with -f carries on past errors unless ON_ERROR_STOP is set.",
       "SQLite accepted the alias: the same `HAVING spent > 100` query returned dee, ben and ana there, so a query tested on SQLite can fail on PostgreSQL.",
     ],
     watchOut:
