@@ -1136,11 +1136,13 @@ function Toggle({ on, onClick, label }: { on: boolean; onClick: () => void; labe
 }
 
 /**
- * The off switch for "Remind me tomorrow to test what I learned" (main/testReminder.ts): shown only while a reminder is
- * set. Off removes it; the box that set it is offered once, so there is no on here.
+ * The off switch for "Remind me tomorrow to test what I learned" (main/testReminder.ts): shown while a reminder is set.
+ * Off removes it; the row stays, switched off and saying so, until Settings shows again, so the switch and keyboard
+ * focus don't vanish under the press (Design S-1 #395 SHOULD 2). The box that set it is offered once, so there is no on.
  */
 function TestReminderRow() {
   const [due, setDue] = useState<string | null>(null);
+  const [off, setOff] = useState(false);
   useEffect(() => {
     let live = true;
     void window.unvibe.testReminderDue().then((next) => { if (live) setDue(next); });
@@ -1148,9 +1150,16 @@ function TestReminderRow() {
   }, []);
   if (!due) return null;
   const when = new Date(due).toLocaleString(undefined, { weekday: 'long', hour: 'numeric', minute: '2-digit' });
-  const cancel = () => { setDue(null); void window.unvibe.cancelTestReminder(); };
+  const cancel = () => {
+    if (off) return;
+    setOff(true);
+    void window.unvibe.cancelTestReminder();
+  };
+  const detail = off
+    ? 'Off. No reminder is set.'
+    : `A notification on this ${deviceName} on ${when}, or the next time Unvibe opens after that. Clicking it opens a quiz on the code you explained. The reminder itself sends nothing. Turn it off to cancel it.`;
   return (
-    <div className="setrow"><div><div className="sl">Reminder to test what you learned</div><div className="sd">A notification on this {deviceName} on {when}, or the next time Unvibe opens after that. Clicking it opens a quiz on the code you explained. The reminder itself sends nothing. Turn it off to cancel it.</div></div><Toggle label="Reminder to test what you learned" on onClick={cancel} /></div>
+    <div className="setrow"><div><div className="sl">Reminder to test what you learned</div><div className="sd" role="status">{detail}</div></div><button type="button" className={`toggle${off ? '' : ' on'}`} role="switch" aria-checked={!off} aria-disabled={off} aria-label="Reminder to test what you learned" onClick={cancel}><span className="knob" /></button></div>
   );
 }
 
