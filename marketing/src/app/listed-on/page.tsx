@@ -6,7 +6,7 @@ export const metadata: Metadata = pageMetadata({
   path: "/listed-on",
   title: "Where Unvibe Is Listed",
   absolute: true,
-  description: "The directories and launch sites with a page about Unvibe.",
+  description: "The directories and launch sites that list Unvibe.",
 });
 
 /**
@@ -19,7 +19,7 @@ export default function ListedOnPage() {
       <div className="lo-head">
         <p className="lo-label">(Listed on)</p>
         <h1>Unvibe on directories and launch sites.</h1>
-        <p className="lo-lead">Directories and launch sites with a page about Unvibe.</p>
+        <p className="lo-lead">Directories and launch sites that list Unvibe.</p>
       </div>
       <section className="lo-section" aria-labelledby="listings-title">
         <h2 id="listings-title">Listings</h2>
