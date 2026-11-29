@@ -2860,10 +2860,11 @@ if (os === 'windows') writeFileSync(uiaScript, [
   '  $o | ConvertTo-Json -Compress; exit 0',
   '}',
   '$win = $null',
-  'foreach ($w in $AE::RootElement.FindAll($TS::Children, [System.Windows.Automation.Condition]::TrueCondition)) {',
+  '# Not $w: PowerShell names are case-blind, and [int]$W (the window width) would take the element (run 46215303075).',
+  'foreach ($cand in $AE::RootElement.FindAll($TS::Children, [System.Windows.Automation.Condition]::TrueCondition)) {',
   '  try {',
-  "    $pn = ''; try { $pn = (Get-Process -Id $w.Current.ProcessId).ProcessName } catch {}",
-  '    if ($w.Current.Name -match $Who -or $pn -match $Who) { $win = $w; break }',
+  "    $pn = ''; try { $pn = (Get-Process -Id $cand.Current.ProcessId).ProcessName } catch {}",
+  '    if ($cand.Current.Name -match $Who -or $pn -match $Who) { $win = $cand; break }',
   '  } catch { }',
   '}',
   "if (-not $win) { '{\"error\":\"no window\"}'; exit 0 }",
@@ -3009,16 +3010,23 @@ async function openConsole(text) {
     close: () => { app.close(); try { execFileSync('taskkill', ['/IM', 'PING.EXE', '/T', '/F'], { stdio: 'ignore' }); } catch { /* gone */ } },
   };
 }
+/** A native app gone, also when its setup failed half way: by process name on a Mac, by window title on Windows. */
+const killNative = (who) => {
+  try {
+    if (os === 'mac') execFileSync('pkill', ['-x', who]);
+    else execFileSync('taskkill', ['/FI', `WINDOWTITLE eq ${who}*`, '/T', '/F'], { stdio: 'ignore' });
+  } catch { /* not running */ }
+};
 /** The native apps per system; each gets a short function and one sentence (its made-up word). */
 const NATIVE = os === 'mac'
   ? [
-    { key: 'textedit', name: 'TextEdit', word: 'Primrosedale', open: openTextEdit },
-    { key: 'notes', name: 'Notes', word: 'Heathercombe', open: openNotes },
-    { key: 'terminal', name: 'Terminal', word: 'Oakenshade', open: openTerminal, term: true },
+    { key: 'textedit', name: 'TextEdit', word: 'Primrosedale', open: openTextEdit, kill: () => killNative('TextEdit') },
+    { key: 'notes', name: 'Notes', word: 'Heathercombe', open: openNotes, kill: () => killNative('Notes') },
+    { key: 'terminal', name: 'Terminal', word: 'Oakenshade', open: openTerminal, term: true, kill: () => killNative('Terminal') },
   ]
   : [
-    { key: 'notepad', name: 'Notepad', word: 'Primrosedale', open: openNotepad },
-    { key: 'console', name: 'PowerShell console', word: 'Oakenshade', open: openConsole, term: true },
+    { key: 'notepad', name: 'Notepad', word: 'Primrosedale', open: openNotepad, kill: () => killNative('qa-notes') },
+    { key: 'console', name: 'PowerShell console', word: 'Oakenshade', open: openConsole, term: true, kill: () => killNative('qa-term') },
   ];
 /** A text's drag (first character to past the last) and triple-click point from its boxes. */
 const nativeHow = (start, end, g) => (g === 'triple'
@@ -3111,7 +3119,7 @@ async function runZ(app, companion) {
     for (const nat of NATIVE) {
       const label = (s) => `Z${nat.term ? '9' : '1/Z2'} ${nat.name}: ${s}`;
       let h = null;
-      try { h = await nat.open(`${nativeCode(nat.key)}\n\n${nativeProse(nat.word)}`); } catch (e) { untestable(label('code and a sentence'), `${nat.name} not set up: ${short(e)}`); desktop(`z-${nat.key}-setup`); continue; }
+      try { h = await nat.open(`${nativeCode(nat.key)}\n\n${nativeProse(nat.word)}`); } catch (e) { untestable(label('code and a sentence'), `${nat.name} not set up: ${short(e)}`); desktop(`z-${nat.key}-setup`); nat.kill(); continue; }
       try {
         await h.front();
         const codeLines = nativeCode(nat.key).split('\n');
@@ -3249,7 +3257,7 @@ async function runW(app, companion) {
       vsSettings('light', AUTO_EDITOR);
       await openVsCode([], f);
     }
-    try { h = await nat.open(nativeProse(nat.word)); } catch (e) { note(`W ${nat.name}`, `not set up: ${short(e)}`); }
+    try { h = await nat.open(nativeProse(nat.word)); } catch (e) { note(`W ${nat.name}`, `not set up: ${short(e)}`); nat.kill(); }
     await openChrome([ZGUARD.ai], false);
     if (os === 'mac') {
       rec = spawn('screencapture', ['-x', '-v', '-V', '75', file('select-anywhere', 'mov')], { stdio: 'ignore' });

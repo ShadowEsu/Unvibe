@@ -196,16 +196,17 @@ func axValue(_ e: AXUIElement, _ name: String) -> CFTypeRef? {
   var v: CFTypeRef?
   return AXUIElementCopyAttributeValue(e, name as CFString, &v) == .success ? v : nil
 }
-/// The first text element under `e` (depth first) whose value holds `needle`, and the needle's UTF-16 range in it.
-func axFind(_ e: AXUIElement, _ needle: String, _ depth: Int) -> (AXUIElement, NSRange)? {
+/// The first element under `e` (depth first) with one of `roles` whose value holds `needle`, and the needle's UTF-16
+/// range in it.
+func axFind(_ e: AXUIElement, _ needle: String, _ roles: Set<String>, _ depth: Int) -> (AXUIElement, NSRange)? {
   if depth > 60 { return nil }
   let role = axValue(e, kAXRoleAttribute) as? String ?? ""
-  if ["AXTextArea", "AXTextField", "AXStaticText"].contains(role), let v = axValue(e, kAXValueAttribute) as? String {
+  if roles.contains(role), let v = axValue(e, kAXValueAttribute) as? String {
     let r = (v as NSString).range(of: needle)
     if r.location != NSNotFound { return (e, r) }
   }
   for c in (axValue(e, kAXChildrenAttribute) as? [AXUIElement]) ?? [] {
-    if let hit = axFind(c, needle, depth + 1) { return hit }
+    if let hit = axFind(c, needle, roles, depth + 1) { return hit }
   }
   return nil
 }
@@ -400,8 +401,12 @@ case "axfind" where a.count > 3:
   let ax = AXUIElementCreateApplication(pid)
   AXUIElementSetMessagingTimeout(ax, 5)
   var hit: (AXUIElement, NSRange)? = nil
-  for w in (axValue(ax, kAXWindowsAttribute) as? [AXUIElement]) ?? [] {
-    if let h = axFind(w, a[3], 0) { hit = h; break }
+  // Editable text first: Notes also shows a note's first words as static text in its list (run 46215303075).
+  let roleSets: [Set<String>] = [["AXTextArea", "AXTextField"], ["AXStaticText"]]
+  for roles in roleSets where hit == nil {
+    for w in (axValue(ax, kAXWindowsAttribute) as? [AXUIElement]) ?? [] {
+      if let h = axFind(w, a[3], roles, 0) { hit = h; break }
+    }
   }
   guard let h = hit, h.1.length > 0,
         let first = axBounds(h.0, h.1.location, 1),
