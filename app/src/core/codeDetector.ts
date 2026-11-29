@@ -341,6 +341,27 @@ function singleToken(text: string): CodeVerdict | null {
 }
 
 /**
+ * A Markdown fence line (``` or ~~~ and an optional language), later a line starting with a fence, and something that
+ * isn't blank between them. Line by line, so linear in the selection's length (Security SHOULD-402d: a lazy regex over
+ * the whole text was quadratic on an unclosed fence).
+ */
+function fencedBlock(text: string): boolean {
+  let open = false;
+  let filled = false;
+  for (const line of text.split('\n')) {
+    if (!open) {
+      open = /^(?:```|~~~)[\w+.#-]*[ \t]*$/.test(line);
+      filled = false;
+    } else if (/^(?:```|~~~)/.test(line) && filled) {
+      return true;
+    } else if (/\S/.test(line)) {
+      filled = true;
+    }
+  }
+  return false;
+}
+
+/**
  * The verdict. Order: size limits; a fenced block; stack traces and tool errors; JSON; config shapes; then line by line.
  */
 export function detectCode(input: string): CodeVerdict {
@@ -348,7 +369,7 @@ export function detectCode(input: string): CodeVerdict {
   if (text.length < 4) return no('too-short');
   if (text.length > MAX_CHARS) return no('too-long');
 
-  if (/(?:^|\n)(?:```|~~~)[\w+.#-]*[ \t]*\n[\s\S]*?\S[\s\S]*?\n(?:```|~~~)/.test(text)) return yes('fenced-block');
+  if (fencedBlock(text)) return yes('fenced-block');
 
   const token = singleToken(text);
   if (token) return token;
@@ -434,15 +455,18 @@ export function detectCode(input: string): CodeVerdict {
   return no('weak');
 }
 
-/** One line with no statement keyword: an expression, a regex, minified code. Null means judge it as a statement. */
+/** One line with no statement keyword: an expression or minified code. Null means judge it as a statement. */
 function oneLine(line: string): CodeVerdict | null {
+  // A regex alone is not code (lead D3 on ledger 655): /…/flags, ^…$ dense with escapes, classes and quantifiers, or an
+  // unanchored pattern with an escape class, a quantifier and a group or class and no words of prose. Inside real code
+  // lines a regex still counts through the normal scoring.
+  if (regexAlone(line)) return no('regex');
   if (strongLine(line)) return null;
   // A Python, Ruby or Java error line: a compound class name (ValueError, NoMethodError) and its message.
   if (/^(?:Uncaught\s+)?(?:[a-z]+\.)*[A-Z][a-z]+(?:[A-Z][a-z0-9]*)*(?:Error|Exception)(?: \[\w+\])?:\s+\S/.test(line)) return yes('error-line');
   if (/^Error response from daemon: /.test(line)) return yes('error-line'); // Docker
   const plain = stripInlineCode(line);
   if (sentenceLike(line)) return no('sentence');
-  const glue = glueCount(words(plain));
   // Words inside string literals are data: print(f"{name} is {age} years old") has no English around it.
   const glueOutside = glueCount(words(plain.replace(/(?:^|[^\w])[fbr]?"[^"]*"|(?:^|[^\w])[fbr]?'[^']*'/g, ' ')));
   const score = syntaxScore(line);
@@ -454,13 +478,14 @@ function oneLine(line: string): CodeVerdict | null {
   if (glueOutside === 0 && /^[A-Za-z_$][\w$.]*\(.*\)[;,]?$/.test(line)) return yes('call');
   // x += 1, i++, count--.
   if (/^[\w$.[\]]+\s*(?:\+\+|--|[+\-*/%]=\s*\S.*);?$/.test(line)) return yes('update');
-  // Regex literals: /…/flags, or ^…$ dense with escapes, classes and quantifiers.
-  if (/^\/(?:\\.|[^/\n])+\/[dgimsuyv]*$/.test(line) && /[\\[\](){}+*?|^$]/.test(line.slice(1, -1))) return yes('regex');
-  if (/^\^.*\$$/.test(line) && (line.match(/[\\[\](){}+*?|]/g) ?? []).length >= 3) return yes('regex');
-  // A regex without anchors: a character class or escape, a quantifier and a group or class, no spaces of prose.
-  if (glue === 0 && /\\[dwsbDWSB]/.test(line) && /[+*?]|\{\d/.test(line) && /[[(]/.test(line) && !/\s\w+\s\w+\s/.test(line)) return yes('regex');
   if (minifiedLine(line)) return yes('minified');
   return no('one-line-not-code');
+}
+
+function regexAlone(line: string): boolean {
+  if (/^\/(?:\\.|[^/\n])+\/[dgimsuyv]*$/.test(line) && /[\\[\](){}+*?|^$]/.test(line.slice(1, -1))) return true;
+  if (/^\^.*\$$/.test(line) && (line.match(/[\\[\](){}+*?|]/g) ?? []).length >= 3) return true;
+  return glueCount(words(line)) === 0 && /\\[dwsbDWSB]/.test(line) && /[+*?]|\{\d/.test(line) && /[[(]/.test(line) && !/\s\w+\s\w+\s/.test(line);
 }
 
 /** Minified code: long, dense with ; { } and almost no spaces. Linear in the line's length. */

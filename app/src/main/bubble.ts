@@ -5,6 +5,7 @@ import { existsSync } from 'node:fs';
 import path from 'node:path';
 import { createInterface } from 'node:readline';
 import {
+  anywhereCode,
   AUTO_SETTLE_MS,
   AutoExplainGate,
   AutoSettle,
@@ -261,8 +262,9 @@ async function runAuto(armed: GhostState): Promise<void> {
 
 /**
  * Select anywhere (ledger 655): a selection outside the editors, settled. Read through accessibility (no keystroke, no
- * clipboard; nothing if the app gives no accessible text), then judged on this computer by the code detector. Not code
- * ends here: nothing shown, nothing sent, nothing kept, and no cooldown used, so code selected next isn't held up.
+ * clipboard; nothing if the app gives no accessible text), then judged on this computer: the size floor, then the code
+ * detector. Too short or not code ends here: nothing shown, nothing sent, nothing kept, and no cooldown used, so code
+ * selected next isn't held up.
  * Code goes through the same guards as auto mode in the editors (agreement, one at a time, 15 s apart, the 10-minute
  * repeat check, the limit shown once) and the same explanation, secret check included.
  */
@@ -271,11 +273,13 @@ async function runAnywhere(armed: GhostState & { look: 'watching' }): Promise<vo
   try {
     const usage = await cachedAppUsage();
     if (!still() || !deps) return;
-    // Nothing is read before the AI agreement (Security CC-4), and nothing while an explanation is under way.
+    // Nothing is read before the AI agreement (Security CC-4), nothing while an explanation is under way, and on
+    // Windows not within 3 s of the last read.
     if (!codeConsented(providerInUse(usage.remaining)) || deps.busy()) return;
+    if (!autoGate.anywhereRead(Date.now(), bubblePlatform())) return;
     const read = await readSelectionAnywhere(armed.app, autoSettleStartedAt);
     if (!still() || read.text === null) return;
-    if (!detectCode(read.text).code) return;
+    if (!anywhereCode(read.text)) return;
     const hash = createHash('sha256').update(read.text).digest('hex');
     const gate = autoGate.anywhere(Date.now(), { busy: deps.busy(), limited: deps.limited(usage.remaining) }, hash);
     if (gate !== 'start' && gate !== 'show-limit') return;

@@ -8,6 +8,8 @@
  * Auto mode, its own opt-in, does what a press does once the selection has stayed put, behind AutoExplainGate.
  */
 
+import { detectCode } from './codeDetector';
+
 export type BubblePlatform = 'darwin' | 'win32';
 
 /**
@@ -50,8 +52,21 @@ export function isUnvibe(platform: BubblePlatform, app: string): boolean {
     : ['unvibe.exe', 'electron.exe'].includes(app.toLowerCase());
 }
 
-/** Never, even if someone adds them later: password managers and Unvibe itself (G4). */
-const DENIED = /1password|bitwarden|keychain ?access|com\.apple\.keychainaccess|com\.apple\.passwords|^passwords(\.exe)?$|keepassxc|dashlane|lastpass|unvibe/i;
+/**
+ * Never, even if someone adds them later: password managers and Unvibe itself (G4). Mac bundle ids and Windows exe
+ * names, each taken from the vendor's docs, the Homebrew cask or the Scoop manifest (Security FIX-402c; sources in
+ * the PR's evidence, app-ids.md).
+ */
+const DENIED = new RegExp(
+  [
+    '1password', '^com\\.agilebits\\.onepassword', 'bitwarden', 'keychain ?access', '^com\\.apple\\.keychainaccess', '^com\\.apple\\.passwords',
+    '^passwords(\\.exe)?$', 'keepassxc', '^org\\.keepassx\\.', '^keepass\\.exe$', '^com\\.keepassium\\.', '^com\\.markmcguill\\.strongbox',
+    '^com\\.hicknhacksoftware\\.macpass$', '^me\\.proton\\.pass\\.', '^protonpass\\.exe$', '^in\\.sinew\\.enpass', '^enpass\\.exe$',
+    '^com\\.nordsec\\.nordpass', '^nordpass\\.exe$', '^com\\.keepersecurity\\.', '^keeperpasswordmanager\\.exe$', 'roboform',
+    '^robotaskbaricon\\.exe$', 'dashlane', 'lastpass', 'unvibe',
+  ].join('|'),
+  'i',
+);
 
 /** Human names for the editors, for Settings ("Works in …"). */
 export const EDITOR_NAMES: Readonly<Record<BubblePlatform, string>> = {
@@ -68,7 +83,17 @@ export function ghostAllowedIn(platform: BubblePlatform, app: string): boolean {
  * Remote desktops and virtual machines: what looks selected there belongs to another computer, and its accessibility
  * text isn't this one's to read (lead D2 on ledger 655). Mac bundle ids and Windows exe names.
  */
-const REMOTE = /^com\.microsoft\.rdc|^com\.vmware\.(fusion|horizon)|^com\.parallels\.|^com\.utmapp\.|^org\.virtualbox\.|^com\.realvnc\.|^com\.teamviewer\.|^com\.citrix\.|^com\.anydesk\.|^com\.p5sys\.jump|^com\.microsoft\.windows365|^(mstsc|msrdc|vmware|vmplayer|vmconnect|virtualboxvm|vncviewer|tvnviewer|teamviewer|anydesk|wfica32|cdviewer|parsecd|windows365|msrdcw)\.exe$/i;
+const REMOTE = new RegExp(
+  [
+    '^com\\.microsoft\\.rdc', '^com\\.vmware\\.(fusion|horizon)', '^com\\.parallels\\.', '^com\\.utmapp\\.', '^org\\.virtualbox\\.',
+    '^com\\.realvnc\\.', '^com\\.teamviewer\\.', '^com\\.citrix\\.', '^com\\.anydesk\\.', '^com\\.p5sys\\.jump', '^com\\.microsoft\\.windows365',
+    '^com\\.apple\\.screensharing$', '^com\\.carriez\\.rustdesk', '^com\\.splashtop\\.st[bp]\\.', '^com\\.nomachine\\.', '^com\\.lemonmojo\\.royaltsx',
+    '^com\\.devolutions\\.remotedesktopmanager',
+    '^(mstsc|msrdc|msrdcw|vmware|vmplayer|vmconnect|virtualboxvm|vncviewer|tvnviewer|teamviewer|anydesk|wfica32|cdviewer|parsecd|windows365' +
+      '|rustdesk|strwinclt|nxplayer|royalts|remotedesktopmanager(64)?)\\.exe$',
+  ].join('|'),
+  'i',
+);
 
 /**
  * Select anywhere (ledger 655): with auto mode on, a selection in any other app is read through accessibility and
@@ -322,7 +347,8 @@ export const BUBBLE_COPY_VERSION = '2026-11-30';
 /** Auto mode turned on under this copy or later reads selections in any app; under older copy, code editors only. */
 export const ANYWHERE_COPY_VERSION = '2026-11-30';
 
-export function bubbleCopy(shortcut: string): Record<BubbleItem, { label: string; help: string }> {
+/** Each item's words. `more`, when there is one, is the help's second paragraph: Settings shows it as its own line. */
+export function bubbleCopy(shortcut: string): Record<BubbleItem, { label: string; help: string; more?: string }> {
   return {
     ghost: {
       label: 'Show the Unvibe button when I select code',
@@ -334,7 +360,8 @@ export function bubbleCopy(shortcut: string): Record<BubbleItem, { label: string
     },
     auto: {
       label: 'Explain automatically when I select code',
-      help: "Off until you turn it on. When you select text in any app and leave it selected for a moment, Unvibe reads the selection and checks on your computer whether it's code. If it isn't code, nothing happens and nothing is sent. If it is, Unvibe sends it to the AI to explain it, without a press. In code editors the copy passes through your clipboard, so clipboard history apps may keep it. In other apps Unvibe reads the selection through your computer's accessibility features and doesn't touch the clipboard. It skips password fields, password managers, remote desktops and virtual machines. Each explanation counts toward your limit and ends with up to 3 suggested fixes for you to consider. It needs the Unvibe button, so turning the button off turns this off too.",
+      help: "Off until you turn it on. When you select text in any app and leave it selected for a moment, Unvibe reads the selection and checks on your computer whether it's code. If it isn't code, nothing happens and nothing is sent. If it is, Unvibe sends it to the AI to explain it, without a press.",
+      more: "In code editors the copy passes through your clipboard, so clipboard history apps may keep it. In other apps Unvibe reads the selection through your computer's accessibility features and doesn't touch the clipboard. It skips password fields, password managers, remote desktops and virtual machines. Each explanation counts toward your limit and ends with up to 3 suggested fixes for you to consider. It needs the Unvibe button, so turning the button off turns this off too.",
     },
   };
 }
@@ -377,6 +404,7 @@ export function isBubbleChoice(value: unknown): value is BubbleChoice {
 export const AUTO_SETTLE_MS = 700;
 export const AUTO_COOLDOWN_MS = 15_000;
 export const AUTO_REPEAT_MS = 10 * 60_000;
+export const ANYWHERE_WIN_READ_GAP_MS = 3_000;
 const AUTO_MIN_CHARS = 40;
 const AUTO_MIN_LINES = 2;
 
@@ -384,6 +412,14 @@ const AUTO_MIN_LINES = 2;
 export function bigEnoughForAuto(code: string): boolean {
   const text = code.trim();
   return text.length >= AUTO_MIN_CHARS || text.split('\n').filter((line) => line.trim()).length >= AUTO_MIN_LINES;
+}
+
+/**
+ * Select anywhere's verdict on this computer (lead D3, ledger 655): the size floor first, then the code detector. A
+ * short line (`npm i react`, `x += 1`) selected in a chat or a note is never sent without a press.
+ */
+export function anywhereCode(text: string): boolean {
+  return bigEnoughForAuto(text) && detectCode(text).code;
 }
 
 /**
@@ -452,6 +488,7 @@ export type AutoAfter = 'start' | 'small' | 'repeat';
 export class AutoExplainGate {
   private lastRead = Number.NEGATIVE_INFINITY;
   private lastStart = Number.NEGATIVE_INFINITY;
+  private lastAnywhereRead = Number.NEGATIVE_INFINITY;
   private readonly recent = new Map<string, number>();
   private limitShown = false;
 
@@ -485,9 +522,20 @@ export class AutoExplainGate {
   }
 
   /**
-   * Select anywhere, once the accessibility read found code (no clipboard, so no read cooldown: a sentence read just
-   * before never holds up code). The limit shows once, as above; one explanation in flight; 15 s since the last auto
-   * start or editor read; and the 10-minute repeat check. The detector stands in for the size floor.
+   * Whether select anywhere may read now. On Windows each read starts a hidden PowerShell that reads another app's
+   * selection, a pattern antivirus tools score, so reads there are at least 3 s apart, code or not (Security
+   * SHOULD-402e on #402). On a Mac the read touches nothing and costs one osascript, so it has no gap.
+   */
+  anywhereRead(now: number, platform: BubblePlatform | null): boolean {
+    if (platform === 'win32' && now - this.lastAnywhereRead < ANYWHERE_WIN_READ_GAP_MS) return false;
+    this.lastAnywhereRead = now;
+    return true;
+  }
+
+  /**
+   * Select anywhere, once the accessibility read found code over the size floor (`anywhereCode`; no clipboard, so no
+   * 15 s read cooldown: a sentence read just before never holds up code). The limit shows once, as above; one
+   * explanation in flight; 15 s since the last auto start or editor read; and the 10-minute repeat check.
    */
   anywhere(now: number, at: { busy: boolean; limited: boolean }, hash: string): AutoBefore | 'start' | 'repeat' {
     if (at.limited) {

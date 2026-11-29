@@ -376,8 +376,8 @@ function PermRow() {
       <div>
         <div className="sl">Accessibility</div>
         <div className="sd">{isWindows
-          ? `Nothing to allow on Windows. Ctrl+Alt+U copies the code you selected in any app, then sends it to ${CONSENT_PROVIDERS.unvibe} through Unvibe to explain it.`
-          : `macOS asks once. Unvibe uses it only to copy the code you selected when you press Control+U or the Unvibe button and, if you turn on Explain automatically, to read what you select in other apps and check on your computer whether it's code. Only code is sent, to ${CONSENT_PROVIDERS.unvibe} through Unvibe, to explain it. It never reads your keystrokes or your screen.`}</div>
+          ? `Nothing to allow on Windows. Ctrl+Alt+U copies the code you selected in any app, then sends it to ${CONSENT_PROVIDERS.unvibe} through Unvibe to explain it. If you turn on Explain automatically, Unvibe also reads what you select in other apps through UI Automation, checks on your computer whether it's code, and sends only code.`
+          : `macOS asks once. Unvibe uses it only to copy what you selected when you press Control+U or the Unvibe button and, if you turn on Explain automatically, to read what you select in other apps and check on your computer whether it's code. What you select is sent to ${CONSENT_PROVIDERS.unvibe} through Unvibe only when you press, or when Explain automatically finds code. It never reads your keystrokes or your screen.`}</div>
         {row.canAllow && asked && (
           <p className="perm-steps">In the list that opened, switch <b>Unvibe</b> on. This screen updates by itself.</p>
         )}
@@ -430,7 +430,7 @@ function BubbleRows() {
     <>
       <div className="setrow"><div><div className="sl">{bubble.copy.ghost.label}</div><div className="sd">{bubble.copy.ghost.help}</div><div className="sd">Works in {bubble.editors}.</div>{error && <div className="field-err" role="alert">{error}</div>}</div><Toggle label={bubble.copy.ghost.label} on={bubble.ghost} onClick={() => flip('ghost', !bubble.ghost)} /></div>
       {bubble.ghost && <div className="setrow"><div><div className="sl">{bubble.copy.preview.label}</div><div className="sd">{bubble.copy.preview.help}</div></div><Toggle label={bubble.copy.preview.label} on={bubble.preview} onClick={() => flip('preview', !bubble.preview)} /></div>}
-      <div className="setrow"><div><div className="sl">{bubble.copy.auto.label}</div><div className="sd">{bubble.copy.auto.help}</div>{bubble.auto && !bubble.anywhere && <AnywhereUpgrade onTurnOn={() => flip('auto', true)} />}{asking && !bubble.ghost && <AutoWithButton copy={bubble.copy} onConfirm={() => flip('auto', true, true)} onCancel={() => setAsking(false)} />}</div><Toggle label={bubble.copy.auto.label} on={bubble.auto} onClick={flipAuto} /></div>
+      <div className="setrow"><div><div className="sl">{bubble.copy.auto.label}</div><div className="sd">{bubble.copy.auto.help}</div>{bubble.copy.auto.more && <div className="sd">{bubble.copy.auto.more}</div>}{bubble.auto && !bubble.anywhere && <AnywhereUpgrade onTurnOn={() => flip('auto', true)} />}{asking && !bubble.ghost && <AutoWithButton copy={bubble.copy} onConfirm={() => flip('auto', true, true)} onCancel={() => setAsking(false)} />}</div><Toggle label={bubble.copy.auto.label} on={bubble.auto} onClick={flipAuto} /></div>
     </>
   );
 }
@@ -453,7 +453,7 @@ function AnywhereUpgrade({ onTurnOn }: { onTurnOn: () => void }) {
  * (Design S-1 on #384); Turn on both does nothing until both are ticked. Focus moves to the first box for keyboard users;
  * its ring shows on :focus-visible only, so a mouse click on the switch shows none.
  */
-function AutoWithButton({ copy, onConfirm, onCancel }: { copy: BubbleSettings['copy']; onConfirm: () => void; onCancel: () => void }) {
+function AutoWithButton({ copy, onConfirm, onCancel, confirmClass = 'primary-btn' }: { copy: BubbleSettings['copy']; onConfirm: () => void; onCancel: () => void; confirmClass?: string }) {
   const [button, setButton] = useState(false);
   const [auto, setAuto] = useState(false);
   const id = useId();
@@ -467,10 +467,10 @@ function AutoWithButton({ copy, onConfirm, onCancel }: { copy: BubbleSettings['c
       </label>
       <label className="consent-form__row" htmlFor={`${id}-auto`}>
         <input id={`${id}-auto`} type="checkbox" checked={auto} onChange={(e) => setAuto(e.target.checked)} />
-        <span className="auto-ask__text"><strong>{copy.auto.label}.</strong> {copy.auto.help}</span>
+        <span className="auto-ask__text"><strong>{copy.auto.label}.</strong> {copy.auto.help}{copy.auto.more ? ` ${copy.auto.more}` : ''}</span>
       </label>
       <div className="consent-form__actions">
-        <button type="button" className="primary-btn" aria-disabled={!ready} onClick={() => { if (ready) onConfirm(); }}>Turn on both</button>
+        <button type="button" className={confirmClass} aria-disabled={!ready} onClick={() => { if (ready) onConfirm(); }}>Turn on both</button>
         <button type="button" className="field-btn" onClick={onCancel}>Not now</button>
       </div>
     </section>
@@ -822,20 +822,21 @@ function AnywhereOffer() {
       setAsking(false);
     }, () => setError("Couldn't save that. Try again, or turn it on later in Settings."));
   };
+  // In setup Turn on both is an outline button: the step's one primary stays Start using Unvibe (Design S-1 on #402).
   return (
     <section className="onboard__anywhere" aria-label="Explain code wherever you select it">
-      <h2>Explain code wherever you select it</h2>
-      {bubble.anywhere ? (
-        <p role="status">On. Select code in any app and leave it selected for a moment. Turn it off any time in Settings.</p>
+      <div className="onboard__anywhere-text">
+        <h2>Explain code wherever you select it</h2>
+        {bubble.anywhere ? (
+          <p role="status">On. Select code in any app and leave it selected for a moment. Turn it off any time in Settings.</p>
+        ) : (
+          <p>Optional. Unvibe can read what you select in any app, check on this computer whether it's code, and explain only code. Anything else is left alone and nothing is sent.</p>
+        )}
+      </div>
+      {bubble.anywhere ? null : asking ? (
+        <AutoWithButton copy={bubble.copy} onConfirm={turnOn} onCancel={() => setAsking(false)} confirmClass="onboard__outline" />
       ) : (
-        <>
-          <p>Optional. Unvibe can read what you select in any app on this computer, check on your computer whether it's code, and explain only code. Anything else is left alone and nothing is sent.</p>
-          {asking ? (
-            <AutoWithButton copy={bubble.copy} onConfirm={turnOn} onCancel={() => setAsking(false)} />
-          ) : (
-            <button type="button" className="onboard__outline" onClick={() => setAsking(true)}>Turn it on</button>
-          )}
-        </>
+        <button type="button" className="onboard__outline" onClick={() => setAsking(true)}>Turn it on</button>
       )}
       {error ? <p className="field-err" role="alert">{error}</p> : null}
     </section>

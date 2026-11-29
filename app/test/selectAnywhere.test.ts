@@ -5,7 +5,7 @@ import { tmpdir } from 'node:os';
 import path from 'node:path';
 import { app } from 'electron';
 import { AX_MAX_CHARS, parseAxLine } from '../src/core/axRead';
-import { ANYWHERE_COPY_VERSION, AUTO_COOLDOWN_MS, AUTO_REPEAT_MS, AutoExplainGate, anywhereAllowedIn, anywhereOn, reduceGhost } from '../src/core/bubble';
+import { ANYWHERE_COPY_VERSION, ANYWHERE_WIN_READ_GAP_MS, AUTO_COOLDOWN_MS, AUTO_REPEAT_MS, AutoExplainGate, anywhereAllowedIn, anywhereOn, reduceGhost } from '../src/core/bubble';
 import { bubbleStore } from '../src/main/bubbleStore';
 
 const b64 = (text: string) => Buffer.from(text, 'utf8').toString('base64');
@@ -38,6 +38,26 @@ test('select anywhere reads any app but the editors (they keep the button), pass
   for (const app of ['Code.exe', 'KeePassXC.exe', 'Unvibe.exe', 'mstsc.exe', 'msrdc.exe', 'vmware.exe', 'VirtualBoxVM.exe']) {
     assert.equal(anywhereAllowedIn('win32', app), false, app);
   }
+});
+
+test('every password manager and remote screen app Security listed is never read (ids from vendor docs and casks)', () => {
+  const mac = [
+    'org.keepassxc.keepassxc', 'org.keepassx.keepassxc', 'com.keepassium.ios', 'com.keepassium.ios.pro', 'com.markmcguill.strongbox',
+    'com.markmcguill.strongbox.pro', 'com.hicknhacksoftware.MacPass', 'me.proton.pass.electron', 'in.sinew.Enpass-Desktop',
+    'com.nordsec.nordpass', 'com.keepersecurity.passwordmanager', 'com.sibersystems.RoboFormMac', 'com.SiberSystems.RoboForm',
+    'com.agilebits.onepassword7', 'com.bitwarden.desktop', 'com.dashlane.Dashlane', 'com.lastpass.lastpassmacdesktop',
+    'com.apple.ScreenSharing', 'com.carriez.rustdesk', 'com.splashtop.stb.macosx', 'com.splashtop.stp.macosx', 'com.nomachine.nxdock',
+    'com.lemonmojo.RoyalTSX.App', 'com.devolutions.remotedesktopmanager',
+  ];
+  for (const app of mac) assert.equal(anywhereAllowedIn('darwin', app), false, app);
+  const win = [
+    'KeePass.exe', 'ProtonPass.exe', 'Enpass.exe', 'NordPass.exe', 'keeperpasswordmanager.exe', 'robotaskbaricon.exe', '1Password.exe',
+    'Bitwarden.exe', 'rustdesk.exe', 'strwinclt.exe', 'nxplayer.exe', 'royalts.exe', 'RemoteDesktopManager.exe', 'RemoteDesktopManager64.exe',
+  ];
+  for (const app of win) assert.equal(anywhereAllowedIn('win32', app), false, app);
+  // Near misses still read: the patterns are anchored, so an id that only looks alike is not caught.
+  for (const app of ['com.apple.ScreenSharingSettings.extension', 'com.example.keepassnotes']) assert.equal(anywhereAllowedIn('darwin', app), true, app);
+  assert.equal(anywhereAllowedIn('win32', 'keepassnotes.exe'), true);
 });
 
 test('outside the editors a selection shows nothing: watched with select anywhere on, ignored with it off', () => {
@@ -76,6 +96,17 @@ test('select anywhere starts code only: the limit once, one at a time, 15 s apar
   assert.equal(mixed.before(0, free), 'read');
   assert.equal(mixed.after(0, 'const a = 1;\nconst b = 2;', 'e'), 'start');
   assert.equal(mixed.anywhere(5_000, free, 'f'), 'cooldown');
+});
+
+test('on Windows select anywhere reads at most once every 3 s, code or not; on a Mac every settled selection is read', () => {
+  const win = new AutoExplainGate();
+  assert.equal(win.anywhereRead(0, 'win32'), true);
+  assert.equal(win.anywhereRead(ANYWHERE_WIN_READ_GAP_MS - 1, 'win32'), false);
+  // A refused read doesn't restart the 3 s.
+  assert.equal(win.anywhereRead(ANYWHERE_WIN_READ_GAP_MS, 'win32'), true);
+  const mac = new AutoExplainGate();
+  assert.equal(mac.anywhereRead(0, 'darwin'), true);
+  assert.equal(mac.anywhereRead(1, 'darwin'), true);
 });
 
 test('auto mode turned on under the editors-only words stays in the editors until it is turned on again', () => {

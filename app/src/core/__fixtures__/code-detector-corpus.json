@@ -1334,7 +1334,7 @@
   {
     "text": "let file = File::open(\"hello.txt\")?;",
     "kind": "rust",
-    "expect": "code",
+    "expect": "not",
     "app": "slack"
   },
   {
@@ -1544,7 +1544,7 @@
   {
     "text": "SELECT * FROM users WHERE id = 1;",
     "kind": "sql",
-    "expect": "code",
+    "expect": "not",
     "app": "stackoverflow"
   },
   {
@@ -1652,25 +1652,25 @@
   {
     "text": "npm install react",
     "kind": "shell-oneliner",
-    "expect": "code",
+    "expect": "not",
     "app": "docs-site"
   },
   {
     "text": "git rebase -i HEAD~3",
     "kind": "shell-oneliner",
-    "expect": "code",
+    "expect": "not",
     "app": "stackoverflow"
   },
   {
     "text": "docker run -p 3000:3000 app",
     "kind": "shell-oneliner",
-    "expect": "code",
+    "expect": "not",
     "app": "slack"
   },
   {
     "text": "$ ls -la",
     "kind": "shell-oneliner",
-    "expect": "code",
+    "expect": "not",
     "app": "terminal"
   },
   {
@@ -1682,13 +1682,13 @@
   {
     "text": "find . -name '*.log' -mtime +7 -delete",
     "kind": "shell-oneliner",
-    "expect": "code",
+    "expect": "not",
     "app": "stackoverflow"
   },
   {
     "text": "brew install --cask visual-studio-code",
     "kind": "shell-oneliner",
-    "expect": "code",
+    "expect": "not",
     "app": "docs-site"
   },
   {
@@ -1700,7 +1700,7 @@
   {
     "text": "pip install -r requirements.txt",
     "kind": "shell-oneliner",
-    "expect": "code",
+    "expect": "not",
     "app": "github"
   },
   {
@@ -1886,37 +1886,37 @@
   {
     "text": "/^[\\w.+-]+@[\\w-]+\\.[\\w.]+$/",
     "kind": "regex",
-    "expect": "code",
+    "expect": "not",
     "app": "stackoverflow"
   },
   {
     "text": "^\\d{3}-\\d{2}-\\d{4}$",
     "kind": "regex",
-    "expect": "code",
+    "expect": "not",
     "app": "stackoverflow"
   },
   {
     "text": "/(?<year>\\d{4})-(?<month>\\d{2})-(?<day>\\d{2})/g",
     "kind": "regex",
-    "expect": "code",
+    "expect": "not",
     "app": "docs-site"
   },
   {
     "text": "\\b(?:https?|ftp):\\/\\/[^\\s/$.?#].[^\\s]*\\b",
     "kind": "regex",
-    "expect": "code",
+    "expect": "not",
     "app": "stackoverflow"
   },
   {
     "text": "[A-Z][a-z]+\\s\\d{1,2},\\s\\d{4}",
     "kind": "regex",
-    "expect": "code",
+    "expect": "not",
     "app": "vscode"
   },
   {
     "text": "/^#?([a-f\\d]{2})([a-f\\d]{2})([a-f\\d]{2})$/i",
     "kind": "regex",
-    "expect": "code",
+    "expect": "not",
     "app": "github"
   },
   {
@@ -2102,19 +2102,19 @@
   {
     "text": "items.filter(x => x.done).length",
     "kind": "one-line-expression",
-    "expect": "code",
+    "expect": "not",
     "app": "slack"
   },
   {
     "text": "print(f\"{name}\")",
     "kind": "one-line-expression",
-    "expect": "code",
+    "expect": "not",
     "app": "stackoverflow"
   },
   {
     "text": "const [a, setA] = useState(0);",
     "kind": "one-line-expression",
-    "expect": "code",
+    "expect": "not",
     "app": "github"
   },
   {
@@ -2126,13 +2126,13 @@
   {
     "text": "return a.sort((x, y) => x - y)[0];",
     "kind": "one-line-expression",
-    "expect": "code",
+    "expect": "not",
     "app": "stackoverflow"
   },
   {
     "text": "x = [i ** 2 for i in range(10)]",
     "kind": "one-line-expression",
-    "expect": "code",
+    "expect": "not",
     "app": "docs-site"
   },
   {
@@ -2144,13 +2144,13 @@
   {
     "text": "len(set(words)) == len(words)",
     "kind": "one-line-expression",
-    "expect": "code",
+    "expect": "not",
     "app": "slack"
   },
   {
     "text": "arr.reduce((sum, n) => sum + n, 0)",
     "kind": "one-line-expression",
-    "expect": "code",
+    "expect": "not",
     "app": "chrome"
   },
   {
@@ -2162,61 +2162,61 @@
   {
     "text": "import React from 'react';",
     "kind": "short-snippet",
-    "expect": "code",
+    "expect": "not",
     "app": "vscode"
   },
   {
     "text": "let x = 5;",
     "kind": "short-snippet",
-    "expect": "code",
+    "expect": "not",
     "app": "slack"
   },
   {
     "text": "console.log(data)",
     "kind": "short-snippet",
-    "expect": "code",
+    "expect": "not",
     "app": "chrome"
   },
   {
     "text": "export default App;",
     "kind": "short-snippet",
-    "expect": "code",
+    "expect": "not",
     "app": "vscode"
   },
   {
     "text": "from datetime import datetime",
     "kind": "short-snippet",
-    "expect": "code",
+    "expect": "not",
     "app": "stackoverflow"
   },
   {
     "text": "#include <stdlib.h>",
     "kind": "short-snippet",
-    "expect": "code",
+    "expect": "not",
     "app": "docs-site"
   },
   {
     "text": "i++;",
     "kind": "short-snippet",
-    "expect": "code",
+    "expect": "not",
     "app": "github"
   },
   {
     "text": "x += 1",
     "kind": "short-snippet",
-    "expect": "code",
+    "expect": "not",
     "app": "slack"
   },
   {
     "text": "fmt.Println(err)",
     "kind": "short-snippet",
-    "expect": "code",
+    "expect": "not",
     "app": "github"
   },
   {
     "text": "self.name = name",
     "kind": "short-snippet",
-    "expect": "code",
+    "expect": "not",
     "app": "stackoverflow"
   },
   {

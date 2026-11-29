@@ -1646,7 +1646,7 @@
   {
     "text": "const [count, setCount] = useState(0);",
     "kind": "jsx",
-    "expect": "code",
+    "expect": "not",
     "app": "vscode"
   },
   {
@@ -1784,7 +1784,7 @@
   {
     "text": "while (*dst++ = *src++);",
     "kind": "c",
-    "expect": "code",
+    "expect": "not",
     "app": "chrome"
   },
   {
@@ -1862,13 +1862,13 @@
   {
     "text": "git rebase -i HEAD~3",
     "kind": "shell-command",
-    "expect": "code",
+    "expect": "not",
     "app": "chrome"
   },
   {
     "text": "kubectl get pods -n prod -o wide",
     "kind": "shell-command",
-    "expect": "code",
+    "expect": "not",
     "app": "terminal"
   },
   {
@@ -1880,7 +1880,7 @@
   {
     "text": "find . -name \"*.log\" -mtime +7 -delete",
     "kind": "shell-command",
-    "expect": "code",
+    "expect": "not",
     "app": "terminal"
   },
   {
@@ -1946,13 +1946,13 @@
   {
     "text": "^[\\w.+-]+@[\\w-]+\\.[\\w.-]+$",
     "kind": "regex",
-    "expect": "code",
+    "expect": "not",
     "app": "chrome"
   },
   {
     "text": "/(\\d{4})-(\\d{2})-(\\d{2})T(\\d{2}):(\\d{2})/g",
     "kind": "regex",
-    "expect": "code",
+    "expect": "not",
     "app": "vscode"
   },
   {
@@ -2186,7 +2186,7 @@
   {
     "text": "./main.go:14:2: undefined: parseConfig",
     "kind": "build-error-go",
-    "expect": "code",
+    "expect": "not",
     "app": "terminal"
   },
   {
@@ -2408,13 +2408,13 @@
   {
     "text": "docker compose up -d --build",
     "kind": "shell-command",
-    "expect": "code",
+    "expect": "not",
     "app": "terminal"
   },
   {
     "text": "if __name__ == \"__main__\": main()",
     "kind": "python",
-    "expect": "code",
+    "expect": "not",
     "app": "chrome"
   },
   {

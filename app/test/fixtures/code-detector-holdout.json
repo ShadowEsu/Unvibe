@@ -752,121 +752,121 @@
   {
     "text": "count += 1",
     "kind": "short-snippet",
-    "expect": "code",
+    "expect": "not",
     "app": "vscode"
   },
   {
     "text": "return None",
     "kind": "short-snippet",
-    "expect": "code",
+    "expect": "not",
     "app": "stackoverflow"
   },
   {
     "text": "import numpy as np",
     "kind": "short-snippet",
-    "expect": "code",
+    "expect": "not",
     "app": "docs-site"
   },
   {
     "text": "from pathlib import Path",
     "kind": "short-snippet",
-    "expect": "code",
+    "expect": "not",
     "app": "stackoverflow"
   },
   {
     "text": "def main():",
     "kind": "short-snippet",
-    "expect": "code",
+    "expect": "not",
     "app": "github"
   },
   {
     "text": "await db.close();",
     "kind": "short-snippet",
-    "expect": "code",
+    "expect": "not",
     "app": "github"
   },
   {
     "text": "console.log(err)",
     "kind": "short-snippet",
-    "expect": "code",
+    "expect": "not",
     "app": "slack"
   },
   {
     "text": "export default App;",
     "kind": "short-snippet",
-    "expect": "code",
+    "expect": "not",
     "app": "github"
   },
   {
     "text": "require 'json'",
     "kind": "short-snippet",
-    "expect": "code",
+    "expect": "not",
     "app": "stackoverflow"
   },
   {
     "text": "puts user.name",
     "kind": "short-snippet",
-    "expect": "code",
+    "expect": "not",
     "app": "stackoverflow"
   },
   {
     "text": "user.save!",
     "kind": "short-snippet",
-    "expect": "code",
+    "expect": "not",
     "app": "github"
   },
   {
     "text": "fmt.Println(\"hello\")",
     "kind": "short-snippet",
-    "expect": "code",
+    "expect": "not",
     "app": "docs-site"
   },
   {
     "text": "if err != nil {",
     "kind": "short-snippet",
-    "expect": "code",
+    "expect": "not",
     "app": "github"
   },
   {
     "text": "let mut v = Vec::new();",
     "kind": "short-snippet",
-    "expect": "code",
+    "expect": "not",
     "app": "docs-site"
   },
   {
     "text": "#include <stdio.h>",
     "kind": "short-snippet",
-    "expect": "code",
+    "expect": "not",
     "app": "stackoverflow"
   },
   {
     "text": "std::vector<int> nums;",
     "kind": "short-snippet",
-    "expect": "code",
+    "expect": "not",
     "app": "stackoverflow"
   },
   {
     "text": "SELECT COUNT(*) FROM orders;",
     "kind": "short-snippet",
-    "expect": "code",
+    "expect": "not",
     "app": "slack"
   },
   {
     "text": "DROP TABLE sessions;",
     "kind": "short-snippet",
-    "expect": "code",
+    "expect": "not",
     "app": "slack"
   },
   {
     "text": "display: flex;",
     "kind": "short-snippet",
-    "expect": "code",
+    "expect": "not",
     "app": "docs-site"
   },
   {
     "text": "<div class=\"card\">",
     "kind": "short-snippet",
-    "expect": "code",
+    "expect": "not",
     "app": "chrome"
   },
   {
@@ -878,73 +878,73 @@
   {
     "text": "/^\\d{3}-\\d{4}$/",
     "kind": "regex",
-    "expect": "code",
+    "expect": "not",
     "app": "stackoverflow"
   },
   {
     "text": "^(?:[a-z0-9._%+-]+)@example\\.com$",
     "kind": "regex",
-    "expect": "code",
+    "expect": "not",
     "app": "docs-site"
   },
   {
     "text": "git stash pop",
     "kind": "shell-oneliner",
-    "expect": "code",
+    "expect": "not",
     "app": "slack"
   },
   {
     "text": "ls -la",
     "kind": "shell-oneliner",
-    "expect": "code",
+    "expect": "not",
     "app": "terminal"
   },
   {
     "text": "cd ~/projects/api",
     "kind": "shell-oneliner",
-    "expect": "code",
+    "expect": "not",
     "app": "terminal"
   },
   {
     "text": "npm run build",
     "kind": "shell-oneliner",
-    "expect": "code",
+    "expect": "not",
     "app": "docs-site"
   },
   {
     "text": "pip install -r requirements.txt",
     "kind": "shell-oneliner",
-    "expect": "code",
+    "expect": "not",
     "app": "github"
   },
   {
     "text": "brew install ripgrep",
     "kind": "shell-oneliner",
-    "expect": "code",
+    "expect": "not",
     "app": "docs-site"
   },
   {
     "text": "kubectl get pods -n staging",
     "kind": "shell-oneliner",
-    "expect": "code",
+    "expect": "not",
     "app": "slack"
   },
   {
     "text": "git rebase -i HEAD~3",
     "kind": "shell-oneliner",
-    "expect": "code",
+    "expect": "not",
     "app": "stackoverflow"
   },
   {
     "text": "sudo systemctl restart nginx",
     "kind": "shell-oneliner",
-    "expect": "code",
+    "expect": "not",
     "app": "terminal"
   },
   {
     "text": "tar -xzvf archive.tar.gz -C /opt",
     "kind": "shell-oneliner",
-    "expect": "code",
+    "expect": "not",
     "app": "stackoverflow"
   },
   {
@@ -962,7 +962,7 @@
   {
     "text": "find . -name \"*.log\" -mtime +7 -delete",
     "kind": "shell-oneliner",
-    "expect": "code",
+    "expect": "not",
     "app": "stackoverflow"
   },
   {
@@ -974,7 +974,7 @@
   {
     "text": "export PATH=\"$HOME/.local/bin:$PATH\"",
     "kind": "shell-oneliner",
-    "expect": "code",
+    "expect": "not",
     "app": "docs-site"
   },
   {
@@ -1040,7 +1040,7 @@
   {
     "text": "print(f\"{name} is {age} years old\")",
     "kind": "one-line-expression",
-    "expect": "code",
+    "expect": "not",
     "app": "stackoverflow"
   },
   {
@@ -1076,7 +1076,7 @@
   {
     "text": "5.times { puts \"hi\" }",
     "kind": "one-line-expression",
-    "expect": "code",
+    "expect": "not",
     "app": "stackoverflow"
   },
   {
@@ -1358,7 +1358,7 @@
   {
     "text": "{\"ok\": true}",
     "kind": "json",
-    "expect": "code",
+    "expect": "not",
     "app": "slack"
   },
   {
@@ -1466,7 +1466,7 @@
   {
     "text": "items.filter(x => x.done).length",
     "kind": "one-line-expression",
-    "expect": "code",
+    "expect": "not",
     "app": "slack"
   },
   {
