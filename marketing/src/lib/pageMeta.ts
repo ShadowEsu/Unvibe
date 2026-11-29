@@ -97,7 +97,7 @@ export const EXPLAIN_CARD_FILES: Readonly<Record<string, string>> = {
   "typescript-errors": "/og/og-explain-typescript-errors-65a2fe44.png",
   "csharp-nullreference": "/og/og-explain-csharp-nullreference-73d84bc7.png",
   "java-classnotfound": "/og/og-explain-java-classnotfound-3e2724e8.png",
-  "python-unicodedecodeerror": "/og/og-explain-python-unicodedecodeerror-41be23e9.png",
+  "python-unicodedecodeerror": "/og/og-explain-python-unicodedecodeerror-91e11d0b.png",
   "package-lock": "/og/og-explain-package-lock-6053b94c.png",
   "prisma-schema": "/og/og-explain-prisma-schema-43ac14a3.png",
   eacces: "/og/og-explain-eacces-5a001e56.png",

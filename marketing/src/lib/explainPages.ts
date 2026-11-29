@@ -3183,7 +3183,7 @@ src/invoice.ts(25,36): error TS2339: Property 'total' does not exist on type 'In
     lead: "Paste a C# null reference error, such as NullReferenceException, and Vibe explains it in plain English: which line read through a null, why that value was never set and how to handle it.",
     description:
       "Paste C#'s NullReferenceException, Object reference not set to an instance of an object, and get it explained in plain English. The sample is a dotnet run.",
-    sampleSummary: "What dotnet run printed with .NET SDK 10.0.404 when the fifth order in a list had no customer: the compiler's nullable warning, the 4 lines printed before the crash, and the exception with its 2 stack frames. Nothing is left out.",
+    sampleSummary: "What dotnet run printed with .NET SDK 10.0.404 when the 5th order in a list had no customer: the compiler's nullable warning, the 4 lines printed before the crash, and the exception with its 2 stack frames. Nothing is left out.",
     sample: `$ dotnet run
 /home/dev/orders/Program.cs(20,21): warning CS8618: Non-nullable property 'Customer' must contain a non-null value when exiting constructor. Consider adding the 'required' modifier or declaring the property as nullable. [/home/dev/orders/orders.csproj]
 Order 1042: Dev Team
@@ -3229,7 +3229,7 @@ Unhandled exception. System.NullReferenceException: Object reference not set to 
     lead: "Paste a Java class loading error, such as ClassNotFoundException, and Vibe explains it in plain English: which class Java looked for, where it looked and what to add to the classpath.",
     description:
       "Paste Java's ClassNotFoundException, NoClassDefFoundError or Could not find or load main class and get it explained in plain English. The sample loads a driver.",
-    sampleSummary: "What Temurin JDK 25 printed when a report program compiled into out/ loaded the PostgreSQL JDBC driver with Class.forName and ran with only out/ on the classpath: the exception and its 7-frame stack trace, after the javac and java command. Nothing is left out.",
+    sampleSummary: "What Temurin JDK 25 printed when a report program compiled into out/ loaded the PostgreSQL JDBC driver with Class.forName and ran with only out/ on the classpath: the exception and its 7-frame stack trace, after the javac and java commands. Nothing is left out.",
     sample: `$ javac -d out $(find src -name "*.java") && java -cp out com.example.report.Main
 Exception in thread "main" java.lang.ClassNotFoundException: org.postgresql.Driver
 	at java.base/jdk.internal.loader.BuiltinClassLoader.loadClass(BuiltinClassLoader.java:580)
@@ -3246,7 +3246,7 @@ Exception in thread "main" java.lang.ClassNotFoundException: org.postgresql.Driv
       },
       {
         concept: "where Java looked",
-        text: "The jar was right there: `ls` listed `postgresql-42.7.15.jar` in lib. Java doesn't look inside lib on its own. It reads only the paths given with -cp, and here that was out.",
+        text: "The jar was right there: `ls` listed `postgresql-42.7.15.jar` in `lib`. Java doesn't look inside `lib` on its own. It reads only the paths given with `-cp`, and here that was `out`.",
       },
       {
         concept: "the fix that worked",
