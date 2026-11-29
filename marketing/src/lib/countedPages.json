@@ -113,6 +113,8 @@
   "/explain/sql",
   "/explain/sql-joins",
   "/explain/sql-syntax-error",
+  "/explain/sql-not-in-null",
+  "/explain/sql-null-comparison",
   "/explain/sqlite",
   "/explain/ssh-config",
   "/explain/ssl-certificate-error",

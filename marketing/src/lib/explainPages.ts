@@ -5980,6 +5980,97 @@ _dmarc  IN  TXT   "v=DMARC1; p=quarantine; rua=mailto:dmarc@notes-app.example"
       "The dot at the end of a name matters. With `mx1.mail.example` written without it, named-checkzone still said `OK`, with only a warning that `mx1.mail.example.notes-app.example` has no address records, but the server answered `10 mx1.mail.example.notes-app.example.`: a name without the final dot gets the zone's own domain added. In a DNS provider's web form the rules can differ, so compare what dig returns with what you meant.",
   },
   {
+    id: "sql-not-in-null",
+    fileName: "never-ordered.txt",
+    sampleIsOutput: true,
+    published: "2026-11-29",
+    heading: "SQL NOT IN and NULL",
+    title: "SQL NOT IN returns no rows: the NULL problem",
+    related: ["sql", "sql-joins", "sqlite", "supabase-rls"],
+    lead: "Paste a SQL NOT IN query that returns nothing, such as NOT IN over a subquery, and Vibe explains it in plain English: how one NULL empties the result and why NOT EXISTS doesn't have that problem.",
+    description:
+      "Paste a SQL NOT IN query that returns no rows and get it explained in plain English. The sample looks for customers who never ordered and finds none.",
+    sampleSummary: "What PostgreSQL 19 printed for a query meant to list customers who have never ordered, using NOT IN over the orders table, where one guest order has no customer_id: the query as psql read it and the empty result. Nothing is left out.",
+    sample: `$ psql -a -f never-ordered.sql
+-- customers who have never placed an order
+SELECT name
+FROM customers
+WHERE id NOT IN (SELECT customer_id FROM orders)
+ORDER BY name;
+ name 
+------
+(0 rows)`,
+    shows: [
+      {
+        concept: "what happened",
+        text: "dee and eli have never ordered, yet the query returned `(0 rows)` with no error. The subquery's list of customer IDs includes the guest order's NULL, and that one NULL is enough to empty the result.",
+      },
+      {
+        concept: "why one NULL",
+        text: "NOT IN asks whether the ID differs from every value in the list. Against NULL the answer is unknown, not true, so the row is dropped: `4 NOT IN (1, 2)` was t, while `4 NOT IN (1, 2, NULL)` was NULL.",
+      },
+      {
+        concept: "the fix that worked",
+        text: "`NOT EXISTS (SELECT 1 FROM orders o WHERE o.customer_id = c.id)` checks each customer for a matching order, and the guest order never matches anyone. It returned dee and eli.",
+      },
+      {
+        concept: "the LEFT JOIN version",
+        text: "A LEFT JOIN that keeps only customers with no matching order, `WHERE o.id IS NULL`, gave the same 2 rows, dee and eli.",
+      },
+    ],
+    notes: [
+      "Run with PostgreSQL 19.0 and psql on Linux, with a new database for each run, in a test folder mounted at /home/dev/shop. Order 104, a guest checkout, is the only one with no customer_id.",
+      "IN without NOT isn't affected: the same subquery with IN returned ana, ben and cho, because a match is found before the NULL matters.",
+    ],
+    watchOut:
+      "Rewriting it as `id <> ALL (SELECT customer_id FROM orders)` reads differently but asks the same question, and the NULL still empties it: `(0 rows)`.",
+  },
+  {
+    id: "sql-null-comparison",
+    fileName: "no-phone.txt",
+    sampleIsOutput: true,
+    published: "2026-11-29",
+    heading: "SQL NULL comparisons",
+    title: "SQL = NULL vs IS NULL: why = NULL finds nothing",
+    related: ["sql", "sql-joins", "sqlite", "supabase-rls"],
+    lead: "Paste a SQL query that compares with NULL, such as WHERE phone = NULL, and Vibe explains it in plain English: why = NULL never matches, what IS NULL does and how <> quietly skips NULL rows.",
+    description:
+      "Paste a SQL query that compares a column with = NULL and get it explained in plain English. The sample looks for customers without a phone and finds none.",
+    sampleSummary: "What PostgreSQL 19 printed for a query meant to list customers with no phone number, using WHERE phone = NULL, when 2 of the 4 have none: the query as psql read it and the empty result. Nothing is left out.",
+    sample: `$ psql -a -f no-phone.sql
+-- customers we can't call: no phone number on file
+SELECT name, phone
+FROM customers
+WHERE phone = NULL;
+ name | phone 
+------+-------
+(0 rows)`,
+    shows: [
+      {
+        concept: "what happened",
+        text: "ben and dee have no phone, yet the query returned `(0 rows)` with no error or warning. `WHERE phone = NULL` is never true, for any row.",
+      },
+      {
+        concept: "NULL means unknown",
+        text: "NULL stands for a missing value, so comparing with it gives unknown, shown as NULL, and WHERE keeps only rows where the test is true. `NULL = NULL` and `NULL <> 1` both gave NULL; `NULL IS NULL` gave t.",
+      },
+      {
+        concept: "the fix that worked",
+        text: "`WHERE phone IS NULL` tests for a missing value directly and returned ben and dee.",
+      },
+      {
+        concept: "not equal skips NULLs",
+        text: "The same rule hides rows from <>: `phone <> '555-0101'` returned only cho, leaving out ben and dee. `IS DISTINCT FROM '555-0101'` treats NULL as a value and returned ben, cho and dee.",
+      },
+    ],
+    notes: [
+      "Run with PostgreSQL 19.0 and psql on Linux, with a new database for each run, in a test folder mounted at /home/dev/shop. psql shows NULL as an empty cell by default, so ben's and dee's phones look blank.",
+      "SQLite behaves the same: `phone = NULL` counted 0 rows and `phone IS NULL` counted 2.",
+    ],
+    watchOut:
+      "Searching for an empty string, `WHERE phone = ''`, looks like it should match a blank phone, but NULL and an empty string are different values. It returned `(0 rows)` as well.",
+  },
+  {
     id: "js-typeerror",
     fileName: "typeerror.txt",
     sampleIsOutput: true,
