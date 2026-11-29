@@ -117,8 +117,8 @@ export default function UnderstandAiCodePage() {
           {SHORTCUTS.mac.anywhere} ({SHORTCUTS.windows.anywhere} on Windows) to have Unvibe explain it beside your
           editor at the depth you pick. You can also paste it into the{" "}
           <Link className="paper-text-link" href="/explain">free code explainer</Link>. Whichever you ask, an
-          explanation is a claim about the code: when it says something will work, run it. Here, with the code tidied
-          first, <code>&quot;save10 &quot;.strip().upper()</code>, the same cart came to 27.0.
+          explanation is a claim about the code: when it says something will work, run it. Here, with the discount code
+          tidied first, <code>&quot;save10 &quot;.strip().upper()</code>, the same cart came to 27.0.
         </p>
 
         <h3 className="explain-faq__q">6. Predict before you run</h3>
