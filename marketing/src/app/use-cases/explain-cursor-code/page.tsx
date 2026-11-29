@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import Image from "next/image";
+import Link from "next/link";
 import { UseCaseFacts, UseCaseHead, UseCaseMore, UseCaseSample, UseCaseSteps } from "@/components/paper/UseCaseParts";
 import { pageMetadata } from "@/lib/pageMeta";
 import { fetchPaymentsOpen } from "@/lib/paymentsStatus";
@@ -138,10 +139,11 @@ export default async function ExplainCursorCodePage() {
         ask="Why does loading turn off while the second request is still running?"
       >
         <p>
-          You can ask Cursor&apos;s chat to explain its own code, and often that is enough. The difference is what
-          happens next: a chat answer scrolls away, while Unvibe&apos;s explanation sits beside the code at the depth
-          you chose, is saved to your Library, and Test me can check that you got it. It also works on code you select
-          outside Cursor: a <code>git diff</code> in Terminal, a file on GitHub, a snippet in the docs.
+          You can ask Cursor&apos;s chat to explain its own code, and often that is enough. What Unvibe adds is where
+          and how the answer arrives: the explanation sits beside the code at the depth you chose, is saved to your
+          Library, and Test me can check that you got it. It also works on code you select outside Cursor: a{" "}
+          <code>git diff</code> in Terminal, a file on GitHub, a snippet in the docs. More in{" "}
+          <Link className="paper-text-link" href="/vs/ask-your-ai">Unvibe vs. asking your AI</Link>.
         </p>
         <p>
           When Cursor&apos;s Agent changes many files at once, Briefs list what changed in your working tree, staged

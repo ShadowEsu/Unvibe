@@ -41,6 +41,7 @@ export const SITE_ROUTES: ReadonlySet<string> = new Set([
   "code-explainer-windows", "console", "data-controls", "explain", "faq", "help", "install-help", "investors", "kit",
   "listed-on",
   "pricing", "privacy", "redeem", "refund", "releases", "resources", "rewards", "s", "spot-the-problem", "survey", "terms", "use-cases",
+  "vs",
   "waitlist",
   "why",
 ]);
