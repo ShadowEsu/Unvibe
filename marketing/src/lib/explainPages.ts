@@ -3815,7 +3815,7 @@ error: syntax error at or near "user"
       },
     ],
     notes: [
-      "Run with Next.js 16.4.6 (Turbopack), React 19.3.1 and Node.js 25.7.0 on Linux, with next dev in a test folder mounted at /home/dev/shop and Chromium 159 as the browser. The digest number changes on every request.",
+      "Run with Next.js 16.4.6 (Turbopack), React 19.3.1 and Node.js 25.7.0 on Linux, with next dev in a test folder mounted at /home/dev/shop and Chromium 159 as the browser.",
       "Calling `localStorage.getItem` without window. in front gave a different error on Node.js 25: `TypeError: localStorage.getItem is not a function`, with a warning that `--localstorage-file` `was provided without a valid path`. Node.js 25 has a localStorage of its own, so this error never mentions window.",
     ],
     watchOut:
