@@ -13,9 +13,15 @@ r "ROW mac-$path_kind on macOS $(sw_vers -productVersion) ($(sw_vers -buildVersi
 ( while true; do screencapture -x "$out/progress-$(date +%H%M%S).png"; sleep 30; done ) & shots=$!
 trap 'kill $shots 2>/dev/null' EXIT
 
+store_dir="$HOME/Library/Application Support/Unvibe"; store="$store_dir/unvibe-store.json"
+if [ "${STRANGER:-}" = 1 ]; then
+  # qa-first-open.yml "[stranger]" (unvibe-growth, ledger 662, the lead agreed): the public path exactly as a stranger
+  # takes it, to see that a public build reports platform and version. No seeded id, no QA flag: the app makes its own
+  # id; growth adds it to known_fleet by the times and the install key printed below.
+  r "STRANGER (growth 662): no seeded install id and no QA flag; the app makes its own id. Row start $(date -u +%FT%TZ)"
+else
 # The profile the installed app uses on its first launch gets this run's qa- install id before anything starts,
 # so its very first contact with the server is already a QA id.
-store_dir="$HOME/Library/Application Support/Unvibe"; store="$store_dir/unvibe-store.json"
 mkdir -p "$store_dir"; printf '{"installId":"%s"}' "$INSTALL_ID" > "$store"
 r "seeded install id $INSTALL_ID"
 # Flagged BEFORE anything installs or launches (#201's order, the lead): the route keeps a matched:false row and the
@@ -25,9 +31,11 @@ pre=$(printf 'authorization: Bearer %s\n' "$UNVIBE_QA_FLAG_TOKEN" | curl -s -w '
   --data "{\"installId\":\"$INSTALL_ID\"}") || pre=$'\ncurl failed'
 r "QA pre-flag before install: $(printf '%s' "$pre" | tail -n 1) $(printf '%s' "$pre" | head -n 1 | grep -o '"matched":[a-z]*')"
 [ "$(printf '%s' "$pre" | tail -n 1)" = 200 ] || { r "FAIL  QA pre-flag: not 200, so nothing is installed"; exit 1; }
+fi
 
 flag() { # POST the id as QA; retried until the server has the install row (the app registers on launch)
   local i code matched answer
+  [ "${STRANGER:-}" = 1 ] && { r "QA flag ($1): not sent (stranger run)"; return 0; }
   for i in $(seq 1 12); do
     answer=$(printf 'authorization: Bearer %s\n' "$UNVIBE_QA_FLAG_TOKEN" | curl -s -w '\n%{http_code}' \
       -X POST https://api.unvibe.site/api/v1/admin/qa-install -H @- -H 'content-type: application/json' \
@@ -147,11 +155,13 @@ dmg)
   # Stand-in with the same result for the user (Gatekeeper lets this app open): the quarantine mark comes off.
   pkill -x Unvibe 2>/dev/null; xattr -dr com.apple.quarantine /Applications/Unvibe.app
   r "NOTE  stand-in for Open Anyway + password: quarantine removed on CI; everything after is the user's path"
+  launch_s=$(date +%s); r "launch: open /Applications/Unvibe.app at $(date -u +%FT%TZ)"
   open /Applications/Unvibe.app
   ;;
 esac
 
 # First launch: the app's window, any prompt it brings up, still running 20 s later.
+launch_s=${launch_s:-$(date +%s)}
 sleep 15
 pid=$(pgrep -x Unvibe | head -1)
 prompts first-launch
@@ -169,6 +179,14 @@ sleep 5
 alive=no; [ -n "$pid" ] && kill -0 "$pid" 2>/dev/null && alive=yes
 if [ -n "$pid" ] && [ "$uw" -gt 0 ] && [ "$alive" = yes ]; then r "PASS  first launch: window shown, still running 20 s later"; else r "FAIL  first launch: pid=${pid:-none} windows=$uw alive=$alive"; fi
 flag first-contact || r "FAIL  QA flag right after first contact"
+if [ "${STRANGER:-}" = 1 ]; then
+  # growth's spec: open once, leave it open 60 s, close it.
+  left=$(( launch_s + 60 - $(date +%s) )); (( left > 0 )) && sleep "$left"
+  alive=no; [ -n "$pid" ] && kill -0 "$pid" 2>/dev/null && alive=yes
+  r "open 60 s after the launch: still running $alive; closing at $(date -u +%FT%TZ)"
+  id=$(python3 -c 'import json,sys; print(json.load(open(sys.argv[1])).get("installId",""))' "$store" 2>/dev/null)
+  r "the app's own install id ${id:-NONE}; install key sha256(unvibe-trial-install:<id>) $([ -n "$id" ] && printf 'unvibe-trial-install:%s' "$id" | shasum -a 256 | cut -d' ' -f1)"
+fi
 
 # First explanation, on the same profile, through the app's debug port.
 osascript -e 'tell application id "com.unvibe.app" to quit' > /dev/null 2>&1; sleep 3; pkill -x Unvibe 2>/dev/null; sleep 2

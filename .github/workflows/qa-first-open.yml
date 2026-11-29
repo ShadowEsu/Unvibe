@@ -11,6 +11,10 @@ name: QA first open
 #   "[site:live]"      https://unvibe.site (the default)
 # No hosted-AI call (BOSS, Sat 7 - Mon 9 Nov): the rows stop at first launch (NO_EXPLAIN=1).
 # Each install's id is qa- prefixed before its first launch, flagged before install, after first contact and at the end.
+# "[stranger]" (unvibe-growth, ledger 662, the lead agreed): one Mac (macos-15) and one Windows (windows-2025) row on the
+# public path as a stranger takes it, to see that a public build reports platform and version: no seeded qa- id, no QA
+# flag at any point, the plain home page (no ?notrack=1). The rows print the app's own install id, its install key and
+# the UTC times; growth adds them to known_fleet so they never count as people.
 on:
   push:
     branches: [qa/install-matrix]
@@ -36,15 +40,13 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        include:
-          - { runner: macos-15, expect: mac-arm }
-          - { runner: macos-26, expect: mac-arm }
-          - { runner: macos-15-intel, expect: mac-intel }
+        include: ${{ fromJSON(contains(github.event.head_commit.message, '[stranger]') && '[{"runner":"macos-15","expect":"mac-arm"}]' || '[{"runner":"macos-15","expect":"mac-arm"},{"runner":"macos-26","expect":"mac-arm"},{"runner":"macos-15-intel","expect":"mac-intel"}]') }}
     runs-on: ${{ matrix.runner }}
     timeout-minutes: 40
     env:
       INSTALL_ID: qa-firstopen-${{ github.run_id }}-${{ github.run_attempt }}-${{ matrix.runner }}
       NO_EXPLAIN: "1"
+      STRANGER: ${{ contains(github.event.head_commit.message, '[stranger]') && '1' || '' }}
     steps:
       - name: Require the QA flag token
         env:
@@ -116,7 +118,7 @@ jobs:
         run: bash .github/qa/mac-row.sh dmg "$RUNNER_TEMP/m"
 
       - name: Flag the install as QA (again, whatever happened)
-        if: always()
+        if: always() && env.STRANGER != '1'
         env:
           UNVIBE_QA_FLAG_TOKEN: ${{ secrets.UNVIBE_QA_FLAG_TOKEN }}
         run: |
@@ -151,12 +153,13 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        runner: [windows-2025, windows-2022]
+        runner: ${{ fromJSON(contains(github.event.head_commit.message, '[stranger]') && '["windows-2025"]' || '["windows-2025","windows-2022"]') }}
     runs-on: ${{ matrix.runner }}
     timeout-minutes: 40
     env:
       INSTALL_ID: qa-firstopen-${{ github.run_id }}-${{ github.run_attempt }}-${{ matrix.runner }}
       NO_EXPLAIN: "1"
+      STRANGER: ${{ contains(github.event.head_commit.message, '[stranger]') && '1' || '' }}
     steps:
       - name: Require the QA flag token
         shell: pwsh
@@ -235,7 +238,7 @@ jobs:
         run: .github\qa\win-row.ps1 -Kind exe -Out "$env:RUNNER_TEMP\m"
 
       - name: Flag the install as QA (again, whatever happened)
-        if: always()
+        if: always() && env.STRANGER != '1'
         shell: pwsh
         env:
           UNVIBE_QA_FLAG_TOKEN: ${{ secrets.UNVIBE_QA_FLAG_TOKEN }}

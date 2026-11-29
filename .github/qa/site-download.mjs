@@ -59,8 +59,10 @@ if (process.env.BYPASS_FILE) {
 const page = await context.newPage();
 const pick = { site: SITE, expect: EXPECT };
 try {
-  r(`site ${SITE}, Chrome ${browser.version()}, expect ${EXPECT} (${files[EXPECT]})`);
-  const res = await page.goto(`${SITE}/?notrack=1`, { waitUntil: "load", timeout: 90000 });
+  // STRANGER=1 (qa-first-open.yml "[stranger]", growth 662): the plain home page, as a stranger opens it, no ?notrack=1.
+  const home = process.env.STRANGER === "1" ? `${SITE}/` : `${SITE}/?notrack=1`;
+  r(`site ${SITE}, Chrome ${browser.version()}, expect ${EXPECT} (${files[EXPECT]}); page ${home}; start ${new Date().toISOString()}`);
+  const res = await page.goto(home, { waitUntil: "load", timeout: 90000 });
   check(res?.status() === 200, "home page loads", `status ${res?.status()}`);
   const no = page.getByRole("button", { name: "No thanks" });
   if (await no.isVisible().catch(() => false)) { await no.click(); r("analytics bar: pressed No thanks"); }

@@ -94,13 +94,23 @@ foreach ($k in 'HKLM:\SOFTWARE\Microsoft\Windows\CurrentVersion\Explorer', 'HKLM
   $p = Get-ItemProperty $k -ErrorAction SilentlyContinue
   Note "$k SmartScreenEnabled=$($p.SmartScreenEnabled) EnableSmartScreen=$($p.EnableSmartScreen)"
 }
-# The profile the app uses on its first launch gets this run's qa- install id before anything starts.
 $storeDir = Join-Path $env:APPDATA 'Unvibe'; $store = Join-Path $storeDir 'unvibe-store.json'
+$stranger = $env:STRANGER -eq '1'
+$rowStart = Get-Date
+if ($stranger) {
+  # qa-first-open.yml "[stranger]" (unvibe-growth, ledger 662, the lead agreed): the public path exactly as a stranger
+  # takes it, to see that a public build reports platform and version. No seeded id, no QA flag: the app makes its own
+  # id; growth adds it to known_fleet by the times and the install key printed at the end.
+  Note "STRANGER (growth 662): no seeded install id and no QA flag; the app makes its own id. Row start $($rowStart.ToUniversalTime().ToString('yyyy-MM-ddTHH:mm:ssZ'))"
+} else {
+# The profile the app uses on its first launch gets this run's qa- install id before anything starts.
 New-Item -ItemType Directory -Force $storeDir | Out-Null
 Set-Content -Path $store -Value "{`"installId`":`"$env:INSTALL_ID`"}" -Encoding ascii -NoNewline
 Note "seeded install id $env:INSTALL_ID"
+}
 
 function Flag($label) {
+  if ($stranger) { Note "QA flag (${label}): not sent (stranger run)"; return $true }
   for ($i = 0; $i -lt 12; $i++) {
     try {
       $r = Invoke-WebRequest -Method Post -Uri 'https://api.unvibe.site/api/v1/admin/qa-install' -UseBasicParsing `
@@ -115,6 +125,7 @@ function Flag($label) {
 }
 # Flagged BEFORE anything installs or launches (#201's order, the lead): the route keeps a matched:false row and the
 # app's later registration stays qa=true, so a hang or a cancel never leaves this install counted as real.
+if (-not $stranger) {
 try {
   $pre = Invoke-WebRequest -Method Post -Uri 'https://api.unvibe.site/api/v1/admin/qa-install' -UseBasicParsing `
     -Headers @{ authorization = "Bearer $env:UNVIBE_QA_FLAG_TOKEN" } -ContentType 'application/json' `
@@ -122,6 +133,7 @@ try {
   Note "QA pre-flag before install: $($pre.StatusCode) matched=$(($pre.Content | ConvertFrom-Json).matched)"
 } catch { $pre = $null; Note "QA pre-flag before install: $($_.Exception.Message)" }
 if (-not $pre -or $pre.StatusCode -ne 200) { Note 'FAIL  QA pre-flag: not 200, so nothing is installed'; exit 1 }
+}
 
 $exe = $null
 if ($Kind -eq 'ps1') {
@@ -221,6 +233,7 @@ if ($Kind -eq 'ps1') {
     Note "FAIL  real Explorer double-click: $(if ($item) { 'the file could not be clicked (see above)' } else { "no '$leaf' item in an Explorer window within 20 s" }); opened with explorer.exe <file> instead so the row goes on"
     Start-Process explorer.exe -ArgumentList "`"$exe`""
   }
+  Note "double-click at $((Get-Date).ToUniversalTime().Date.ToString('yyyy-MM-dd'))T$($launchUtc.ToString('hh\:mm\:ss'))Z"
   Start-Sleep 12
   Shot 'smartscreen-1-double-click'
   Note "windows with titles after the double-click: $(Titled)"
@@ -345,6 +358,14 @@ if ($fp) {
 }
 $stores = Get-ChildItem $env:APPDATA, $env:LOCALAPPDATA -Recurse -Filter 'unvibe-store.json' -ErrorAction SilentlyContinue | ForEach-Object { "$($_.FullName): $((Get-Content $_.FullName -Raw | ConvertFrom-Json).installId)" }
 Note "store files: $($stores -join ' | ')"
+if ($stranger) {
+  # growth's spec: open once, leave it open 60 s or more, close it (the front watch above keeps it open about 2 min).
+  $open = [bool](Get-Process | Where-Object { $_.ProcessName -eq 'Unvibe' })
+  Note "Unvibe still running $([math]::Round(((Get-Date) - $rowStart).TotalSeconds)) s after the row start: $open; closing at $((Get-Date).ToUniversalTime().ToString('yyyy-MM-ddTHH:mm:ssZ'))"
+  $own = if (Test-Path $store) { (Get-Content $store -Raw | ConvertFrom-Json).installId } else { $null }
+  $key = if ($own) { -join ([Security.Cryptography.SHA256]::Create().ComputeHash([Text.Encoding]::UTF8.GetBytes("unvibe-trial-install:$own")) | ForEach-Object { $_.ToString('x2') }) } else { 'NONE' }
+  Note "the app's own install id $(if ($own) { $own } else { 'NONE' }); install key sha256(unvibe-trial-install:<id>) $key"
+}
 if (-not (Flag 'first-contact')) { Note 'FAIL  QA flag right after first contact' }
 
 # First explanation, on the same profile, through the app's debug port.
