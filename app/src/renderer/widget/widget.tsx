@@ -521,6 +521,17 @@ function Widget() {
   };
 
   /**
+   * "Remind me tomorrow to test what I learned" (main/testReminder.ts): the tick shows at once and main sets or removes
+   * the reminder; a refusal unticks it again. Only the lesson the box was offered for.
+   */
+  const toggleRemind = (on: boolean) => {
+    const offer = s.remind;
+    if (!offer) return;
+    const follow = (next: boolean) => setS((prev) => (prev.remind?.lessonId === offer.lessonId ? { ...prev, remind: { ...prev.remind, on: next } } : prev));
+    follow(on);
+    void window.unvibe.remindTomorrow(offer.lessonId, on).then((ok) => { if (!ok) follow(!on); }, () => follow(!on));
+  };
+  /**
    * "More detail" under a short answer: the first press streams the full depth below the short
    * answer (nothing above it moves); after that the button only shows or hides it. A failed run
    * can be asked for again. Focus stays on the button.
@@ -922,6 +933,12 @@ function Widget() {
                   </div>
                 ) : null}
               </div>
+            ) : null}
+            {s.remind && answerReady ? (
+              <label className="consent-form__row remind-row" htmlFor="remind-tomorrow">
+                <input id="remind-tomorrow" type="checkbox" checked={s.remind.on} onChange={(e) => toggleRemind(e.target.checked)} />
+                <span>Remind me tomorrow to test what I learned</span>
+              </label>
             ) : null}
             {outOfExplanations && offer && offer.primaryKind !== 'survey' ? (
               <div className="ob-note" role="status">

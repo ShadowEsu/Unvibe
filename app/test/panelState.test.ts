@@ -69,3 +69,11 @@ test('a new explanation shows the depth main runs, so a later press main dropped
   // A follow-up's or More detail's status carries no depth and leaves the control alone.
   assert.equal(reduceEvent({ ...running, phase: 'done' }, { type: 'status', message: 'thinking', resetQuiz: false } satisfies WidgetEvent).level, 'advanced');
 });
+
+test('the reminder box belongs to the explanation it was offered under: unticked, and gone with the next selection', () => {
+  const done: PanelState = { ...freshState(), phase: 'done', text: 'An answer.' };
+  const offered = reduceEvent(done, { type: 'remindOffer', lessonId: 'lesson-1' } satisfies WidgetEvent);
+  assert.deepEqual(offered.remind, { lessonId: 'lesson-1', on: false });
+  const ticked: PanelState = { ...offered, remind: { lessonId: 'lesson-1', on: true } };
+  assert.equal(reduceEvent(ticked, { type: 'init', hasCode: true, providerName: 'Unvibe', level: 'intermediate' } satisfies WidgetEvent).remind, null);
+});

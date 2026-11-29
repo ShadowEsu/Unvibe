@@ -150,7 +150,8 @@ export function Learn({
   // The list's arrival (app-0151.css §3 row 3) plays once; a filter or search re-render shows rows at once.
   const settled = useSettled();
   const scrollRef = useRef(0);
-  const [mode, setMode] = useState<LessonMode>('read');
+  // A lesson handed in opens to read, or straight into its check on the Quiz page (the Test me reminder's click).
+  const [mode, setMode] = useState<LessonMode>(initialOpenId && intent === 'quiz' ? 'check' : 'read');
   const [level, setLevel] = useState('intermediate');
   const [question, setQuestion] = useState('');
   const [answer, setAnswer] = useState('');

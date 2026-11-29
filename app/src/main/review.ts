@@ -26,7 +26,8 @@ import { isProPlan } from '../core/plan';
 import { raiseLimitPause } from './windows';
 import { pulseBar } from './notify';
 import { knowledgeStore } from './knowledgeStore';
-import { noteOwnCodeExplained } from './ownCodeStep';
+import { isFirstOwnCodeLesson, noteOwnCodeExplained } from './ownCodeStep';
+import { offerTestReminder } from './testReminder';
 import { productEvent } from '../core/productEvents';
 import { CONSENT_PROVIDERS, ConsentRequiredError, type ConsentProvider } from '../core/consent';
 import { codeConsented } from './consentStore';
@@ -63,7 +64,9 @@ export type WidgetEvent =
   /** The current lesson was saved or unsaved from the Saved tab: Explain's Save chip follows. */
   | { type: 'pinned'; pinned: boolean }
   /** Test me could not get a question; the panel keeps the explanation and offers to ask again. */
-  | { type: 'quizError'; message: string };
+  | { type: 'quizError'; message: string }
+  /** The answer just saved is the user's first explanation of their own code: the panel offers the reminder (core/testReminder.ts). */
+  | { type: 'remindOffer'; lessonId: string };
 
 export interface ReviewSession {
   reviewId: string;
@@ -356,6 +359,7 @@ function recordReview(win: BrowserWindow, session: ReviewSession, followUp: bool
     explanation: explanation?.slice(0, 60_000),
     ...(session.isSample?.() ? { sample: true as const } : {}),
   };
+  const firstOwnCode = isFirstOwnCodeLesson(ev);
   try {
     store().recordReview(ev);
   } catch (error) {
@@ -368,6 +372,10 @@ function recordReview(win: BrowserWindow, session: ReviewSession, followUp: bool
   }
   // Every explanation path saves here, so the companion's own-code step ends after whichever came first.
   if (!ev.sample) noteOwnCodeExplained();
+  if (firstOwnCode) {
+    offerTestReminder(ev.id);
+    send(win, session, { type: 'remindOffer', lessonId: ev.id });
+  }
   try {
     if (explanation && session.file) {
       knowledgeStore().upsert({

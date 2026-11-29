@@ -91,3 +91,33 @@ export const session = {
     },
   },
 };
+
+/** OS notifications: each one shown is recorded, and a test clicks it with `click()`. */
+export const shownNotifications: Notification[] = [];
+
+export class Notification {
+  private readonly handlers = new Map<string, () => void>();
+
+  constructor(readonly options: { title?: string; body?: string; silent?: boolean }) {}
+
+  static isSupported(): boolean {
+    return true;
+  }
+
+  on(event: string, handler: () => void): this {
+    this.handlers.set(event, handler);
+    return this;
+  }
+
+  show(): void {
+    shownNotifications.push(this);
+  }
+
+  click(): void {
+    this.handlers.get('click')?.();
+  }
+}
+
+export const powerMonitor = {
+  on: () => powerMonitor,
+};
