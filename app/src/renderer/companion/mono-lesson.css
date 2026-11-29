@@ -13,7 +13,8 @@
 
 /* ── The top bar: the root in grey (hover: the text colour), a chevron, the lesson's name semibold. ── */
 :root[data-ui="v3"][data-v7] .layout .mles-bar { display: flex; align-items: center; gap: 8px; flex: 1; min-width: 0; height: 100%; color: var(--u-ink); font: 400 14px/20px var(--u-font); }
-:root[data-ui="v3"][data-v7] .layout .mles-bar__root { flex: none; margin: 0; padding: 0; border: 0; background: none; color: var(--u-ink-2); font: inherit; cursor: pointer; }
+/* 658: the root's box reaches 28 CSS px (24.5 drawn) through padding the negative margin takes back. */
+:root[data-ui="v3"][data-v7] .layout .mles-bar__root { flex: none; margin: -4px 0; padding: 4px 0; border: 0; background: none; color: var(--u-ink-2); font: inherit; cursor: pointer; }
 :root[data-ui="v3"][data-v7] .layout .mles-bar__root:hover { color: var(--u-ink); }
 :root[data-ui="v3"][data-v7] .layout .mles-bar__chev { flex: none; width: 14px; height: 14px; fill: none; stroke: var(--u-ink-2); stroke-width: 1.5; }
 :root[data-ui="v3"][data-v7] .layout .mles-bar__lesson { min-width: 0; overflow: hidden; font-weight: 600; text-overflow: ellipsis; white-space: nowrap; }
