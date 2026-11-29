@@ -99,6 +99,14 @@
   "/releases",
   "/resources",
   "/rewards",
+  "/spot-the-problem",
+  "/spot-the-problem/1",
+  "/spot-the-problem/2",
+  "/spot-the-problem/3",
+  "/spot-the-problem/4",
+  "/spot-the-problem/5",
+  "/spot-the-problem/6",
+  "/spot-the-problem/7",
   "/terms",
   "/use-cases",
   "/use-cases/explain-chatgpt-code",
@@ -107,5 +115,6 @@
   "/use-cases/inherited-code",
   "/use-cases/learn-to-code-with-ai",
   "/use-cases/review-ai-code",
+  "/vs/ask-your-ai",
   "/why"
 ]
