@@ -55,44 +55,51 @@ function inertProse(text: string): string {
     .replace(/</g, '&lt;');
 }
 
-const INLINE_CODE = /(?<!`)(`+)(?!`)[\s\S]*?(?<!`)\1(?!`)/g;
+// A code span: a backtick run not escaped by an odd number of backslashes, closed by a run of the
+// same length on the same line. Spans can't cross blocks in Markdown, so a line is the safe limit.
+const INLINE_CODE = /(?<!(?:^|[^\\])\\(?:\\\\)*)(?<!`)(`+)(?!`).*?(?<!`)\1(?!`)/g;
+
+/**
+ * Inside what is judged a code span, in case a Markdown app disagrees (a GFM table splits a row on
+ * pipes even inside backticks): a zero-width space after `<` before a tag character and between `!`
+ * and `[`, so no tag or image can start. It is invisible in the code.
+ */
+function inertSpan(span: string): string {
+  return span.replace(/<(?=[A-Za-z/!?])/g, '<\u200B').replace(/!\[/g, '!\u200B[');
+}
+
+function inertLine(line: string): string {
+  let done = '';
+  let from = 0;
+  for (const span of line.matchAll(INLINE_CODE)) {
+    done += inertProse(line.slice(from, span.index)) + inertSpan(span[0]);
+    from = span.index + span[0].length;
+  }
+  return done + inertProse(line.slice(from));
+}
 
 /**
  * Model-written text (the explanation, a quiz's concept name) made inert before it is written: an
  * image would load its URL the moment the file is previewed in Obsidian, VS Code or Typora, and raw
  * HTML could do the same (Security MUST-398a). Images become "alt (url)", reference definitions and
- * HTML show as text. Fenced code blocks and inline code are left byte for byte.
+ * HTML show as text, inline code gets `inertSpan`. Only real fenced code blocks stay byte for byte.
+ * Where this and a Markdown app might disagree, it errs toward treating text as prose.
  */
 export function inertMarkdown(text: string): string {
   const out: string[] = [];
-  let prose: string[] = [];
   let open: { char: string; length: number } | null = null;
-  const flush = () => {
-    if (!prose.length) return;
-    // Inline code counts only when a run of the same length closes it, as in Markdown; an unclosed
-    // run is plain text there, so what follows it is made inert too.
-    const block = prose.join('\n');
-    let done = '';
-    let from = 0;
-    for (const span of block.matchAll(INLINE_CODE)) {
-      done += inertProse(block.slice(from, span.index)) + span[0];
-      from = span.index + span[0].length;
-    }
-    out.push(done + inertProse(block.slice(from)));
-    prose = [];
-  };
   for (const line of text.split('\n')) {
-    const marks = /^ {0,3}(`{3,}|~{3,})/.exec(line)?.[1];
+    const opening = /^ {0,3}(`{3,}|~{3,})(.*)$/.exec(line);
+    const marks = opening?.[1];
     if (open) {
       out.push(line);
       if (marks && marks[0] === open.char && marks.length >= open.length && line.trim() === marks) open = null;
-    } else if (marks) {
-      flush();
+    } else if (marks && !(marks[0] === '`' && opening?.[2]?.includes('`'))) {
+      // A backtick fence whose info string has a backtick is a paragraph, not a fence (CommonMark 4.5).
       out.push(line);
       open = { char: marks[0]!, length: marks.length };
-    } else prose.push(line);
+    } else out.push(inertLine(line));
   }
-  flush();
   return out.join('\n');
 }
 

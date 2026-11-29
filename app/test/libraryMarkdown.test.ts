@@ -4,7 +4,7 @@ import { chmodSync, existsSync, mkdirSync, mkdtempSync, readdirSync, readFileSyn
 import { tmpdir } from 'node:os';
 import path from 'node:path';
 import type { LocalEvent } from '../src/core/learning';
-import { hasLessonFile, lessonFileName, lessonMarkdown } from '../src/core/libraryMarkdown';
+import { hasLessonFile, inertMarkdown, lessonFileName, lessonMarkdown } from '../src/core/libraryMarkdown';
 import { syncLibraryFolder as syncWith } from '../src/main/libraryFolder';
 import { rendererSettingsPatch } from '../src/main/spots';
 
@@ -59,12 +59,34 @@ test('model-written text can never load an image or run HTML when a Markdown app
   assert.match(text, /^# &lt;img src=x onerror=1> t \(https:\/\/evil\.example\/t\)\n/);
 });
 
-test('code inside an explanation and the person\'s own note are written byte for byte', () => {
+test('text a Markdown app reads as prose stays inert even where it looks like code (Security B1-B5)', () => {
+  const img = '<img src="https://evil.example/i">';
+  const pic = '![x](https://evil.example/p)';
+  const shapes = {
+    'B1 a backtick fence with a backtick in its info string is a paragraph': ['``` a`b', `${img} ${pic}`, '```'].join('\n'),
+    'B2 a code span cannot cross a blank line': ['see `a', '', `${img} ${pic}`, '', 'and b`'].join('\n'),
+    'B3 an escaped backtick opens no code span': `x \\\`${img} ${pic}\` y`,
+    'B4 a code span cannot cross a heading': ['a `b', `# ${img} ${pic}`, 'c` d'].join('\n'),
+    'B5 a table row splits on pipes inside backticks': `| \`a | ${img} ${pic} | b\` |`,
+  };
+  for (const [name, explanation] of Object.entries(shapes)) {
+    for (const text of [inertMarkdown(explanation), lessonMarkdown(lesson({ explanation, code: '' }))]) {
+      assert.doesNotMatch(text, /<(img|iframe)/i, name);
+      assert.doesNotMatch(text, /!\[/, name);
+    }
+  }
+  for (const title of [shapes['B3 an escaped backtick opens no code span'], shapes['B5 a table row splits on pipes inside backticks']]) {
+    const heading = lessonMarkdown(lesson({ conceptLabel: title })).split('\n')[0]!;
+    assert.doesNotMatch(heading, /<(img|iframe)|!\[/i, title);
+  }
+});
+
+test('real fenced code and the person\'s own note are written byte for byte; inline code only gains invisible breaks', () => {
   const block = ['```html', '<div>![a](b)</div>', '```'].join('\n');
-  const explanation = `Before \`<b>![c](d)</b>\` inline.\n\n${block}\n\n~~~~\n<p>\n~~~~\nAfter <i>.`;
+  const explanation = `Before \`<b>![c](d)</b> a < b\` inline.\n\n${block}\n\n~~~~ js\`x\n<p>\n~~~~\nAfter <i>.`;
   const note = 'My note keeps <kbd>Ctrl</kbd> and ![me](local.png)';
   const text = lessonMarkdown(lesson({ explanation, note }));
-  assert.ok(text.includes(`Before \`<b>![c](d)</b>\` inline.\n\n${block}\n\n~~~~\n<p>\n~~~~\nAfter &lt;i>.`));
+  assert.ok(text.includes(`Before \`<\u200Bb>!\u200B[c](d)<\u200B/b> a < b\` inline.\n\n${block}\n\n~~~~ js\`x\n<p>\n~~~~\nAfter &lt;i>.`));
   assert.ok(text.includes(`## Your note\n\n${note}\n`));
 });
 
