@@ -4213,11 +4213,11 @@ failed to extract layer (application/vnd.oci.image.layer.v1.tar+gzip sha256:8678
       },
       {
         concept: "what fills it",
-        text: "`docker system df` showed 2 images using 427.6MB, nearly all of it `RECLAIMABLE` because no container used them: the node:22 and node:20 images already on the disk.",
+        text: "`docker system df` showed 2 images using `427.6MB`, nearly all of it `RECLAIMABLE` because no container used them: the node:22 and node:20 images already on the disk.",
       },
       {
         concept: "the fix that worked",
-        text: "`docker image prune -a -f` removed every image no container uses, `Total reclaimed space: 427.6MB`. The pull then finished, and node:24-alpine on its own took 241.4MB.",
+        text: "`docker image prune -a -f` removed every image no container uses, `Total reclaimed space: 427.6MB`. The pull then finished, and node:24-alpine on its own took `241.4MB`.",
       },
       {
         concept: "containers share it",
@@ -4229,7 +4229,7 @@ failed to extract layer (application/vnd.oci.image.layer.v1.tar+gzip sha256:8678
       "Once the old images were gone, the build that needed node:24-alpine worked and its container printed `orders api: 2 unpaid orders, $37.50`.",
     ],
     watchOut:
-      "`docker system prune` without -a doesn't remove tagged images that no container uses, such as node:22-alpine. It printed `Total reclaimed space: 0B`, and the pull failed again the same way.",
+      "`docker system prune` without `-a` doesn't remove tagged images that no container uses, such as node:22-alpine. It printed `Total reclaimed space: 0B`, and the pull failed again the same way.",
   },
   {
     id: "react-invalid-hook-call",
@@ -4322,7 +4322,7 @@ ERROR: failed to build: failed to solve: process "/bin/sh -c npm install --omit=
       },
       {
         concept: "the fix that worked",
-        text: "Building without --platform used the machine's own CPU: `docker build -q -t orders-api .` and then docker run printed `orders api: 2 unpaid orders, $37.50`. To build for another CPU, install emulation or build on a machine of that kind.",
+        text: "Building without `--platform` used the machine's own CPU: `docker build -q -t orders-api .` and then `docker run` printed `orders api: 2 unpaid orders, $37.50`. To build for another CPU, install emulation or build on a machine of that kind.",
       },
       {
         concept: "at docker run instead",
@@ -4334,7 +4334,7 @@ ERROR: failed to build: failed to solve: process "/bin/sh -c npm install --omit=
       "The same error has a second cause, a script with no #! line: an entrypoint start.sh without one stopped with `exec ./start.sh: exec format error`, and with #!/bin/sh as its first line it printed `starting orders api`.",
     ],
     watchOut:
-      "Adding --platform linux/amd64 to docker run doesn't convert an arm64 image. Docker looked for an amd64 version of orders-api:arm, found none and tried to pull one: `pull access denied for orders-api, repository does not exist`, exit code 125.",
+      "Adding `--platform linux/amd64` to `docker run` doesn't convert an arm64 image. Docker looked for an amd64 version of orders-api:arm, found none and tried to pull one: `pull access denied for orders-api, repository does not exist`, exit code 125.",
   },
   {
     id: "supabase-rls",
