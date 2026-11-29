@@ -1,8 +1,8 @@
-// QA only (qa/win-shortcut-0155): on a Windows runner, after install.ps1 installed public v0.1.55, drive the
-// installed app through its debug port (app/e2e/cdp-launch.mjs) and prove two things:
+// QA only (qa/win-shortcut-0156): on a Windows runner, after the 0.1.56 RC's setup (or install.ps1 for public v0.1.56)
+// installed Unvibe, drive the installed app through its debug port (app/e2e/cdp-launch.mjs) and prove two things:
 //  A. every surface that shows the explain shortcut reads Ctrl+Alt+U (never ⌘ / Cmd / Command / Control+U);
 //  B. selecting code in Notepad and pressing Ctrl+Alt+U ends in an explanation in the Unvibe panel.
-// Env: UNVIBE_EXE, UNVIBE_PROFILE (the default %APPDATA%\Unvibe profile install.ps1's launch used), SHOTS_DIR,
+// Env: UNVIBE_EXE, UNVIBE_PROFILE (the default %APPDATA%\Unvibe profile the first launch used), SHOTS_DIR, WANT_VERSION,
 //      QA_AI_OK (must be "1": B sends one selection for one hosted explanation).
 import { launchApp, readStore } from './cdp-launch.mjs';
 import { execFile, execFileSync } from 'node:child_process';
@@ -99,7 +99,7 @@ const companion = await app.windowWith('companion.html', 60000);
 if (!companion) throw new Error('companion window did not open');
 await companion.waitForLoadState('domcontentloaded');
 const info = await companion.evaluate(() => window.unvibe.appInfo());
-log(info.version === '0.1.55', 'App version', `${info.version}; configured shortcut accelerator "${info.shortcut}"`);
+log(info.version === process.env.WANT_VERSION, 'App version', `${info.version} (want ${process.env.WANT_VERSION}); configured shortcut accelerator "${info.shortcut}"`);
 log(info.shortcut === 'Control+Alt+U', 'Stored Windows shortcut is Control+Alt+U', info.shortcut);
 
 const CTRL_ALT_U = /Ctrl\+Alt\+U/;

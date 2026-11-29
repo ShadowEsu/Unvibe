@@ -1,22 +1,27 @@
-name: QA Windows shortcut proof (0.1.55)
+name: QA Windows shortcut proof (0.1.56)
 
-# QA only, branch qa/win-shortcut-0155 (never merged): public v0.1.55 installed the way users do (irm install.ps1 | iex),
-# its first window, every shortcut label on Windows (Ctrl+Alt+U, never ⌘ / Cmd), and Ctrl+Alt+U from Notepad ending in an
-# explanation in the panel. Every install id is qa- and flagged before anything installs, and again at the end.
+# QA only, branch qa/win-shortcut-0156 (never merged; the 0.1.55 proof's harness, run 45956335166). BUILD_RUN set: the
+# 0.1.56 RC's setup exe from that build-only Desktop app release run, installed silently, then its first window. BUILD_RUN
+# empty: public v0.1.56 installed the way users do (irm install.ps1 | iex). Then every shortcut label on Windows
+# (Ctrl+Alt+U, never ⌘ / Cmd / Control+U), and Ctrl+Alt+U from Notepad ending in an explanation in the panel. Every
+# install id is qa- and flagged before anything installs, and again at the end.
 on:
   push:
-    branches: [qa/win-shortcut-0155]
+    branches: [qa/win-shortcut-0156]
 
 permissions:
   contents: read
+  actions: read
 
 concurrency:
-  group: qa-win-shortcut-0155
+  group: qa-win-shortcut-0156
   cancel-in-progress: false
 
 # One hosted explanation per row (the Notepad selection), asked for by this proof; nothing else sends.
 env:
   QA_AI_OK: "1"
+  BUILD_RUN: "46208412749"
+  WANT_VERSION: "0.1.56"
 
 jobs:
   row:
@@ -56,33 +61,54 @@ jobs:
           npm init -y >/dev/null && npm install playwright@1.48.2 @electron/asar@3.2.17 >/dev/null
           cp "$GITHUB_WORKSPACE/app/e2e/cdp-launch.mjs" "$GITHUB_WORKSPACE/.github/qa/win-shortcut.mjs" .
 
-      - name: install.ps1 as a user pastes it, then its first window
+      - name: Get the RC's build-only artifacts
+        if: env.BUILD_RUN != ''
+        uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4.3.0
+        with:
+          name: unvibe-windows-latest
+          run-id: ${{ env.BUILD_RUN }}
+          github-token: ${{ github.token }}
+          path: ${{ runner.temp }}/build
+
+      - name: Install (the RC's setup exe, or install.ps1 as a user pastes it), then its first window
         shell: powershell
         run: |
           $out = "$env:RUNNER_TEMP\shots"; New-Item -ItemType Directory -Force $out | Out-Null
-          # The default profile install.ps1's own launch uses, seeded with this run's qa- id (no BOM).
+          # The default profile the first launch uses, seeded with this run's qa- id (no BOM).
           $store = Join-Path $env:APPDATA 'Unvibe\unvibe-store.json'
           New-Item -ItemType Directory -Force (Split-Path $store) | Out-Null
           [IO.File]::WriteAllText($store, "{`"installId`":`"$env:INSTALL_ID`"}")
-          # ?notrack=1: the same script, left out of the site's install-script fetch count.
-          $script = Invoke-RestMethod 'https://unvibe.site/install.ps1?notrack=1'
-          Set-Content "$out\install.ps1.txt" $script
-          if ($script -notmatch '"v0\.1\.55"') { throw 'install.ps1 does not pin v0.1.55' }
-          Start-Transcript "$out\install-transcript.txt" | Out-Null
-          $script | Invoke-Expression
-          Stop-Transcript | Out-Null
           $exe = Join-Path $env:LOCALAPPDATA 'Programs\Unvibe\Unvibe.exe'
-          "installed: $exe version $((Get-Item $exe).VersionInfo.ProductVersion)"
+          if ($env:BUILD_RUN) {
+            $setup = Get-ChildItem "$env:RUNNER_TEMP\build" -Recurse -Filter "Unvibe-$env:WANT_VERSION-win-x64-setup.exe" | Select-Object -First 1
+            if (-not $setup) { throw "no Unvibe-$env:WANT_VERSION-win-x64-setup.exe in build run $env:BUILD_RUN" }
+            "RC setup $($setup.Name) sha256 $((Get-FileHash $setup.FullName -Algorithm SHA256).Hash.ToLower()) from build run $env:BUILD_RUN" | Tee-Object "$out\install-source.txt"
+            $proc = Start-Process -FilePath $setup.FullName -ArgumentList '/S' -Wait -PassThru
+            "setup exit code: $($proc.ExitCode)"
+            Start-Sleep 3
+            if (-not (Get-Process Unvibe -ErrorAction SilentlyContinue)) { Start-Process $exe }
+          } else {
+            # ?notrack=1: the same script, left out of the site's install-script fetch count.
+            $script = Invoke-RestMethod 'https://unvibe.site/install.ps1?notrack=1'
+            Set-Content "$out\install.ps1.txt" $script
+            if ($script -notmatch "`"v$([regex]::Escape($env:WANT_VERSION))`"") { throw "install.ps1 does not pin v$env:WANT_VERSION" }
+            Start-Transcript "$out\install-transcript.txt" | Out-Null
+            $script | Invoke-Expression
+            Stop-Transcript | Out-Null
+          }
+          $ver = (Get-Item $exe).VersionInfo.ProductVersion
+          "installed: $exe version $ver"
+          if ($ver -notlike "$env:WANT_VERSION*") { throw "installed $ver, expected $env:WANT_VERSION" }
           $win = $null
           for ($i = 0; $i -lt 45 -and -not $win; $i++) { Start-Sleep 2; $win = Get-Process Unvibe -ErrorAction SilentlyContinue | Where-Object { $_.MainWindowHandle -ne 0 } | Select-Object -First 1 }
-          if (-not $win) { throw 'install.ps1 started Unvibe but no window showed in 90 s' }
+          if (-not $win) { throw 'Unvibe started but no window showed in 90 s' }
           "first window: '$($win.MainWindowTitle)' pid $($win.Id) from $($win.Path)"
           Start-Sleep 6
           Add-Type -AssemblyName System.Windows.Forms,System.Drawing
           $b = [System.Windows.Forms.SystemInformation]::VirtualScreen
           $bmp = New-Object System.Drawing.Bitmap $b.Width, $b.Height
           [System.Drawing.Graphics]::FromImage($bmp).CopyFromScreen($b.Left, $b.Top, 0, 0, $bmp.Size)
-          $bmp.Save("$out\00-desktop-install-ps1-first-window.png")
+          $bmp.Save("$out\00-desktop-first-window.png")
           $id = (Get-Content $store -Raw | ConvertFrom-Json).installId
           "store install id after first launch: $id"
           if ($id -ne $env:INSTALL_ID) { throw 'the first launch replaced the seeded qa- install id' }
