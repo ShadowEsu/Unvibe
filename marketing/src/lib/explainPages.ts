@@ -4387,29 +4387,29 @@ volumes:
       },
       {
         concept: "variable substitution",
-        text: "`${POSTGRES_PASSWORD}` is filled in from your shell or from a `.env` file next to the Compose file before anything starts. With a `.env` holding a test value, `docker compose config` showed that value in both places, in `POSTGRES_PASSWORD` and inside `DATABASE_URL`.",
+        text: "`${POSTGRES_PASSWORD}` is filled in when Compose reads the file. With a `.env` file holding a test value next to the Compose file, `docker compose config` showed that value in both places, in `POSTGRES_PASSWORD` and inside `DATABASE_URL`.",
       },
       {
         concept: "depends_on",
-        text: "`depends_on: - db` means `db` is started first, nothing more. Compose read it as `condition: service_started`, and Docker's docs say Compose waits until a container is running, not until it's ready, so `web` can try to connect before Postgres accepts connections. A `healthcheck` on `db` plus `condition: service_healthy` under `depends_on` makes `web` wait, and Compose accepted that version too.",
+        text: "`depends_on:` with `- db` under it means `db` is started first, nothing more. Compose read it as `condition: service_started`, and Docker's docs say Compose waits until a container is running, not until it's ready, so `web` can try to connect before Postgres accepts connections. A `healthcheck` on `db` plus `condition: service_healthy` under `depends_on` makes `web` wait, and Compose accepted that version too.",
       },
       {
         concept: "ports",
-        text: "`\"8000:8000\"` maps port 8000 on your computer to port 8000 in the container. `\"5432:5432\"` does the same for the database, and with no host address Docker's docs say it publishes on all host addresses, so other machines that can reach yours can reach the database too. `web` doesn't need that mapping: containers reach `db` over the Compose network. `\"127.0.0.1:5432:5432\"` came out as `host_ip: 127.0.0.1`, which keeps the port to your own machine.",
+        text: "`\"8000:8000\"` maps port 8000 on your computer to port 8000 in the container. `\"5432:5432\"` does the same for the database, and with no host address Docker's docs say it publishes on all host addresses, so other machines that can reach yours may be able to reach the database too. `web` doesn't need that mapping: containers reach `db` over the Compose network. `\"127.0.0.1:5432:5432\"` came out as `host_ip: 127.0.0.1`, and Docker's docs say that then only your own machine can reach the port (from Docker 28.0.0 on).",
       },
       {
         concept: "named volumes",
-        text: "`pgdata` keeps the database's files in a Docker volume, outside the container. Its real name starts with the project name, which by default is the folder's name: in a folder called shop it came out as `shop_pgdata`, and with `-p myproject` as `myproject_pgdata`. Run the same file from a folder with another name and it uses a different volume, so the data you saved before isn't the data you see.",
+        text: "`pgdata` keeps the database's files in a Docker volume, outside the container. Its real name starts with the project name, which by default is the name of the folder that holds the Compose file: in a folder called shop it came out as `shop_pgdata`, and with `-p myproject` as `myproject_pgdata`. Put the same file in a folder with another name, or rename the folder, and the volume name changes with it, so the data saved in `shop_pgdata` isn't in the new one.",
       },
     ],
     notes: [
-      "`version: \"3.8\"` does nothing in current Compose. Compose v5.0.2 printed `the attribute \\`version\\` is obsolete, it will be ignored` and read the rest of the file.",
+      "`version: \"3.8\"` does nothing in current Compose. Compose v5.0.2 warned \"the attribute `version` is obsolete, it will be ignored\" and read the rest of the file.",
       "With the `volumes:` block at the bottom taken out, Compose refused the file: `service \"db\" refers to undefined volume pgdata: invalid compose project`.",
-      "With a tab in front of `db:`, Compose stopped with `yaml: line 11: found a tab character that violates indentation`. Compose files are YAML, so spaces set the nesting.",
+      "With a tab in front of `db:` on line 12, Compose stopped with `yaml: line 11: found a tab character that violates indentation` and exit code 1, one line above the tab. Compose files are YAML, so spaces set the nesting.",
       "Checked with `docker compose config` in Docker Compose v5.0.2 on Linux, which reads and resolves the file without starting containers. It doesn't check that the image exists or that the app starts.",
     ],
     watchOut:
-      "A missing password doesn't stop Compose. With no `.env` and nothing set in the shell, it printed `The \"POSTGRES_PASSWORD\" variable is not set. Defaulting to a blank string.` twice, made the URL `postgres://app:@db:5432/app` and still exited with code 0. Writing `${POSTGRES_PASSWORD:?set it in .env}` in the URL made it stop instead, with `required variable POSTGRES_PASSWORD is missing a value: set it in .env` and exit code 1.",
+      "A missing password doesn't stop Compose from reading the file. With no `.env` and nothing set in the shell, `docker compose config` printed `The \"POSTGRES_PASSWORD\" variable is not set. Defaulting to a blank string.` twice, made the URL `postgres://app:@db:5432/app` and still exited with code 0. Writing `${POSTGRES_PASSWORD:?set it in .env}` in the URL made it stop instead, with `required variable POSTGRES_PASSWORD is missing a value: set it in .env` and exit code 1.",
   },
 ];
 
