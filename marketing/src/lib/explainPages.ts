@@ -2623,6 +2623,158 @@ uploads/*
       "`!` can't bring back a file whose folder is left out, because git never looks inside that folder. With `logs/` and then `!logs/keep.txt`, `git status` still didn't list `logs/keep.txt`. Writing `logs/*` leaves out the folder's contents instead of the folder, and then `!logs/keep.txt` worked.",
   },
   {
+    id: "sql-foreign-key",
+    fileName: "nightly-import.txt",
+    sampleIsOutput: true,
+    published: "2026-11-29",
+    heading: "SQL foreign key errors",
+    title: "Violates foreign key constraint, explained",
+    related: ["sql", "sql-joins", "prisma-schema", "supabase-rls"],
+    lead: "Paste a SQL foreign key error, such as violates foreign key constraint, and Vibe explains it in plain English: which row points at something missing, which table must fill first and why dropping the key backfires.",
+    description:
+      "Paste a SQL foreign key constraint error and get it explained in plain English. The sample is a nightly CSV import that loads orders before customers.",
+    sampleSummary: "What PostgreSQL 19 printed for a nightly import script that copied orders.csv into orders before customers.csv into customers: each line as psql read it, the foreign key error, and the counts after the script carried on. Nothing is left out.",
+    sample: `$ psql -a -f import.sql
+-- nightly import from the shop's CSV exports
+\\copy orders FROM 'orders.csv' WITH (FORMAT csv, HEADER)
+psql:import.sql:2: ERROR:  insert or update on table "orders" violates foreign key constraint "orders_customer_id_fkey"
+DETAIL:  Key (customer_id)=(1) is not present in table "customers".
+\\copy customers FROM 'customers.csv' WITH (FORMAT csv, HEADER)
+COPY 3
+SELECT (SELECT COUNT(*) FROM customers) AS customers, (SELECT COUNT(*) FROM orders) AS orders;
+ customers | orders 
+-----------+--------
+         3 |      0
+(1 row)`,
+    shows: [
+      {
+        concept: "the message",
+        text: "`violates foreign key constraint \"orders_customer_id_fkey\"` means an order named a customer the database doesn't have: `Key (customer_id)=(1) is not present in table \"customers\"`. The whole orders copy was rejected, then psql went on, loaded customers and ended with 3 customers and 0 orders.",
+      },
+      {
+        concept: "load order",
+        text: "When the orders were copied, customers was still empty: a count right after the tables were recreated showed 0 customers. So the very first order, for customer 1, failed its check.",
+      },
+      {
+        concept: "the fix that worked",
+        text: "Loading the parent table first fixed it. With customers.csv copied before orders.csv, both `COPY 3` lines ran and the counts came out 3 and 3.",
+      },
+      {
+        concept: "deleting a parent",
+        text: "The key guards deletes as well. Deleting customer cho while order 102 still points at her stopped with `Key (id)=(3) is still referenced from table \"orders\"`.",
+      },
+    ],
+    notes: [
+      "Run with PostgreSQL 19.0 and psql on Linux, on one new database built from schema.sql, with both tables recreated empty before each command, in a test folder mounted at /home/dev/shop.",
+      "To remove a customer together with their orders, declare the key with ON DELETE CASCADE: deleting cho then also removed order 102, leaving orders 101 and 103.",
+    ],
+    watchOut:
+      "Dropping the constraint lets the import through, but nothing checks the rows any more: an order for customer 7, who doesn't exist, loaded too. The orders table counted 4 rows while the report that joins customers showed 3, so order 104 vanished from it.",
+  },
+  {
+    id: "go-deadlock",
+    fileName: "thumbnails.txt",
+    sampleIsOutput: true,
+    published: "2026-11-29",
+    heading: "Go deadlock errors",
+    title: "All goroutines are asleep - deadlock!, explained",
+    related: ["go", "rust", "asyncio", "segmentation-fault"],
+    lead: "Paste a Go deadlock error, such as fatal error: all goroutines are asleep - deadlock!, and Vibe explains it in plain English: which goroutine waits on which, what the stack dump says and how to restructure the channel.",
+    description:
+      "Paste a Go all goroutines are asleep deadlock error and get it explained in plain English. The sample is a thumbnail job that waits before it reads results.",
+    sampleSummary: "What Go 1.27 printed when a thumbnail job started 2 goroutines that send results on an unbuffered channel, then called wg.Wait() before reading any: the fatal error, the stack of each goroutine and go run's exit status. Nothing is left out.",
+    sample: `$ go run .
+fatal error: all goroutines are asleep - deadlock!
+goroutine 1 [sync.WaitGroup.Wait]:
+sync.runtime_SemacquireWaitGroup(0x37d03e0aa020?, 0xe0?)
+	/usr/local/go/src/runtime/sema.go:114 +0x2e
+sync.(*WaitGroup).Wait(0x37d03e09e020)
+	/usr/local/go/src/sync/waitgroup.go:206 +0x85
+main.main()
+	/home/dev/thumbnails/main.go:21 +0xef
+goroutine 19 [chan send]:
+main.resize(0x0?, 0x37d03e09c070, 0x0?)
+	/home/dev/thumbnails/main.go:10 +0x9b
+created by main.main in goroutine 1
+	/home/dev/thumbnails/main.go:19 +0x65
+goroutine 20 [chan send]:
+main.resize(0x0?, 0x37d03e09c070, 0x0?)
+	/home/dev/thumbnails/main.go:10 +0x9b
+created by main.main in goroutine 1
+	/home/dev/thumbnails/main.go:19 +0x65
+exit status 2`,
+    shows: [
+      {
+        concept: "the message",
+        text: "Go stops a program when every goroutine is blocked and none can wake another. The dump shows the standoff: goroutine 1 sits in `sync.WaitGroup.Wait` at main.go line 21, and the 2 workers sit in `chan send` at line 10, each waiting for a receiver that comes only after Wait returns.",
+      },
+      {
+        concept: "unbuffered channels",
+        text: "A send on an unbuffered channel finishes only when another goroutine receives it. Each worker calls `wg.Done()` after its send, so the WaitGroup can't reach zero while main is waiting on it instead of receiving.",
+      },
+      {
+        concept: "the fix that worked",
+        text: "Moving `wg.Wait()` and `close(results)` into a goroutine of their own lets main start receiving at once. Both photos printed as resized, then `all photos done`, exit code 0.",
+      },
+      {
+        concept: "a channel nobody closes",
+        text: "Ranging over a channel that is never closed deadlocks at the end instead: both results printed, then main waited for a third that would never come, `goroutine 1 [chan receive]`.",
+      },
+    ],
+    notes: [
+      "Run with Go 1.27.4 on Linux in a test folder mounted at /home/dev/thumbnails. Goroutine numbers, the pointer values in the dump and the order of the result lines change between runs.",
+      "Go reports a deadlock only when every goroutine is stuck. With a ticker goroutine still running, the same mistake printed nothing and hung until timeout ended it after 3 seconds with status 124.",
+    ],
+    watchOut:
+      "A buffer of 1, `make(chan string, 1)`, only moves the limit: one send fit in the buffer, the other still waited, and the run stopped with the same `all goroutines are asleep - deadlock!`.",
+  },
+  {
+    id: "git-local-changes",
+    fileName: "pull-config.txt",
+    sampleIsOutput: true,
+    published: "2026-11-29",
+    heading: "Git local change errors",
+    title: "Your local changes would be overwritten, explained",
+    related: ["git-merge-conflict", "git-rebase", "git-log", "git-diff"],
+    lead: "Paste a git error, such as Your local changes to the following files would be overwritten by merge, and Vibe explains it in plain English: which file blocks the pull, what stash does and how to keep both edits.",
+    description:
+      "Paste a git error about local changes being overwritten and get it explained in plain English. The sample is a git pull blocked by an uncommitted edit.",
+    sampleSummary: "What git 2.55 printed when git pull fetched a teammate's change to config.json while the same file had an uncommitted edit: the fetched branches, the error with the file it protects, and Aborting. Nothing is left out.",
+    sample: `$ git pull
+From /home/dev/remote/shop
+   efed654..4c4420d  main       -> origin/main
+ * [new branch]      release    -> origin/release
+error: Your local changes to the following files would be overwritten by merge:
+	config.json
+Please commit your changes or stash them before you merge.
+Aborting
+Updating efed654..4c4420d`,
+    shows: [
+      {
+        concept: "the message",
+        text: "The fetch worked and updated origin/main, but the merge stopped before touching anything: config.json has local changes, and the incoming commit changes config.json too. Git aborted rather than overwrite the edit, exit code 1.",
+      },
+      {
+        concept: "what is local",
+        text: "`git status --short` marked the file, `M config.json`, and `git diff` showed the uncommitted edit: port 3000 changed to 4000. The teammate's commit changed a different line of the same file.",
+      },
+      {
+        concept: "the fix that worked",
+        text: "`git stash` put the edit aside, the pull went through, and `git stash pop` put it back on top: config.json ended with `\"port\": 4000` and the teammate's `\"taxRate\": 0.0825`.",
+      },
+      {
+        concept: "switching branches",
+        text: "Switching branches checks the same way: `git switch release` stopped with `would be overwritten by checkout`, because release has its own config.json.",
+      },
+    ],
+    notes: [
+      "Run with git 2.55.0 on Linux in a test folder mounted at /home/dev, with a local remote and fixed commit dates, so commit ids are the same on every run.",
+      "`git pull --autostash` does the stash and pop for you: it printed `Created autostash` and `Applied autostash.`, and the edit was still there afterwards, `1 file changed`.",
+    ],
+    watchOut:
+      "`git pull --force` doesn't force the merge; `--force` is about fetching branches. It stopped with the same error and `Aborting`.",
+  },
+  {
     id: "ssh-config",
     fileName: "config",
     published: "2026-11-05",
