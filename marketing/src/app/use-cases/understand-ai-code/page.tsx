@@ -14,7 +14,8 @@ const page = findUseCase("understand-ai-code");
 export const metadata: Metadata = pageMetadata({ path: pathForUseCase(page), title: page.title, description: page.description });
 
 /** Hand-written for this page, the kind of function a chat gives for "total a cart with discount codes". Every output
- *  below is from running it with Python 3.14.7 (29 Nov): boss-handoff/agents/unvibe-content/guide/case/run.sh and run.out. */
+ *  below is from running it with Python 3.14.7 (29 Nov), in boss-handoff/agents/unvibe-content/guide/case/: the 2 files
+ *  shown are run-files.sh and run-files.out (in a folder mounted at /home/dev/shop); steps 5 and 6 are run.sh and run.out. */
 const CART = `def apply_discount(cart, code):
     codes = {"SAVE10": 0.10, "HALF": 0.50}
     total = sum(item["price"] * item["qty"] for item in cart)
@@ -22,18 +23,36 @@ const CART = `def apply_discount(cart, code):
         total = total - total * codes[code]
     return round(total, 2)`;
 
-/** Each call ran on its own (python3 -c, run.sh steps 1, 3, 4, 5, 7 and 8); the comment is what it printed. */
-const HAPPY = `cart = [{"price": 12.50, "qty": 2}, {"price": 5.00, "qty": 1}]
-apply_discount(cart, "SAVE10")    # printed 27.0`;
+/** shop/try_cart.py and shop/try_users.py byte for byte, then their output from run-files.out. */
+const TRY_CART = `from cart import apply_discount
 
-const USERS = `apply_discount(cart, "save10")    # printed 30.0
-apply_discount(cart, "SAVE10 ")   # printed 30.0
+cart = [{"price": 12.50, "qty": 2}, {"price": 5.00, "qty": 1}]
+print(apply_discount(cart, "SAVE10"))`;
 
-apply_discount([{"price": "12.50", "qty": 2}, {"price": 5.00, "qty": 1}], "SAVE10")
-# TypeError: unsupported operand type(s) for +: 'int' and 'str'
+const TRY_CART_OUT = `$ python3 try_cart.py
+27.0`;
 
-"12.50" * 2                       # printed 12.5012.50
-apply_discount([{"price": 2.675, "qty": 1}], "")   # printed 2.67`;
+const TRY_USERS = `from cart import apply_discount
+
+cart = [{"price": 12.50, "qty": 2}, {"price": 5.00, "qty": 1}]
+print(apply_discount(cart, "save10"))
+print(apply_discount(cart, "SAVE10 "))
+print("12.50" * 2)
+print(apply_discount([{"price": 2.675, "qty": 1}], ""))
+print(apply_discount([{"price": "12.50", "qty": 2}, {"price": 5.00, "qty": 1}], "SAVE10"))`;
+
+const TRY_USERS_OUT = `$ python3 try_users.py
+30.0
+30.0
+12.5012.50
+2.67
+Traceback (most recent call last):
+  File "/home/dev/shop/try_users.py", line 8, in <module>
+    print(apply_discount([{"price": "12.50", "qty": 2}, {"price": 5.00, "qty": 1}], "SAVE10"))
+          ~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/home/dev/shop/cart.py", line 3, in apply_discount
+    total = sum(item["price"] * item["qty"] for item in cart)
+TypeError: unsupported operand type(s) for +: 'int' and 'str'`;
 
 /**
  * Search intent: "how to understand code written by ai", "understand code AI wrote" (sol-seo rank audit 1129, fix 5).
@@ -76,7 +95,8 @@ export default function UnderstandAiCodePage() {
         <p>
           2 items at 12.50 and 1 at 5.00 make 30.00, and SAVE10 takes 10% off:
         </p>
-        <UseCaseSample file="try_cart.py" code={HAPPY} />
+        <UseCaseSample file="try_cart.py" code={TRY_CART} />
+        <UseCaseSample file="Terminal" code={TRY_CART_OUT} />
         <p>
           27.0 is right. It also shows something the sentence didn&apos;t: <code>round</code> returns a number, so the
           result prints as 27.0, not 27.00. Showing it as money is left to whatever calls it.
@@ -91,10 +111,11 @@ export default function UnderstandAiCodePage() {
 
         <h3 className="explain-faq__q">4. Give it what real users send</h3>
         <p>
-          People type codes in lowercase and paste them with a space, and forms send numbers as text. Each of these
-          ran:
+          People type codes in lowercase and paste them with a space, and forms send numbers as text. This file tries
+          each of those:
         </p>
-        <UseCaseSample file="try_cart.py" code={USERS} />
+        <UseCaseSample file="try_users.py" code={TRY_USERS} />
+        <UseCaseSample file="Terminal" code={TRY_USERS_OUT} />
         <ul className="explain-notes">
           <li>
             <code>save10</code> and <code>SAVE10 </code> with a trailing space both came to 30.0: no discount and no
