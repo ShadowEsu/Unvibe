@@ -83,6 +83,15 @@ describe("explain pages", () => {
     }
   });
 
+  it("keep each `code` span in the lead short enough to fit unbroken at 320 px", () => {
+    // explain.css keeps lead code on one line (white-space: nowrap), so a long span pushes the hero past the screen
+    for (const page of explainPages) {
+      for (const span of page.lead.split("`").filter((_, i) => i % 2 === 1)) {
+        assert.ok(span.length <= 14, `${page.id}: lead code "${span}" is ${span.length} characters, at most 14 fit at 320 px`);
+      }
+    }
+  });
+
   it("only list related pages that exist, never themselves, each once and at most 4", () => {
     const ids = new Set(explainPages.map((page) => page.id));
     for (const { id, related = [] } of explainPages) {
