@@ -4326,7 +4326,7 @@ ERROR: failed to build: failed to solve: process "/bin/sh -c npm install --omit=
       },
       {
         concept: "at docker run instead",
-        text: "An arm64 image with no RUN step builds and fails later. docker run warned `The requested image's platform (linux/arm64) does not match the detected host platform`, then stopped with `exec /usr/local/bin/docker-entrypoint.sh: exec format error`, exit code 255.",
+        text: "An arm64 image with no RUN step builds and fails later. `docker run` warned `The requested image's platform (linux/arm64) does not match the detected host platform`, then stopped with `exec /usr/local/bin/docker-entrypoint.sh: exec format error`, exit code 255.",
       },
     ],
     notes: [
