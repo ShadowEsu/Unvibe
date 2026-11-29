@@ -6,7 +6,7 @@ export const metadata: Metadata = pageMetadata({
   path: "/listed-on",
   title: "Where Unvibe Is Listed",
   absolute: true,
-  description: "The directories and launch sites that list Unvibe, and the ones it is being submitted to.",
+  description: "The directories and launch sites with a page about Unvibe.",
 });
 
 /**
@@ -41,17 +41,19 @@ export default function ListedOnPage() {
           ))}
         </ul>
       </section>
-      <section className="lo-section" aria-labelledby="submitted-title">
-        <h2 id="submitted-title">Submitted to</h2>
-        <p>Unvibe is being submitted to these directories. They ask for a link back while they review a listing.</p>
-        <ul className="lo-submitted">
-          {submittedTo.map((site) => (
-            <li key={site.href}>
-              <a href={site.href} target="_blank" rel="noopener">{site.name}</a>
-            </li>
-          ))}
-        </ul>
-      </section>
+      {submittedTo.length ? (
+        <section className="lo-section" aria-labelledby="submitted-title">
+          <h2 id="submitted-title">Submitted to</h2>
+          <p>Unvibe is being submitted to these directories. They ask for a link back while they review a listing.</p>
+          <ul className="lo-submitted">
+            {submittedTo.map((site) => (
+              <li key={site.href}>
+                <a href={site.href} target="_blank" rel="noopener">{site.name}</a>
+              </li>
+            ))}
+          </ul>
+        </section>
+      ) : null}
     </article>
   );
 }
