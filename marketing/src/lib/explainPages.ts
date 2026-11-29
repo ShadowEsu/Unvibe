@@ -5471,7 +5471,7 @@ draft.tags === saved.tags: true`,
     ],
     notes: [
       "Run with Node.js 25.7.0 on Linux in a test folder mounted at /home/dev/settings, with no packages installed.",
-      "Copying with JSON.parse(JSON.stringify(saved)) also copied the nested parts, but turned a Date into a string: `typeof copy.updatedAt` was string, while structuredClone kept a Date.",
+      "Copying through JSON, with JSON.stringify and then JSON.parse, turned a Date into a string: `typeof copy.updatedAt` was string, while structuredClone kept a Date.",
     ],
     watchOut:
       "`Object.assign({}, saved)` copies one level, the same as spread. The run printed the same lines as the bug: `saved=false` for email and `saved=beta,vip` for tags.",
