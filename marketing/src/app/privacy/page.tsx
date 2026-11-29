@@ -146,7 +146,11 @@ export default function PrivacyPage() {
 
       <LegalSection heading="Storage, security, and your rights">
         <p>
-          Your code, the explanation text and any notes you add stay on your computer. When you are
+          Your code, the explanation text and any notes you add stay on your computer. From version
+          0.1.57, Settings › Learning › Markdown copy of your Library (off until you choose a folder)
+          keeps one Markdown file per lesson, with its code, the explanation, your Test me result and
+          your note, in a folder you choose. Unvibe sends nothing about it; if iCloud, OneDrive,
+          Dropbox or a similar service syncs that folder, it uploads these files like any other. When you are
           signed in, the app also syncs a record of each explanation to our backend, under a random
           record ID: when it happened and in which time zone, whether it covered a selection, a file
           or a Git diff, the depth and outcome, how many lines, the language, the app you selected the
