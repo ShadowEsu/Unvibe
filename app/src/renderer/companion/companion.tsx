@@ -430,8 +430,21 @@ function BubbleRows() {
     <>
       <div className="setrow"><div><div className="sl">{bubble.copy.ghost.label}</div><div className="sd">{bubble.copy.ghost.help}</div><div className="sd">Works in {bubble.editors}.</div>{error && <div className="field-err" role="alert">{error}</div>}</div><Toggle label={bubble.copy.ghost.label} on={bubble.ghost} onClick={() => flip('ghost', !bubble.ghost)} /></div>
       {bubble.ghost && <div className="setrow"><div><div className="sl">{bubble.copy.preview.label}</div><div className="sd">{bubble.copy.preview.help}</div></div><Toggle label={bubble.copy.preview.label} on={bubble.preview} onClick={() => flip('preview', !bubble.preview)} /></div>}
-      <div className="setrow"><div><div className="sl">{bubble.copy.auto.label}</div><div className="sd">{bubble.copy.auto.help}</div>{asking && !bubble.ghost && <AutoWithButton copy={bubble.copy} onConfirm={() => flip('auto', true, true)} onCancel={() => setAsking(false)} />}</div><Toggle label={bubble.copy.auto.label} on={bubble.auto} onClick={flipAuto} /></div>
+      <div className="setrow"><div><div className="sl">{bubble.copy.auto.label}</div><div className="sd">{bubble.copy.auto.help}</div>{bubble.auto && !bubble.anywhere && <AnywhereUpgrade onTurnOn={() => flip('auto', true)} />}{asking && !bubble.ghost && <AutoWithButton copy={bubble.copy} onConfirm={() => flip('auto', true, true)} onCancel={() => setAsking(false)} />}</div><Toggle label={bubble.copy.auto.label} on={bubble.auto} onClick={flipAuto} /></div>
     </>
+  );
+}
+
+/**
+ * Auto mode turned on when it worked only in code editors keeps working there, and nowhere else, until the person turns
+ * it on under the any-app words above (ledger 655): their earlier yes never covered other apps.
+ */
+function AnywhereUpgrade({ onTurnOn }: { onTurnOn: () => void }) {
+  return (
+    <div className="auto-anywhere">
+      <p className="sd">You turned this on when it worked only in code editors, so for now it still works only there.</p>
+      <button type="button" className="field-btn" onClick={onTurnOn}>Use it in every app</button>
+    </div>
   );
 }
 
@@ -741,6 +754,7 @@ function Onboarding({ soundEffects, soundVolume, soundStyle, shortcut, onDone }:
             <PasteTarget key={paste.attempt} hint={OWN_CODE_HINT} onPaste={paste.explainPaste} onChooseFile={() => void paste.chooseFile()} />
             {paste.fileError ? <p className="field-err" role="alert">{paste.fileError}</p> : null}
             {isWindows ? <p className="onboard__lead">Or select code in any app and press {keys}.</p> : null}
+            {isWindows && ownCodeDone ? <AnywhereOffer /> : null}
             <details className="onboard__more">
               <summary>Use VS Code or Cursor? Add {isWindows ? 'Ctrl+U' : '⌘U'} there too</summary>
               <div className="onboard__integrations"><IntegrationsPanel /></div>
@@ -762,6 +776,7 @@ function Onboarding({ soundEffects, soundVolume, soundStyle, shortcut, onDone }:
           <>
             <h1 ref={shortcutHeading} tabIndex={-1}>Shortcut is on</h1>
             {shortcutCard('Select code in any app, then press it', 'Pasting keeps working without it.', true)}
+            <AnywhereOffer />
           </>
         )}
       </FadeIn>
@@ -785,6 +800,47 @@ function Onboarding({ soundEffects, soundVolume, soundStyle, shortcut, onDone }:
 }
 
 const OWN_CODE_HINT = "Copy a few lines from a file you didn't write. Pasting explains it in the panel and uses one free explanation.";
+
+/**
+ * Select anywhere's one offer in setup (ledger 655): off unless taken, skipped by simply finishing. Taking it opens auto
+ * mode's consent, the same two unticked lines as Settings (auto mode needs the button; ledger 646 rule 1), so the yes
+ * covers words that say Unvibe reads selections in any app. Shown only where the button exists (Mac and Windows), on
+ * a Mac once the shortcut's Accessibility is on.
+ */
+function AnywhereOffer() {
+  const [bubble, setBubble] = useState<BubbleSettings | null>(null);
+  const [asking, setAsking] = useState(false);
+  const [error, setError] = useState('');
+  useEffect(() => {
+    void window.unvibe.bubbleSettings().then(setBubble);
+  }, []);
+  if (!bubble?.available) return null;
+  const turnOn = () => {
+    setError('');
+    window.unvibe.setBubble('auto', true, true).then((next) => {
+      setBubble(next);
+      setAsking(false);
+    }, () => setError("Couldn't save that. Try again, or turn it on later in Settings."));
+  };
+  return (
+    <section className="onboard__anywhere" aria-label="Explain code wherever you select it">
+      <h2>Explain code wherever you select it</h2>
+      {bubble.anywhere ? (
+        <p role="status">On. Select code in any app and leave it selected for a moment. Turn it off any time in Settings.</p>
+      ) : (
+        <>
+          <p>Optional. Unvibe can read what you select in any app on this computer, check on your computer whether it's code, and explain only code. Anything else is left alone and nothing is sent.</p>
+          {asking ? (
+            <AutoWithButton copy={bubble.copy} onConfirm={turnOn} onCancel={() => setAsking(false)} />
+          ) : (
+            <button type="button" className="onboard__outline" onClick={() => setAsking(true)}>Turn it on</button>
+          )}
+        </>
+      )}
+      {error ? <p className="field-err" role="alert">{error}</p> : null}
+    </section>
+  );
+}
 
 /**
  * The own-code paste step's two ways in, used by setup's step 3 and by the next open's paste step: a

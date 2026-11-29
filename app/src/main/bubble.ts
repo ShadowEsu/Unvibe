@@ -25,6 +25,7 @@ import {
   type GhostState,
   type Point,
 } from '../core/bubble';
+import { detectCode } from '../core/codeDetector';
 import { isProPlan } from '../core/plan';
 import { scanReviewPayload } from '../core/secretFilter';
 import { explanationFailure, serviceMessage } from '../core/serviceError';
@@ -37,7 +38,7 @@ import { providerInUse } from './consent';
 import { codeConsented, sendingSwitchedOff } from './consentStore';
 import { buildSelectionPayload, sendNearbyFiles } from './contextBuilder';
 import { buildLocalPreviewSystemPrompt, buildLocalPreviewUserPrompt, streamLocalAi } from './localAi';
-import { captureForAuto, captureSelection, frontmostApp } from './selection';
+import { captureForAuto, captureSelection, frontmostApp, readSelectionAnywhere } from './selection';
 import { settings } from './settings';
 import { store } from './store';
 import { cachedAppUsage } from './usage';
@@ -193,7 +194,7 @@ function onInput(input: GhostInput): void {
   if (!platform) return;
   const event = 'x' in input && 'y' in input ? { ...input, ...toDip(input) } : input;
   const before = state;
-  const next = reduceGhost(state, event, { platform, previewOn: bubbleStore().state().preview, inside: insideBubble });
+  const next = reduceGhost(state, event, { platform, previewOn: bubbleStore().state().preview, inside: insideBubble, anywhere: bubbleStore().anywhere() });
   if (next.effect === 'none' && next.state === before) return;
   if (next.effect === 'explain') {
     apply(next.state);
@@ -210,7 +211,8 @@ function onInput(input: GhostInput): void {
   // Auto mode (ledger 646): once a drag or triple-click selection has stayed put for about 700 ms after the mouse-up (no
   // click, scroll, new selection or app switch: any of them changes the button's state, which cancels the wait), explain
   // it with no press. A double-click picks one word, never enough to explain, so it never reaches the clipboard (MUST-A2).
-  if (event.e === 'select' && event.g !== 'double' && next.state.look === 'ghost' && bubbleStore().state().auto) {
+  // Outside the editors (select anywhere, ledger 655) the same wait runs with nothing on screen.
+  if (event.e === 'select' && event.g !== 'double' && (next.state.look === 'ghost' || next.state.look === 'watching') && bubbleStore().state().auto) {
     autoSettleStartedAt = Date.now();
     autoSettle.arm(next.state);
   }
@@ -223,6 +225,7 @@ function onInput(input: GhostInput): void {
 async function runAuto(armed: GhostState): Promise<void> {
   const still = () => state === armed && active() && bubbleStore().state().auto;
   if (armed.look === 'hidden') return;
+  if (armed.look === 'watching') return runAnywhere(armed);
   try {
     const usage = await cachedAppUsage();
     if (!still() || !deps) return;
@@ -253,13 +256,43 @@ async function runAuto(armed: GhostState): Promise<void> {
   }
 }
 
+/**
+ * Select anywhere (ledger 655): a selection outside the editors, settled. Read through accessibility (no keystroke, no
+ * clipboard; nothing if the app gives no accessible text), then judged on this computer by the code detector. Not code
+ * ends here: nothing shown, nothing sent, nothing kept, and no cooldown used, so code selected next isn't held up.
+ * Code goes through the same guards as auto mode in the editors (agreement, one at a time, 15 s apart, the 10-minute
+ * repeat check, the limit shown once) and the same explanation, secret check included.
+ */
+async function runAnywhere(armed: GhostState & { look: 'watching' }): Promise<void> {
+  const still = () => state === armed && active() && bubbleStore().anywhere();
+  try {
+    const usage = await cachedAppUsage();
+    if (!still() || !deps) return;
+    // Nothing is read before the AI agreement (Security CC-4), and nothing while an explanation is under way.
+    if (!codeConsented(providerInUse(usage.remaining)) || deps.busy()) return;
+    const read = await readSelectionAnywhere(armed.app, autoSettleStartedAt);
+    if (!still() || read.text === null) return;
+    if (!detectCode(read.text).code) return;
+    const hash = createHash('sha256').update(read.text).digest('hex');
+    const gate = autoGate.anywhere(Date.now(), { busy: deps.busy(), limited: deps.limited(usage.remaining) }, hash);
+    if (gate !== 'start' && gate !== 'show-limit') return;
+    const sourceApp = read.sourceApp ?? (await frontmostApp()) ?? '';
+    if (!still()) return;
+    apply({ look: 'hidden' });
+    // At a limit the panel shows the limit, once, as a press would; the explanation stops there and nothing is sent.
+    deps.explainAuto(read.text, sourceApp);
+  } catch {
+    /* nothing shows; the shortcut still works */
+  }
+}
+
 function shortcut(): string {
   return settings().all().shortcut;
 }
 
 function view(): GhostView {
   return {
-    look: state.look,
+    look: state.look === 'watching' ? 'hidden' : state.look,
     flipped: anchor?.flipped ?? false,
     shortcut: shortcut(),
     ...(state.look === 'preview' && preview ? { preview: preview.view } : {}),
@@ -295,7 +328,7 @@ function apply(next: GhostState): void {
   if (next !== state) autoSettle.cancel();
   state = next;
   scheduleIdle();
-  if (next.look === 'hidden') {
+  if (next.look === 'hidden' || next.look === 'watching') {
     anchor = null;
     if (ghostWin && !ghostWin.isDestroyed()) {
       ghostWin.hide();
@@ -470,6 +503,8 @@ export interface BubbleSettings {
   ghost: boolean;
   preview: boolean;
   auto: boolean;
+  /** Auto mode reads selections in any app (ledger 655); false while it was turned on under the editors-only copy. */
+  anywhere: boolean;
   editors: string;
   copy: ReturnType<typeof bubbleCopy>;
 }
@@ -480,6 +515,7 @@ export function bubbleSettings(): BubbleSettings {
   return {
     available: platform !== null && helperPath() !== null,
     ...bubbleStore().state(),
+    anywhere: bubbleStore().anywhere(),
     editors: platform ? EDITOR_NAMES[platform] : '',
     copy: bubbleCopy(pretty),
   };

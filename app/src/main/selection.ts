@@ -10,6 +10,7 @@
 import { clipboard } from 'electron';
 import { execFile } from 'node:child_process';
 import { autoRead, type AutoNativeOutput, type AutoReadResult } from '../core/autoRead';
+import { AX_MAX_CHARS, parseAxLine, type AxReadResult } from '../core/axRead';
 import { clipboardHolder } from '../core/clipboardHold';
 
 const delay = (ms: number) => new Promise((r) => setTimeout(r, ms));
@@ -395,6 +396,81 @@ const PS_AUTO_READ =
 const PS_AUTO_INPUT = `${PS_AUTO_CLASS}[UvAuto]::LastInput()`;
 
 /**
+ * Select anywhere (ledger 655, core/axRead.ts): outside code editors the selection is read through the Mac's
+ * accessibility interface, with no keystroke and nothing on the clipboard. The same app and idle checks as
+ * MAC_AUTO_READ come first (the selection's app is still in front; no input since the settle began, none in the last
+ * 500 ms, no modifier key held). Then the focused element's `AXSelectedText`, or for web content its
+ * `AXSelectedTextMarkerRange` read back with `AXStringForTextMarkerRange`, walking up through at most 8 parents. A
+ * password field (`AXSecureTextField`) on the way stops it. Chromium and Electron apps build their accessibility tree
+ * only when asked (`AXManualAccessibility`), so the first read in such an app may find nothing. The text goes out as
+ * base64 on one line, with the app's name.
+ */
+export const MAC_AX_READ = [
+  "ObjC.import('AppKit');",
+  MAC_AUTO_HID,
+  "ObjC.bindFunction('AXUIElementCreateApplication', ['id', ['int']]);",
+  "ObjC.bindFunction('AXUIElementCopyAttributeValue', ['int', ['id', 'id', 'id*']]);",
+  "ObjC.bindFunction('AXUIElementCopyParameterizedAttributeValue', ['int', ['id', 'id', 'id', 'id*']]);",
+  "ObjC.bindFunction('AXUIElementSetAttributeValue', ['int', ['id', 'id', 'id']]);",
+  "function emit(line) { $.NSFileHandle.fileHandleWithStandardOutput.writeData($(line + '\\n').dataUsingEncoding($.NSUTF8StringEncoding)); }",
+  'function attr(el, name) { var r = Ref(); return $.AXUIElementCopyAttributeValue(el, $(name), r) === 0 && r[0] ? r[0] : null; }',
+  "function str(v) { try { var s = ObjC.unwrap(v); return typeof s === 'string' ? s : ''; } catch (e) { return ''; } }",
+  'function selected(el) {',
+  "  var s = str(attr(el, 'AXSelectedText'));",
+  '  if (s) return s;',
+  "  var range = attr(el, 'AXSelectedTextMarkerRange');",
+  "  if (!range) return '';",
+  '  var r = Ref();',
+  "  return $.AXUIElementCopyParameterizedAttributeValue(el, $('AXStringForTextMarkerRange'), range, r) === 0 ? str(r[0]) : '';",
+  '}',
+  'function run(argv) {',
+  '  var front = $.NSWorkspace.sharedWorkspace.frontmostApplication;',
+  "  if (!front || str(front.bundleIdentifier).toLowerCase() !== String(argv[0]).toLowerCase()) { emit('skip app'); return ''; }",
+  '  var name = str(front.localizedName);',
+  '  var since = Date.now() - Number(argv[1]);',
+  '  var h = hid();',
+  "  if (h[2] < Math.max(0.5, since / 1000) || ($.NSEvent.modifierFlags & 0x1E0000)) { emit('skip busy'); return ''; }",
+  '  var app = $.AXUIElementCreateApplication(front.processIdentifier);',
+  "  $.AXUIElementSetAttributeValue(app, $('AXManualAccessibility'), $.NSNumber.numberWithBool(true));",
+  "  var el = attr(app, 'AXFocusedUIElement');",
+  '  for (var depth = 0; el && depth < 8; depth++) {',
+  "    if (str(attr(el, 'AXSubrole')) === 'AXSecureTextField') { emit('skip secure'); return ''; }",
+  '    var text = selected(el);',
+  '    if (text) {',
+  `      if (text.length > ${AX_MAX_CHARS}) { emit('skip big'); return ''; }`,
+  "      emit('text ' + str($(text).dataUsingEncoding($.NSUTF8StringEncoding).base64EncodedStringWithOptions(0)) + ' ' + name);",
+  "      return '';",
+  '    }',
+  "    el = attr(el, 'AXParent');",
+  '  }',
+  "  emit('none');",
+  "  return '';",
+  '}',
+].join('\n');
+
+/**
+ * Windows, the same through UI Automation: the focused element (or one of up to 8 parents) with a TextPattern gives its
+ * selection; an element marked IsPassword on the way stops it. No keystroke, no clipboard. The app and settle time come
+ * in environment variables, as for PS_AUTO_READ.
+ */
+export const PS_AX_READ =
+  `${PS_FOREGROUND}; Add-Type -AssemblyName System.Windows.Forms; Add-Type -AssemblyName UIAutomationClient; Add-Type -AssemblyName UIAutomationTypes; ${PS_AUTO_CLASS}` +
+  'if (-not ([bool]$name -and ("$name.exe" -ieq $env:UNVIBE_AUTO_APP) -and $elevated -eq "0")) { [Console]::Out.WriteLine("skip app $name"); exit }; ' +
+  '$need = [Math]::Max([int64]500, [DateTimeOffset]::UtcNow.ToUnixTimeMilliseconds() - [int64]$env:UNVIBE_AUTO_SINCE); ' +
+  "if ([UvAuto]::IdleMs() -lt $need -or [System.Windows.Forms.Control]::ModifierKeys -ne 'None') { [Console]::Out.WriteLine(\"skip busy $name\"); exit }; " +
+  '$el = $null; try { $el = [System.Windows.Automation.AutomationElement]::FocusedElement } catch { $el = $null }; ' +
+  '$walker = [System.Windows.Automation.TreeWalker]::ControlViewWalker; ' +
+  'for ($i = 0; $el -ne $null -and $i -lt 8; $i++) { ' +
+  'if ($el.Current.IsPassword) { [Console]::Out.WriteLine("skip secure $name"); exit }; ' +
+  '$p = $null; ' +
+  'if ($el.TryGetCurrentPattern([System.Windows.Automation.TextPattern]::Pattern, [ref]$p)) { ' +
+  `$t = (@($p.GetSelection()) | ForEach-Object { $_.GetText(${AX_MAX_CHARS + 1}) }) -join "\`r\`n"; ` +
+  `if ($t) { if ($t.Length -gt ${AX_MAX_CHARS}) { [Console]::Out.WriteLine("skip big $name"); exit }; ` +
+  '[Console]::Out.WriteLine("text " + [Convert]::ToBase64String([Text.Encoding]::UTF8.GetBytes($t)) + " $name"); exit } }; ' +
+  'try { $el = $walker.GetParent($el) } catch { $el = $null } }; ' +
+  '[Console]::Out.WriteLine("none $name")';
+
+/**
  * Runs a helper and streams its output: `first` resolves with the first line the moment it's printed, not when the
  * process exits, and `next` with the second. A line the helper never printed resolves '' if it exited cleanly, and
  * rejects if it failed; `next` never counts as an unhandled rejection when nobody waits for it.
@@ -464,6 +540,30 @@ export async function captureForAuto(app: string, settleStartedAt: number): Prom
   } catch {
     return { code: null, error: 'failed' };
   }
+}
+
+/**
+ * Select anywhere's read (ledger 655): the accessibility read above, never the clipboard. Linux (the laptop harness only)
+ * reads PRIMARY in its place.
+ */
+export async function readSelectionAnywhere(app: string, settleStartedAt: number): Promise<AxReadResult> {
+  if (isLinux) {
+    const primary = readLinuxPrimary();
+    return primary.code ? parseAxLine(`text ${Buffer.from(primary.code, 'utf8').toString('base64')}`) : { text: null, skipped: 'none' };
+  }
+  try {
+    if (isWindows) {
+      const { first } = streamLines('powershell.exe', ['-NoProfile', '-NoLogo', '-STA', '-NonInteractive', '-ExecutionPolicy', 'Bypass', '-WindowStyle', 'Hidden', '-Command', PS_AX_READ], {
+        timeout: 8000,
+        env: { ...process.env, UNVIBE_AUTO_APP: app, UNVIBE_AUTO_SINCE: String(settleStartedAt) },
+      });
+      return parseAxLine(await first);
+    }
+    if (isMac) return parseAxLine(await streamLines('osascript', ['-l', 'JavaScript', '-e', MAC_AX_READ, app, String(settleStartedAt)], { timeout: 5000 }).first);
+  } catch {
+    /* failed below */
+  }
+  return { text: null, skipped: 'failed' };
 }
 
 /** The synthetic copy itself; holdClipboard has saved the person's clipboard and puts it back after. */

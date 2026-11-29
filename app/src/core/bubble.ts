@@ -64,6 +64,22 @@ export function ghostAllowedIn(platform: BubblePlatform, app: string): boolean {
   return platform === 'darwin' ? MAC_EDITORS.has(app) : WIN_EDITORS.has(app.toLowerCase());
 }
 
+/**
+ * Remote desktops and virtual machines: what looks selected there belongs to another computer, and its accessibility
+ * text isn't this one's to read (lead D2 on ledger 655). Mac bundle ids and Windows exe names.
+ */
+const REMOTE = /^com\.microsoft\.rdc|^com\.vmware\.(fusion|horizon)|^com\.parallels\.|^com\.utmapp\.|^org\.virtualbox\.|^com\.realvnc\.|^com\.teamviewer\.|^com\.citrix\.|^com\.anydesk\.|^com\.p5sys\.jump|^com\.microsoft\.windows365|^(mstsc|msrdc|vmware|vmplayer|vmconnect|virtualboxvm|vncviewer|tvnviewer|teamviewer|anydesk|wfica32|cdviewer|parsecd|windows365|msrdcw)\.exe$/i;
+
+/**
+ * Select anywhere (ledger 655): with auto mode on, a selection in any other app is read through accessibility and
+ * explained only if it is code (core/codeDetector.ts). Editors keep the button and auto mode's clipboard read; password
+ * managers, Unvibe itself, remote desktops and virtual machines are never read.
+ */
+export function anywhereAllowedIn(platform: BubblePlatform, app: string): boolean {
+  if (!app || DENIED.test(app) || REMOTE.test(app) || isUnvibe(platform, app)) return false;
+  return !ghostAllowedIn(platform, app);
+}
+
 /** What the helper says, one JSON object per line on its stdout (Security H1: stdout to main only). */
 export type HelperEvent =
   | { e: 'ready'; v: number }
@@ -199,7 +215,9 @@ export const GHOST_IDLE_MS = 4_000;
 export type GhostState =
   | { look: 'hidden' }
   | { look: 'ghost' | 'pill'; at: Point; app: string; hovered: boolean }
-  | { look: 'preview'; at: Point; app: string };
+  | { look: 'preview'; at: Point; app: string }
+  /** Select anywhere: a selection outside the editors, waiting out auto mode's settle. Nothing shows. */
+  | { look: 'watching'; at: Point; app: string };
 
 export type GhostInput =
   | HelperEvent
@@ -221,7 +239,7 @@ export type GhostEffect = 'none' | 'show' | 'hide' | 'explain' | 'preview';
 export function reduceGhost(
   state: GhostState,
   input: GhostInput,
-  ctx: { platform: BubblePlatform; previewOn: boolean; inside: (p: Point) => boolean },
+  ctx: { platform: BubblePlatform; previewOn: boolean; inside: (p: Point) => boolean; anywhere?: boolean },
 ): { state: GhostState; effect: GhostEffect } {
   const hidden = { state: { look: 'hidden' } as GhostState, effect: 'hide' as GhostEffect };
   const same = { state, effect: 'none' as GhostEffect };
@@ -229,8 +247,14 @@ export function reduceGhost(
     case 'select':
       // A drag or double-click on the button or card itself (the editor stays frontmost under a non-activating window)
       // is not a new selection: it keeps the card and its result (lead S2).
-      if (state.look !== 'hidden' && ctx.inside(input)) return same;
-      if (!ghostAllowedIn(ctx.platform, input.app)) return state.look === 'hidden' ? same : hidden;
+      if (state.look !== 'hidden' && state.look !== 'watching' && ctx.inside(input)) return same;
+      if (!ghostAllowedIn(ctx.platform, input.app)) {
+        // Select anywhere: no button outside the editors; auto mode's settle waits on the selection unseen.
+        if (ctx.anywhere && anywhereAllowedIn(ctx.platform, input.app)) {
+          return { state: { look: 'watching', at: { x: input.x, y: input.y }, app: input.app }, effect: 'hide' };
+        }
+        return state.look === 'hidden' ? same : hidden;
+      }
       // A new selection while the card is open leaves the card (its request is for the old one): A4.
       return { state: { look: 'ghost', at: { x: input.x, y: input.y }, app: input.app, hovered: false }, effect: 'show' };
     case 'down':
@@ -290,9 +314,13 @@ export function previewTitle(code: string): string {
 /**
  * The three Settings controls, verbatim: the button's help from Security's S-2 on #366/#367 (the same clause on /privacy,
  * /beta and the FAQ: everything the helper watches, and no text read before a press), Quick look's from file 1235, and
- * auto mode's from the lead's draft for Security's S-2 (ledger 646). Bump the version when any text changes.
+ * auto mode's from the lead's draft for Security's S-2 (ledger 646), widened to any app for select anywhere (ledger 655,
+ * Security S-2 to decide). Bump the version when any text changes.
  */
-export const BUBBLE_COPY_VERSION = '2026-11-21';
+export const BUBBLE_COPY_VERSION = '2026-11-30';
+
+/** Auto mode turned on under this copy or later reads selections in any app; under older copy, code editors only. */
+export const ANYWHERE_COPY_VERSION = '2026-11-30';
 
 export function bubbleCopy(shortcut: string): Record<BubbleItem, { label: string; help: string }> {
   return {
@@ -306,7 +334,7 @@ export function bubbleCopy(shortcut: string): Record<BubbleItem, { label: string
     },
     auto: {
       label: 'Explain automatically when I select code',
-      help: 'Off until you turn it on. When you select code in a code editor and leave it selected for a moment, Unvibe copies the selection and sends it to the AI to explain it, without a press. The copy passes through your clipboard, so clipboard history apps may keep it. Each one counts as an explanation. The explanation ends with up to 3 suggested fixes for you to consider. It needs the Unvibe button, so turning the button off turns this off too.',
+      help: "Off until you turn it on. When you select text in any app and leave it selected for a moment, Unvibe reads the selection and checks on your computer whether it's code. If it isn't code, nothing happens and nothing is sent. If it is, Unvibe sends it to the AI to explain it, without a press. In code editors the copy passes through your clipboard, so clipboard history apps may keep it. In other apps Unvibe reads the selection through your computer's accessibility features and doesn't touch the clipboard. It skips password fields, password managers, remote desktops and virtual machines. Each explanation counts toward your limit and ends with up to 3 suggested fixes for you to consider. It needs the Unvibe button, so turning the button off turns this off too.",
     },
   };
 }
@@ -327,6 +355,16 @@ export function bubbleState(choices: readonly BubbleChoice[]): { ghost: boolean;
   for (const choice of choices) on[choice.item] = choice.on === true;
   // Quick look and auto mode work only while the button is on (Security 1235: "usable only while Control 1 is on").
   return { ghost: on.ghost, preview: on.ghost && on.preview, auto: on.ghost && on.auto };
+}
+
+/**
+ * Select anywhere (ledger 655): auto mode is on, and its latest choice was made under copy that says it works in any
+ * app. Auto mode turned on under the editors-only copy stays in the editors until it is turned on again.
+ */
+export function anywhereOn(choices: readonly BubbleChoice[]): boolean {
+  if (!bubbleState(choices).auto) return false;
+  const lastAuto = choices.filter((choice) => choice.item === 'auto').at(-1);
+  return lastAuto !== undefined && lastAuto.copyVersion >= ANYWHERE_COPY_VERSION;
 }
 
 export function isBubbleChoice(value: unknown): value is BubbleChoice {
@@ -413,6 +451,7 @@ export type AutoAfter = 'start' | 'small' | 'repeat';
  */
 export class AutoExplainGate {
   private lastRead = Number.NEGATIVE_INFINITY;
+  private lastStart = Number.NEGATIVE_INFINITY;
   private readonly recent = new Map<string, number>();
   private limitShown = false;
 
@@ -437,10 +476,36 @@ export class AutoExplainGate {
 
   /** The size floor and the 10-minute repeat check, on what was read; a start is remembered here. */
   after(now: number, code: string, hash: string): AutoAfter {
-    for (const [seen, at] of this.recent) if (now - at >= AUTO_REPEAT_MS) this.recent.delete(seen);
+    this.prune(now);
     if (!bigEnoughForAuto(code)) return 'small';
     if (this.recent.has(hash)) return 'repeat';
     this.recent.set(hash, now);
+    this.lastStart = now;
     return 'start';
+  }
+
+  /**
+   * Select anywhere, once the accessibility read found code (no clipboard, so no read cooldown: a sentence read just
+   * before never holds up code). The limit shows once, as above; one explanation in flight; 15 s since the last auto
+   * start or editor read; and the 10-minute repeat check. The detector stands in for the size floor.
+   */
+  anywhere(now: number, at: { busy: boolean; limited: boolean }, hash: string): AutoBefore | 'start' | 'repeat' {
+    if (at.limited) {
+      if (this.limitShown) return 'limit';
+      this.limitShown = true;
+      return 'show-limit';
+    }
+    this.limitShown = false;
+    if (at.busy) return 'busy';
+    if (now - Math.max(this.lastRead, this.lastStart) < AUTO_COOLDOWN_MS) return 'cooldown';
+    this.prune(now);
+    if (this.recent.has(hash)) return 'repeat';
+    this.recent.set(hash, now);
+    this.lastStart = now;
+    return 'start';
+  }
+
+  private prune(now: number): void {
+    for (const [seen, at] of this.recent) if (now - at >= AUTO_REPEAT_MS) this.recent.delete(seen);
   }
 }
