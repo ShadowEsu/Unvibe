@@ -86,7 +86,7 @@ export const EXPLAIN_CARD_FILES: Readonly<Record<string, string>> = {
   make: "/og/og-explain-make-3940ee6c.png",
   gitignore: "/og/og-explain-gitignore-338835c9.png",
   "sql-foreign-key": "/og/og-explain-sql-foreign-key-ce06cfac.png",
-  "go-deadlock": "/og/og-explain-go-deadlock-02fd8198.png",
+  "go-deadlock": "/og/og-explain-go-deadlock-5bcbf4b8.png",
   "git-local-changes": "/og/og-explain-git-local-changes-298f03cb.png",
   "ssh-config": "/og/og-explain-ssh-config-2349065e.png",
   perl: "/og/og-explain-perl-6a375c1e.png",

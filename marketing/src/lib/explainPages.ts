@@ -2669,7 +2669,7 @@ SELECT (SELECT COUNT(*) FROM customers) AS customers, (SELECT COUNT(*) FROM orde
       "To remove a customer together with their orders, declare the key with `ON DELETE CASCADE`: deleting cho then also removed order 102, leaving orders 101 and 103.",
     ],
     watchOut:
-      "Dropping the constraint lets the import through, but nothing checks the rows any more: an order for customer 7, who doesn't exist, loaded too. The orders table counted 4 rows while the report that joins customers showed 3, so order 104 vanished from it.",
+      "Dropping the constraint lets the import through, but nothing checks the rows anymore: an order for customer 7, who doesn't exist, loaded too. The orders table counted 4 rows while the report that joins customers showed 3, so order 104 vanished from it.",
   },
   {
     id: "go-deadlock",
@@ -2679,12 +2679,13 @@ SELECT (SELECT COUNT(*) FROM customers) AS customers, (SELECT COUNT(*) FROM orde
     heading: "Go deadlock errors",
     title: "Go deadlock: all goroutines are asleep, explained",
     related: ["go", "rust", "asyncio", "segmentation-fault"],
-    lead: "Paste a Go deadlock error, such as fatal error: all goroutines are asleep - deadlock!, and Vibe explains it in plain English: which goroutine waits on which, what the stack dump says and how to restructure the channel.",
+    lead: "Paste a Go deadlock error, such as all goroutines are asleep, and Vibe explains it in plain English: which goroutine waits on which, what the stack dump says and how to restructure the channel.",
     description:
       "Paste a Go all goroutines are asleep deadlock error and get it explained in plain English. The sample is a thumbnail job that waits before it reads results.",
     sampleSummary: "What Go 1.27 printed when a thumbnail job started 2 goroutines that send results on an unbuffered channel, then called wg.Wait() before reading any: the fatal error, the stack of each goroutine and go run's exit status. Nothing is left out.",
     sample: `$ go run .
 fatal error: all goroutines are asleep - deadlock!
+
 goroutine 1 [sync.WaitGroup.Wait]:
 sync.runtime_SemacquireWaitGroup(0x37d03e0aa020?, 0xe0?)
 	/usr/local/go/src/runtime/sema.go:114 +0x2e
@@ -2692,11 +2693,13 @@ sync.(*WaitGroup).Wait(0x37d03e09e020)
 	/usr/local/go/src/sync/waitgroup.go:206 +0x85
 main.main()
 	/home/dev/thumbnails/main.go:21 +0xef
+
 goroutine 19 [chan send]:
 main.resize(0x0?, 0x37d03e09c070, 0x0?)
 	/home/dev/thumbnails/main.go:10 +0x9b
 created by main.main in goroutine 1
 	/home/dev/thumbnails/main.go:19 +0x65
+
 goroutine 20 [chan send]:
 main.resize(0x0?, 0x37d03e09c070, 0x0?)
 	/home/dev/thumbnails/main.go:10 +0x9b
@@ -2714,16 +2717,16 @@ exit status 2`,
       },
       {
         concept: "the fix that worked",
-        text: "Moving `wg.Wait()` and `close(results)` into a goroutine of their own lets main start receiving at once. Both photos printed as resized, then `all photos done`, exit code 0.",
+        text: "Moving `wg.Wait()` and `close(results)` into a goroutine of their own lets `main` start receiving at once. Both photos printed as resized, then `all photos done`, exit code 0.",
       },
       {
         concept: "a channel nobody closes",
-        text: "Ranging over a channel that is never closed deadlocks at the end instead: both results printed, then main waited for a third that would never come, `goroutine 1 [chan receive]`.",
+        text: "Ranging over a channel that is never closed deadlocks at the end instead: both results printed, then `main` waited for a third that would never come, `goroutine 1 [chan receive]`.",
       },
     ],
     notes: [
       "Run with Go 1.27.4 on Linux in a test folder mounted at /home/dev/thumbnails. Goroutine numbers, the pointer values in the dump and the order of the result lines change between runs.",
-      "Go reports a deadlock only when every goroutine is stuck. With a ticker goroutine still running, the same mistake printed nothing and hung until timeout ended it after 3 seconds with status 124.",
+      "Go reports a deadlock only when every goroutine is stuck. With a ticker goroutine still running, the same mistake printed nothing and hung until `timeout` ended it after 3 seconds with status 124.",
     ],
     watchOut:
       "A buffer of 1, `make(chan string, 1)`, only moves the limit: one send fit in the buffer, the other still waited, and the run stopped with the same `all goroutines are asleep - deadlock!`.",
@@ -2736,7 +2739,7 @@ exit status 2`,
     heading: "Git local change errors",
     title: "Git: local changes would be overwritten, explained",
     related: ["git-merge-conflict", "git-rebase", "git-log", "git-diff"],
-    lead: "Paste a git error, such as Your local changes to the following files would be overwritten by merge, and Vibe explains it in plain English: which file blocks the pull, what stash does and how to keep both edits.",
+    lead: "Paste a git error, such as local changes would be overwritten by merge, and Vibe explains it in plain English: which file blocks the pull, what stash does and how to keep both edits.",
     description:
       "Paste a git error about local changes being overwritten and get it explained in plain English. The sample is a git pull blocked by an uncommitted edit.",
     sampleSummary: "What git 2.55 printed when git pull fetched a teammate's change to config.json while the same file had an uncommitted edit: the fetched branches, the error with the file it protects, and Aborting. Nothing is left out.",

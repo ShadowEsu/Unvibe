@@ -521,7 +521,7 @@ export const languages: Language[] = [
     id: "go-deadlock",
     name: "Go deadlock error",
     categories: ["backend", "systems"],
-    blurb: "What Go's all goroutines are asleep - deadlock! means: every goroutine is blocked on a channel or lock, and none can unblock the others.",
+    blurb: "What Go's all goroutines are asleep error means: every goroutine is blocked on a channel, a lock or a WaitGroup, and none can unblock the others.",
     concepts: ["the message", "unbuffered channels", "the fix that worked", "a channel nobody closes"],
     frameworks: ["Go", "net/http", "gRPC", "Kubernetes"],
     learningPath: ["Read the goroutine dump", "Receive while workers send", "Close channels when done", "Size buffers on purpose"],
