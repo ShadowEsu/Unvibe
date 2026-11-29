@@ -4291,7 +4291,7 @@ See https://react.dev/link/invalid-hook-call for tips about how to debug and fix
     sampleIsOutput: true,
     published: "2026-11-29",
     heading: "Docker platform errors",
-    title: "exec format error in Docker, explained",
+    title: "Docker exec format error, explained",
     related: ["bash", "npm-error", "segmentation-fault", "yaml"],
     lead: "Paste a Docker exec format error, such as exec /bin/sh: exec format error, and Vibe explains it in plain English: which CPU the image was built for, which CPU runs it and how to make them match.",
     description:
