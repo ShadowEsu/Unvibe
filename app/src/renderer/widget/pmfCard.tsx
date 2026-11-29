@@ -24,6 +24,18 @@ export interface PmfCardModel {
 const TEXT_QUESTIONS = ['q2', 'q3', 'q4'] as const;
 
 /**
+ * What the next explanation does to a card still on screen. It is asked once, but an answer is
+ * never lost: after the thanks it goes; an untouched form is closed like Not now; a form with any
+ * answer, a send in flight or a failed send stays (auto mode can start an explanation on its own).
+ */
+export function pmfOnNextExplanation(model: PmfCardModel): 'close' | 'dismiss' | 'keep' {
+  if (model.stage === 'thanks') return 'close';
+  const { draft } = model;
+  const touched = draft.q1 !== '' || TEXT_QUESTIONS.some((key) => draft[key].trim() !== '');
+  return model.stage === 'form' && !model.error && !touched ? 'dismiss' : 'keep';
+}
+
+/**
  * The PMF survey (FE-09), inline under a finished explanation, never over work in progress. The
  * panel owns the state; this only draws it. Not now and × close it for good in one click.
  */

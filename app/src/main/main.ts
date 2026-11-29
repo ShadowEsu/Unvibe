@@ -109,7 +109,7 @@ import {
   postPmfAnswer,
 } from './backend';
 import { dismissPmf, PMF_SEND_FAILED, pmfCardState, savePmfDraft, sendPmfAnswer, type PmfDeps } from './pmf';
-import { completedExplanations, EMPTY_PMF_DRAFT } from '../core/pmf';
+import { completedExplanations, EMPTY_PMF_DRAFT, latestIsSample } from '../core/pmf';
 import { setBar, notify, pulseBar, settleBar } from './notify';
 import { setShortcutRecording } from './commandUHint';
 import { computeProfile, computeLearningItems, computeReviewQueue, computeToday, localDayKey } from '../core/learning';
@@ -832,12 +832,6 @@ app.whenReady().then(() => {
   // A UI/settings migration may re-show setup, but an app update must never erase learning.
   settings().takeFreshStart();
   store();
-  try {
-    // Records this install's first run once (the PMF survey's 3-day rule); a full disk only delays it.
-    store().firstRunAt();
-  } catch {
-    // Asked again when the survey card checks eligibility.
-  }
   const s = settings().all();
   applyLoginItem(s.launchAtLogin);
   void flush();
@@ -1554,18 +1548,18 @@ app.whenReady().then(() => {
   });
   ipcMain.handle('feedback:send', (_event, input: FeedbackInput | undefined) => sendFeedback(input, { fetcher: networkFetch, appVersion: app.getVersion() }));
   // The PMF survey card in the panel (FE-09). Nothing is sent until pmf:send, which the Send button calls.
-  // Shown in one run of the app only: this flag lives in memory, so a restart never brings it back.
-  let pmfShownThisRun = false;
+  // Shown in one run of the app only, after the explanation it follows: this count lives in memory,
+  // so a restart or the next explanation never brings it back.
+  let pmfShownAt: number | null = null;
   const pmfDeps = (): PmfDeps => ({
-    now: () => new Date(),
     explanations: () => completedExplanations(store().events()),
-    firstRunAt: (now) => store().firstRunAt(now),
+    latestIsSample: () => latestIsSample(store().events()),
     status: () => store().pmfStatus(),
     draft: () => store().pmfDraft(),
     saveDraft: (draft) => store().savePmfDraft(draft),
     setStatus: (status) => store().setPmfStatus(status),
-    shownThisRun: () => pmfShownThisRun,
-    markShownThisRun: () => { pmfShownThisRun = true; },
+    shownAt: () => pmfShownAt,
+    markShown: (explanations) => { pmfShownAt = explanations; },
     installId: () => store().installId(),
     post: trialBuildEnabled() ? (body) => postPmfAnswer(body, aiAuthHeaders(null)) : null,
     appVersion: app.getVersion(),

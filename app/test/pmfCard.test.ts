@@ -2,7 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { renderToStaticMarkup } from 'react-dom/server';
 import { createElement } from 'react';
-import { PmfCard, type PmfCardModel } from '../src/renderer/widget/pmfCard';
+import { PmfCard, pmfOnNextExplanation, type PmfCardModel } from '../src/renderer/widget/pmfCard';
 import { PMF_SECRET_BLOCKED } from '../src/core/pmf';
 
 const noop = () => {};
@@ -44,4 +44,15 @@ test('a network failure shows the message by the buttons and offers Try again', 
 test('any other refusal keeps the button as Send', () => {
   assert.equal(sendLabel(markup({ error: 'Your answers are a little too long. Shorten them and try again.' })), 'Send');
   assert.equal(sendLabel(markup({})), 'Send');
+});
+
+test('the next explanation closes an untouched card but never drops an answer or a send', () => {
+  const card = (model: Partial<PmfCardModel>): PmfCardModel => ({ draft: { q1: '', q2: '', q3: '', q4: '' }, stage: 'form', error: '', installId: '', ...model });
+  assert.equal(pmfOnNextExplanation(card({})), 'dismiss', 'untouched: closed like Not now');
+  assert.equal(pmfOnNextExplanation(card({ draft: { q1: '', q2: '   ', q3: '', q4: '' } })), 'dismiss', 'only spaces counts as untouched');
+  assert.equal(pmfOnNextExplanation(card({ draft: { q1: 'somewhat', q2: '', q3: '', q4: '' } })), 'keep', 'a picked answer stays');
+  assert.equal(pmfOnNextExplanation(card({ draft: { q1: '', q2: '', q3: '', q4: 'half a thought' } })), 'keep', 'typed text stays');
+  assert.equal(pmfOnNextExplanation(card({ stage: 'sending' })), 'keep');
+  assert.equal(pmfOnNextExplanation(card({ error: 'Could not send.' })), 'keep');
+  assert.equal(pmfOnNextExplanation(card({ stage: 'thanks' })), 'close');
 });
