@@ -178,8 +178,10 @@ const PS_FOREGROUND =
   '$name = (Get-Process -Id $procId -ErrorAction SilentlyContinue).ProcessName; ' +
   // UIPI: a normal-integrity app's synthetic keystrokes never reach an elevated window, and SendKeys reports success
   // anyway. The foreground process's token says whether it is elevated (TokenElevation = 20); a process we may not
-  // even query (OpenProcess / OpenProcessToken refused) is treated the same. $elevated is "1" or "0".
-  '$elevated = "0"; $p = [Fg]::OpenProcess(0x1000, $false, $procId); if ($p -eq [IntPtr]::Zero) { $elevated = "1" } else { [IntPtr]$t = [IntPtr]::Zero; if (-not [Fg]::OpenProcessToken($p, 0x8, [ref]$t)) { $elevated = "1" } else { [uint32]$e = 0; [uint32]$r = 0; if ([Fg]::GetTokenInformation($t, 20, [ref]$e, 4, [ref]$r) -and $e -ne 0) { $elevated = "1" }; [void][Fg]::CloseHandle($t) }; [void][Fg]::CloseHandle($p) }; ' +
+  // even query (OpenProcess / OpenProcessToken refused) is treated the same. $elevated is "1" or "0". The token
+  // temporaries have names no later script uses: a typed variable ([uint32]) keeps its type for the rest of the
+  // script, so a later `$r = "text …"` in a script that starts with this one failed to convert and kept 4 (QA, #402).
+  '$elevated = "0"; $p = [Fg]::OpenProcess(0x1000, $false, $procId); if ($p -eq [IntPtr]::Zero) { $elevated = "1" } else { [IntPtr]$tokH = [IntPtr]::Zero; if (-not [Fg]::OpenProcessToken($p, 0x8, [ref]$tokH)) { $elevated = "1" } else { [uint32]$tokElev = 0; [uint32]$tokLen = 0; if ([Fg]::GetTokenInformation($tokH, 20, [ref]$tokElev, 4, [ref]$tokLen) -and $tokElev -ne 0) { $elevated = "1" }; [void][Fg]::CloseHandle($tokH) }; [void][Fg]::CloseHandle($p) }; ' +
   '$me = [IntPtr]::Zero; [uint32]$mine = 0; [uint32]$mr = 0; if ([Fg]::OpenProcessToken([System.Diagnostics.Process]::GetCurrentProcess().Handle, 0x8, [ref]$me) -and [Fg]::GetTokenInformation($me, 20, [ref]$mine, 4, [ref]$mr) -and $mine -ne 0) { $elevated = "0" }';
 
 /** Ctrl+Insert copies in editors, browsers and consoles without sending SIGINT like Ctrl+C. */
@@ -489,13 +491,13 @@ export const PS_AX_READ =
   'return "text " + [Convert]::ToBase64String([Text.Encoding]::UTF8.GetBytes($t)) } }; ' +
   'try { $el = $walker.GetParent($el) } catch { $el = $null } }; ' +
   'return $null }; ' +
-  '$r = UvWalk; ' +
-  'if (-not $r) { Start-Sleep -Milliseconds 2300; ' +
+  '$ax = UvWalk; ' +
+  'if (-not $ax) { Start-Sleep -Milliseconds 2300; ' +
   'if ([Fg]::GetForegroundWindow() -ne $h) { [Console]::Out.WriteLine("skip app $name"); exit }; ' +
   'if (UvBusy) { [Console]::Out.WriteLine("skip busy $name"); exit }; ' +
-  '$r = UvWalk }; ' +
-  'if (-not $r) { $r = "none" }; ' +
-  '[Console]::Out.WriteLine("$r $name")';
+  '$ax = UvWalk }; ' +
+  'if (-not $ax) { $ax = "none" }; ' +
+  '[Console]::Out.WriteLine("$ax $name")';
 
 /**
  * Runs a helper and streams its output: `first` resolves with the first line the moment it's printed, not when the
