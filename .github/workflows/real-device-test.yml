@@ -37,6 +37,11 @@ on:
         type: boolean
         required: false
         default: false
+      look:
+        description: "Look walk only (Design S-1): this commit's development build with fixed mock answers, light and dark, on a Mac and a Windows runner. Nothing is installed or sent anywhere; the walkthrough doesn't run"
+        type: boolean
+        required: false
+        default: false
 
 permissions:
   contents: read
@@ -48,6 +53,7 @@ env:
 
 jobs:
   walkthrough:
+    if: ${{ !inputs.look }}
     strategy:
       fail-fast: false
       matrix:
@@ -385,4 +391,58 @@ jobs:
           name: unvibe-mac-website-media
           path: ${{ runner.temp }}/media
           if-no-files-found: ignore
+          retention-days: 14
+
+  # Design's look check (MUST-B1, ledger 666): the panel, lesson and Island as Core Text and DirectWrite draw them.
+  # The development build of the dispatched commit runs against a mock API inside look-walk.mjs on 127.0.0.1: a
+  # packaged build never takes another backend (Security 5o), and nothing here reaches unvibe.site, so no install
+  # row, QA flag or hosted explanation is involved.
+  look:
+    if: ${{ inputs.look }}
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - os: macos-latest
+            label: mac
+          - os: windows-latest
+            label: windows
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4.4.0
+        with:
+          node-version: "22"
+
+      - name: Build the app (development build)
+        working-directory: app
+        shell: bash
+        run: npm ci && node scripts/build.mjs
+
+      - name: Install Playwright and axe-core
+        shell: bash
+        run: |
+          mkdir -p "$RUNNER_TEMP/pw" && cd "$RUNNER_TEMP/pw"
+          npm init -y >/dev/null
+          npm install playwright@1.48.2 axe-core@4.12.1 >/dev/null
+
+      - name: Look walk
+        shell: bash
+        env:
+          SHOTS_DIR: ${{ runner.temp }}/look
+          UNVIBE_OS: ${{ matrix.label }}
+          UNVIBE_APP_DIR: ${{ github.workspace }}/app
+          AXE_PATH: ${{ runner.temp }}/pw/node_modules/axe-core/axe.min.js
+        run: |
+          cp app/e2e/look-walk.mjs app/e2e/cdp-launch.mjs "$RUNNER_TEMP/pw/"
+          cd "$RUNNER_TEMP/pw" && node look-walk.mjs
+
+      - name: Upload the look shots
+        if: always()
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+        with:
+          name: unvibe-${{ matrix.label }}-look
+          path: ${{ runner.temp }}/look
           retention-days: 14
