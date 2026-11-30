@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { ExplainDownload } from "@/components/paper/ExplainParts";
-import { OG_CARDS, pageMetadata } from "@/lib/pageMeta";
+import { pageMetadata } from "@/lib/pageMeta";
 import { SPOT_INDEX_PATH, spotNumber, spotPath, spotPuzzles } from "@/lib/spotTheProblem";
 import { explainMono } from "../explain/mono";
 import "../explain/explain.css";
@@ -10,7 +10,7 @@ import "./spot.css";
 const title = "Spot the problem in this AI code";
 const description = `${spotPuzzles.length} short puzzles, each a short piece of AI-written code with one mistake left in on purpose. Pick an answer, then see what goes wrong and the fix. Free, no account.`;
 
-export const metadata: Metadata = pageMetadata({ path: SPOT_INDEX_PATH, title, description, card: OG_CARDS.explain });
+export const metadata: Metadata = pageMetadata({ path: SPOT_INDEX_PATH, title, description });
 
 export default function SpotIndexPage() {
   return (

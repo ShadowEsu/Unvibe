@@ -5,7 +5,7 @@ import { ExplainDownload } from "@/components/paper/ExplainParts";
 import { SpotQuiz } from "@/components/paper/SpotQuiz";
 import { TryIt } from "@/components/paper/TryIt";
 import { breadcrumbJsonLd, jsonLdScript } from "@/lib/jsonLd";
-import { OG_CARDS, pageMetadata } from "@/lib/pageMeta";
+import { OG_CARDS, PAGE_CARDS, pageMetadata } from "@/lib/pageMeta";
 import { findSpotPuzzle, OPTION_LETTERS, SPOT_INDEX_PATH, spotNumber, spotPath, spotPuzzles } from "@/lib/spotTheProblem";
 import { explainMono } from "../../explain/mono";
 import "../../explain/explain.css";
@@ -28,7 +28,8 @@ export function generateMetadata({ params }: Params): Metadata {
     path: spotPath(puzzle),
     title: `Spot the problem in this AI code: ${puzzle.language}, puzzle ${spotNumber(puzzle)}`,
     description: `${puzzle.question} Pick one of four answers, then see what goes wrong and the fix. We ran the code to check both.`,
-    card: OG_CARDS.explain,
+    // A puzzle added after the cards were made keeps the /explain card until it has its own.
+    card: PAGE_CARDS[spotPath(puzzle)] ?? OG_CARDS.explain,
   });
 }
 
