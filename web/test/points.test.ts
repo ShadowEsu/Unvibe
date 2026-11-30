@@ -165,7 +165,7 @@ test('More detail after points opens with 2 to 4 sentences; nothing else gets th
   for (const [name, other] of without) assert.ok(!buildUserPrompt(other).includes(MORE_DETAIL_LINE), name);
 });
 
-test('the review route accepts points only as a boolean, and gives dot points the 800 budget', async () => {
+test('the review route accepts points only as a boolean, and gives dot points 800, or 1200 with fixes', async () => {
   const previousEnv = { ...process.env };
   const previousFetch = globalThis.fetch;
   process.env.UNVIBE_TRIAL_TOKEN = 'local-trial-token-abcdefghijklmnop';
@@ -212,7 +212,7 @@ test('the review route accepts points only as a boolean, and gives dot points th
     ];
     for (const [body, install] of runs) assert.match(await (await post(body, install)).text(), /"type":"done"/, install);
     // Literal numbers on purpose: each budget is the meter's worst-case hold, a cost claim (Security SHOULD-U116b).
-    assert.deepEqual(calls.map((call) => call.max_tokens), [800, 400, 400, 800, 2048]);
+    assert.deepEqual(calls.map((call) => call.max_tokens), [800, 400, 400, 1200, 2048]);
     assert.match(calls[0]!.system, /3 to 5 points/);
     assert.doesNotMatch(calls[1]!.system, /3 to 5 points/);
     assert.doesNotMatch(calls[2]!.system, /3 to 5 points/);
