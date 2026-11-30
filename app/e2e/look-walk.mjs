@@ -58,9 +58,11 @@ const ANSWERS = [
     'Not sure: whether `wait` is meant in milliseconds here.',
   ].join('\n')],
 ];
-// A saved explanation, so Library has a lesson to open.
+// A saved explanation, so Library has a lesson to open; the launch-at-login question already answered, so its
+// dialog doesn't cover the panel after the first explanation.
 const STORE = {
   outbox: [],
+  loginPromptAsked: true,
   events: [{
     id: 'look-walk-debounce', ts: '2026-11-27T15:35:36.119Z', eventType: 'explanation_completed', localDate: '2026-11-27',
     timezone: 'America/Los_Angeles', scope: 'selection', level: 'intermediate', outcome: 'understood', lines: 7,
@@ -177,7 +179,7 @@ async function explain(app, companion, code, label) {
 }
 
 const display = os === 'mac'
-  ? execFileSync('system_profiler', ['SPDisplaysDataType']).toString().split('\n').filter((l) => /Resolution|Retina|Main Display|UI Looks like/.test(l)).map((l) => l.trim()).join('; ')
+  ? execFileSync('system_profiler', ['SPDisplaysDataType']).toString().split('\n').map((l) => l.trim()).filter((l) => /resolution|retina|display type|looks like|pixels|mirror|online/i.test(l)).join('; ')
   : os === 'windows'
     ? execFileSync('powershell', ['-NoProfile', '-Command', 'Add-Type -AssemblyName System.Windows.Forms; $s=[System.Windows.Forms.Screen]::PrimaryScreen; "$($s.Bounds.Width)x$($s.Bounds.Height)"; (Get-ItemProperty "HKCU:\\Control Panel\\Desktop\\WindowMetrics" -ErrorAction SilentlyContinue).AppliedDPI']).toString().trim().split(/\r?\n/).join(' dpi ')
     : 'xvfb';
