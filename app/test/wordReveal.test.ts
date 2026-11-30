@@ -97,3 +97,29 @@ test('a short answer fades its words too, in whichever part is still arriving', 
   assert.ok(!/rich-w">waits/.test(withUnsure), 'the finished paragraph is plain');
   assert.match(withUnsure, /short-answer__unsure.*<span class="rich-w">delay.<\/span>/);
 });
+
+test('dot points fade their words in as they arrive, and each point keeps its words as the next one streams', () => {
+  const POINTS = '- Waits for input to go quiet\n- `clearTimeout(timer)` drops the last call\n- Only the final call runs\n\nNot sure: what calls it.';
+  const short = (text: string, streaming = true) => renderToStaticMarkup(createElement(ShortAnswer, { text, streaming, words: true }));
+  const points = (markup: string) => [...markup.matchAll(/<li>(.*?)<\/li>/g)].map((m) => m[1]!);
+  // The reveal stops between words in a list too, and never takes text back.
+  for (const chunk of [1, 5, 16]) {
+    const shown = stream(POINTS, chunk);
+    assert.equal(shown.at(-1), POINTS);
+    let before: string[] = [];
+    for (const text of shown) {
+      const now = points(short(text, text !== POINTS));
+      if (text !== POINTS) assertWordCut(POINTS, text, `chunk ${chunk}`);
+      // While the list is the part arriving, the finished points are the same markup as one frame before.
+      if (!/\n\n/.test(text)) before.slice(0, -1).forEach((point, i) => assert.equal(now[i], point, `chunk ${chunk}: point ${i + 1} stays`));
+      before = now;
+    }
+  }
+  const writing = short('- Waits for input\n- `clearTimeout(timer)` drops the last');
+  assert.match(writing, /<li><span class="rich-w">Waits<\/span> <span class="rich-w">for<\/span> <span class="rich-w">input<\/span><\/li>/);
+  assert.match(writing, /<li><code class="inline rich-w" title="clearTimeout\(timer\)">clearTimeout\(timer\)<\/code> <span class="rich-w">drops<\/span>/);
+  assert.equal(textOf(writing), textOf(short('- Waits for input\n- `clearTimeout(timer)` drops the last', false)), 'the fade keeps the text exactly');
+  const withUnsure = short('- Waits for input\n\nNot sure: the delay.');
+  assert.ok(!/<li><span class="rich-w">/.test(withUnsure), 'the finished points are plain');
+  assert.match(withUnsure, /short-answer__unsure.*<span class="rich-w">delay.<\/span>/);
+});

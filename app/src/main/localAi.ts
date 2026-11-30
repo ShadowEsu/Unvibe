@@ -160,6 +160,20 @@ function wantsSuggestedFixes(payload: ReviewRequestPayload): boolean {
   return payload.suggestFixes === true && payload.detail === 'short' && payload.scope === 'selection' && !payload.question;
 }
 
+/** As the server's `wantsPoints`: a short selection explanation with `points: true` (select anywhere and auto mode, ledger 655). */
+function wantsPoints(payload: ReviewRequestPayload): boolean {
+  return payload.points === true && payload.detail === 'short' && payload.scope === 'selection' && !payload.question;
+}
+
+/** The server's dot-points rules (web/src/ai/prompt.ts), worded the same for the person's own key: they stand in for the 3 paragraph rules. */
+const POINTS_RULES = [
+  'Answer with 3 to 5 points, each on its own line starting with "- ", in this order: what the code does; the key line; the risk or gotcha; what to check; a fifth point only if it adds something. For a selection of 1 to 3 lines, 3 points are enough.',
+  'The key line point starts with the most important line of the selected code, copied exactly, in single backticks, then a few words on what it does, like: `if (!user) return null` stops early for a missing user',
+  'Each point is a short fragment of about 7 words, never more than 10: sentence case, no full stop at the end, no label such as "Risk:", digits for numbers, no em dashes.',
+  'No headings, no bold, no code blocks, no cite markers, nothing before or between the points. Put other names from the code (functions, variables, files) in single backticks, like `total`.',
+  'Only say what the code plainly shows. If part of it depends on code you cannot see, or you are inferring, add one line after the points, not starting with "- ", that starts with "Not sure:" and names what is uncertain.',
+];
+
 /** The server's "Suggested fixes" rules (web/src/ai/prompt.ts), worded the same for the person's own key. */
 const SUGGESTED_FIXES_RULES = [
   'After the explanation (and after any "Not sure:" sentence), end with a blank line, the line "### Suggested fixes", then at most 3 bullets that each start with "- ". This section is the one exception to the rules above about headings, bullets and length.',
@@ -178,9 +192,13 @@ export function buildLocalSystemPrompt(payload: ReviewRequestPayload): string {
     'Never claim you changed, saved, ran, or applied anything; you only explain.',
     ...(short
       ? [
-        'Answer in 2 to 4 short, plain sentences (each under about 25 words, 75 words at most in all) that say what the selected code does. However long the selection is, never more than 4 sentences.',
-        'No headings, no bullets, no lists, no bold, no code blocks. One paragraph. Put names from the code (functions, variables, files) in single backticks, like `total`.',
-        'If part of it depends on code you cannot see, or you are inferring, add one last short sentence that starts with "Not sure:" and names what is uncertain.',
+        ...(wantsPoints(payload)
+          ? POINTS_RULES
+          : [
+            'Answer in 2 to 4 short, plain sentences (each under about 25 words, 75 words at most in all) that say what the selected code does. However long the selection is, never more than 4 sentences.',
+            'No headings, no bullets, no lists, no bold, no code blocks. One paragraph. Put names from the code (functions, variables, files) in single backticks, like `total`.',
+            'If part of it depends on code you cannot see, or you are inferring, add one last short sentence that starts with "Not sure:" and names what is uncertain.',
+          ]),
         ...(wantsSuggestedFixes(payload) ? SUGGESTED_FIXES_RULES : []),
       ]
       : [
@@ -244,14 +262,15 @@ export function buildLocalUserPrompt(payload: ReviewRequestPayload): string {
   const shown = payload.detail === 'full' && !payload.question ? (payload.shortAnswer ?? '').trim().slice(0, 1_500) : '';
   if (payload.question) parts.push(`\n## Task\n${payload.question}`);
   else if (payload.detail === 'short') {
-    parts.push(wantsSuggestedFixes(payload)
-      ? '\n## Task\nSay what this code does in 2 to 4 plain sentences, then end with the Suggested fixes section.'
-      : '\n## Task\nSay what this code does in 2 to 4 plain sentences.');
+    const task = wantsPoints(payload) ? 'Say what this code does in 3 to 5 short points' : 'Say what this code does in 2 to 4 plain sentences';
+    parts.push(`\n## Task\n${task}${wantsSuggestedFixes(payload) ? ', then end with the Suggested fixes section.' : '.'}`);
   } else if (payload.scope === 'diff') {
     parts.push('\n## Task\nExplain what changed and why, how data flows, and what would break if reverted.');
   } else {
     if (shown) parts.push(`\n## Short answer the reader has already read\n${fenceBlock(shown)}\nGo into more detail from there. Do not repeat the short answer.`);
     parts.push('\n## Task\nExplain what this selection does, why it is written this way, and what to watch for.');
+    // "More detail" after dot points (ledger 655): the full answer opens with the paragraph the points replaced.
+    if (shown && payload.points === true && payload.scope === 'selection') parts.push('Start with 2 to 4 plain sentences on what the code does.');
   }
   return parts.join('\n');
 }

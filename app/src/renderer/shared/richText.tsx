@@ -56,7 +56,7 @@ function citeLabel(file: string, lines: string): string {
 }
 
 /** Counts words across one render, so a word keeps its key (and plays its fade once) as the answer grows. */
-type WordCounter = { n: number };
+export type WordCounter = { n: number };
 
 /** A token with a letter or digit; one without (`|`, `-`, `→`, `…`) is punctuation and never fades on its own. */
 export const HAS_WORD = /[\p{L}\p{N}]/u;
@@ -66,7 +66,7 @@ export const HAS_WORD = /[\p{L}\p{N}]/u;
  * word fade). A punctuation-only token joins the word before it, or, with none before it, the word after it, so it
  * arrives with that word (Motion, app-0151: a row of table pipes no longer fades in as a burst of "words").
  */
-function wrapWords(text: string, words: WordCounter): ReactNode[] {
+export function wrapWords(text: string, words: WordCounter): ReactNode[] {
   const out: ReactNode[] = [];
   let unit: string | null = null;
   let unitHasWord = false;

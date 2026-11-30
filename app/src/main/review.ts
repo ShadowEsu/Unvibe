@@ -88,6 +88,11 @@ export interface ReviewSession {
   islandStreaming?: boolean;
   /** Auto mode started this capture (ledger 646): its explanation asks for the "Suggested fixes" section. */
   suggestFixes?: boolean;
+  /**
+   * Select anywhere or auto mode started this capture (ledger 655): its explanations ask for dot points, and its "More
+   * detail" sends them back with the flag. Never on a follow-up.
+   */
+  points?: boolean;
   payload?: ReviewRequestPayload;
   file?: string;
   project?: string;
@@ -544,7 +549,8 @@ async function explain(win: BrowserWindow, session: ReviewSession, opts: Request
 
   let payload: ReviewRequestPayload;
   try {
-    payload = withFixes(withDetail(await ensurePayload(session, opts), detailRun, session.shortText), Boolean(session.suggestFixes) && !opts.question && !detailRun);
+    const built = withFixes(withDetail(await ensurePayload(session, opts), detailRun, session.shortText), Boolean(session.suggestFixes) && !opts.question && !detailRun);
+    payload = session.points && !opts.question ? { ...built, points: true } : built;
   } catch (err) {
     send(win, session, { type: 'error', message: err instanceof Error ? err.message : 'Could not build review context.', ...tag });
     return 'failed';

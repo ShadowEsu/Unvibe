@@ -45,6 +45,11 @@ export interface ReviewRequestPayload {
   quizMode?: QuizMode;
   /** Auto mode (ledger 646): end the short selection explanation with a "Suggested fixes" section. Only `true` turns it on. */
   suggestFixes?: boolean;
+  /**
+   * Select anywhere and auto mode (ledger 655): the short selection explanation is 3 to 5 "- " points. With detail
+   * 'full' and the points as `shortAnswer`, "More detail" opens with the 2 to 4 sentences they replaced. Only `true` turns it on.
+   */
+  points?: boolean;
 }
 
 /**
