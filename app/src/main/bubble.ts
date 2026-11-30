@@ -31,6 +31,7 @@ import { isProPlan } from '../core/plan';
 import { scanReviewPayload } from '../core/secretFilter';
 import { explanationFailure, serviceMessage } from '../core/serviceError';
 import { SseParser } from '../core/sse';
+import { shown, UI_ZOOM } from '../core/uiZoom';
 import type { ExplanationLevel } from '../core/protocol';
 import { readAiKey } from './aiKey';
 import { postPreview } from './backend';
@@ -543,14 +544,15 @@ export function registerBubble(d: BubbleDeps): void {
   ipcMain.on('ghost:openFull', (e) => {
     if (fromGhost(e) && state.look === 'preview') openFull();
   });
+  // The page measures in CSS px; the window is drawn at UI_ZOOM (658), so its size in points is that times the zoom.
   ipcMain.on('ghost:height', (e, height: unknown) => {
     if (!fromGhost(e) || typeof height !== 'number' || !Number.isFinite(height) || state.look !== 'preview') return;
-    previewHeight = Math.round(height);
+    previewHeight = Math.round(height * UI_ZOOM);
     apply(state);
   });
   ipcMain.on('ghost:width', (e, width: unknown) => {
     if (!fromGhost(e) || typeof width !== 'number' || !Number.isFinite(width)) return;
-    const next = Math.round(Math.min(240, Math.max(GHOST_SIZE, width)));
+    const next = Math.round(Math.min(shown(240), Math.max(GHOST_SIZE, width * UI_ZOOM)));
     if (next === pillWidth) return;
     pillWidth = next;
     if (state.look === 'pill') apply(state);

@@ -6,6 +6,7 @@ import { noteWindowRevealed, noteWindowShown } from './progress';
 import { isSafeExternalUrl } from '../core/permissions';
 import { clampSpot, islandWindowAt, keepOnDisplays, NUDGE_PX, pillSpotIn, savedSpot, snapSpot, withSpot, type Spot } from './spots';
 import { watchCommandU } from './commandUHint';
+import { shown, UI_ZOOM } from '../core/uiZoom';
 
 const preload = () => path.join(__dirname, '../preload/preload.cjs');
 const page = (name: string) => path.join(__dirname, `../renderer/${name}/${name}.html`);
@@ -13,11 +14,12 @@ const page = (name: string) => path.join(__dirname, `../renderer/${name}/${name}
 /**
  * Overlay B (Design b-refined SPEC, Pane), compact since 0.1.54 (Vitalii via BOSS 636, Design 633): 320 wide in every
  * Density; the height fits the content between 360 and 560, past which the answer scrolls inside while the header and
- * tabs stay. The renderer measures its content (widget:fitHeight).
+ * tabs stay. The renderer measures its content (widget:fitHeight). Those are CSS px; drawn at UI_ZOOM (658) the
+ * window is 280 wide, 315 to 490 tall.
  */
-export const PANEL_W = 320;
-export const PANEL_MIN_H = 360;
-export const PANEL_MAX_H = 560;
+export const PANEL_W = shown(320);
+export const PANEL_MIN_H = shown(360);
+export const PANEL_MAX_H = shown(560);
 /** One shared review panel — ⌘U reuses this instead of stacking windows. */
 let panelWin: BrowserWindow | null = null;
 let barIsExpanded = false;
@@ -49,15 +51,27 @@ const secureWebPrefs = () => ({
   contextIsolation: true,
   nodeIntegration: false,
   sandbox: true,
+  zoomFactor: UI_ZOOM,
 });
 
-/** Renderers are local files; deny any attempt to open new windows or navigate away. */
+/**
+ * Every window draws its page at UI_ZOOM (658). The web preference sets it for the first page; a reload or a new
+ * page in the same window starts again at 1, so each finished load sets it once more.
+ */
+function applyUiZoom(win: BrowserWindow): void {
+  win.webContents.on('did-finish-load', () => {
+    if (!win.isDestroyed() && win.webContents.getZoomFactor() !== UI_ZOOM) win.webContents.setZoomFactor(UI_ZOOM);
+  });
+}
+
+/** Renderers are local files; deny any attempt to open new windows or navigate away. Every window passes here once. */
 function lockNavigation(win: BrowserWindow): void {
   win.webContents.setWindowOpenHandler(({ url }) => {
     if (isSafeExternalUrl(url)) void shell.openExternal(url);
     return { action: 'deny' };
   });
   win.webContents.on('will-navigate', (e) => e.preventDefault());
+  applyUiZoom(win);
 }
 
 /**
@@ -120,7 +134,11 @@ export function islandDirection(): boolean {
   return islandOpensUp ?? settings().all().barPosition.startsWith('bottom');
 }
 
-/** Compact top surface. Width leaves independent controls on both sides of a Mac notch. */
+/**
+ * Compact top surface. Width leaves independent controls on both sides of a Mac notch. The Island's sizes below are
+ * CSS px, so each window size is `shown(…)` of them (658, UI_ZOOM); the notch's gap and the menu bar's height are
+ * physical and stay as they are.
+ */
 const FLOATING_BAR_W = 184;
 const BOTTOM_BAR_COMPACT_W = 184;
 /** Floating (not attached) bars open into a card this wide, above or below the pill. */
@@ -137,20 +155,22 @@ const FLOATING_ROW_H = 38;
  * expanding the Island: up to three lines, never wider than the expanded card (F-18).
  */
 const BAR_NOTICE_H = 64;
+/** The camera notch's gap in the attached Island (bar.css `--notch-gap`), in screen points at any zoom. */
+const NOTCH_GAP = 193;
 
+/** The attached Island's window, in screen points: its two wings drawn at UI_ZOOM around the notch's real gap. */
 function islandMetrics(): { w: number; h: number } {
   const size: BarSize = settings().all().barSize ?? 'medium';
   // The built-in 14-inch M4 screen reports a 185-point camera housing through
   // NSScreen's auxiliary top areas. The renderer reserves 193 points for it.
-  if (size === 'small') return { w: 402, h: 38 };
-  if (size === 'large') return { w: 466, h: 39 };
-  return { w: 432, h: 38 };
+  const css = size === 'small' ? { w: 402, h: 38 } : size === 'large' ? { w: 466, h: 39 } : { w: 432, h: 38 };
+  return { w: shown(css.w - NOTCH_GAP) + NOTCH_GAP, h: shown(css.h) };
 }
 
 function compactBarWidth(position: BarPosition): number {
   if (attachedIsland(position)) return islandMetrics().w;
-  if (position.startsWith('bottom')) return BOTTOM_BAR_COMPACT_W;
-  return FLOATING_BAR_W;
+  if (position.startsWith('bottom')) return shown(BOTTOM_BAR_COMPACT_W);
+  return shown(FLOATING_BAR_W);
 }
 
 /** The black cap attaches to the screen; controls start below the camera safe area. */
@@ -162,16 +182,16 @@ function islandSafeTop(position: BarPosition): number {
 }
 
 function compactBarHeight(position: BarPosition): number {
-  return attachedIsland(position) ? Math.max(islandMetrics().h, islandSafeTop(position)) : FLOATING_ROW_H;
+  return attachedIsland(position) ? Math.max(islandMetrics().h, islandSafeTop(position)) : shown(FLOATING_ROW_H);
 }
 
 function barSize(position: BarPosition, expanded: boolean): { width: number; height: number } {
   const attached = attachedIsland(position);
   if (expanded) {
-    if (attached) return { width: compactBarWidth(position), height: BAR_EXPANDED_BODY_H + islandSafeTop(position) };
-    return { width: FLOATING_EXPANDED_W, height: BAR_EXPANDED_BODY_H + FLOATING_ROW_H };
+    if (attached) return { width: compactBarWidth(position), height: shown(BAR_EXPANDED_BODY_H) + islandSafeTop(position) };
+    return { width: shown(FLOATING_EXPANDED_W), height: shown(BAR_EXPANDED_BODY_H + FLOATING_ROW_H) };
   }
-  if (barHasNotice) return { width: attached ? compactBarWidth(position) : FLOATING_EXPANDED_W, height: compactBarHeight(position) + BAR_NOTICE_H };
+  if (barHasNotice) return { width: attached ? compactBarWidth(position) : shown(FLOATING_EXPANDED_W), height: compactBarHeight(position) + shown(BAR_NOTICE_H) };
   return { width: compactBarWidth(position), height: compactBarHeight(position) };
 }
 
@@ -530,10 +550,13 @@ export function resetPanelPosition(win: BrowserWindow): void {
   win.setBounds(clampToVisibleArea({ ...defaultWidgetBounds(panelAnchor ?? screen.getCursorScreenPoint()), height }), false);
 }
 
-/** The window height for content this tall: between 360 and 560 (past that the answer scrolls inside). */
+/**
+ * The window height for content this tall, measured by the page in CSS px: drawn at UI_ZOOM, between 360 and 560 CSS
+ * px (past that the answer scrolls inside).
+ */
 export function panelHeightFor(contentHeight: number): number {
   if (!Number.isFinite(contentHeight)) return PANEL_MIN_H;
-  return Math.round(Math.min(PANEL_MAX_H, Math.max(PANEL_MIN_H, contentHeight)));
+  return Math.round(Math.min(PANEL_MAX_H, Math.max(PANEL_MIN_H, contentHeight * UI_ZOOM)));
 }
 
 /** A content height that arrived while the panel was being dragged; the drag's end applies it. */
@@ -821,14 +844,16 @@ export function companionChrome(theme: ThemePreference, osDark = nativeTheme.sho
   background: string;
   overlay: { color: string; symbolColor: string; height: number };
 } {
+  // The strip is the top bar's 40 CSS px as drawn at UI_ZOOM (658), so the buttons keep to the bar's row.
+  const height = shown(40);
   // While the start stage (the sharks, dark in both themes) is up, the window-button strip and the first paint take
   // the stage's ground so a light theme never shows a white strip over the dark stage (Design S-1 whole-app MUST 14).
   // Mono's stage ground is #0f0f0f (mono.css `.sharks-intro`); the strip's symbols are Mono's dark-theme ink.
-  if (stage) return { background: '#0f0f0f', overlay: { color: '#0f0f0f', symbolColor: '#f5f5f5', height: 40 } };
+  if (stage) return { background: '#0f0f0f', overlay: { color: '#0f0f0f', symbolColor: '#f5f5f5', height } };
   const dark = theme === 'dark' || (theme === 'system' && osDark);
   return dark
-    ? { background: '#000000', overlay: { color: '#000000', symbolColor: '#f5f5f5', height: 40 } }
-    : { background: '#ffffff', overlay: { color: '#ffffff', symbolColor: '#111111', height: 40 } };
+    ? { background: '#000000', overlay: { color: '#000000', symbolColor: '#f5f5f5', height } }
+    : { background: '#ffffff', overlay: { color: '#ffffff', symbolColor: '#111111', height } };
 }
 
 /**

@@ -34,6 +34,10 @@
   --uv-font: "Inter", -apple-system, BlinkMacSystemFont, "Segoe UI", system-ui, sans-serif;
   --uv-display: "Bricolage Grotesque", "Inter", -apple-system, BlinkMacSystemFont, sans-serif;
   --uv-mono: "JetBrains Mono", ui-monospace, "SF Mono", Menlo, Consolas, monospace;
+  /* 658: the two smallest text sizes, the only ones that are tokens. Every window is drawn at 7/8 (main/windows.ts
+     UI_ZOOM), so these show at 10.06 and 10.5 px: nothing on screen is under 10 px. */
+  --u-text-xs: 11.5px; /* what was 9 to 10.5 px */
+  --u-text-s: 12px; /* what was 11 and 11.5 px */
 }
 
 /*

@@ -1,6 +1,6 @@
 /* ── Mono: the overlay window (Design OPTIONS.md "Overlay window and Island" + Round 2 "The overlay window"; mocks
    mono/surfaces/). Solid ground, 14 px corners, one 1 px control-border outline and the floating shadow; no blur,
-   gradient, sheen or fade inside it. Header 48, tabs 36 under it, the depth track a 32 px pill, buttons 28 px pills
+   gradient, sheen or fade inside it. Header 48, tabs 36 under it, the level a 28 px pill with a menu, buttons 28 px pills
    (Understand, Check and the state's main action the one filled), the ask field a 36 px pill. Type 12, 14 and 17 px at
    400 and 600; mono 12 for code and keys. Overrides widget.css and mono.css; loaded after both. ── */
 
@@ -68,8 +68,8 @@
   font-weight: 600;
 }
 :root .ob .ob-tab:hover:not([aria-disabled="true"]) { background: transparent; color: var(--u-ink); }
-:root .ob .ob-tab.is-on { background: transparent; color: var(--u-ink); font-weight: 600; }
-:root .ob .ob-tab.is-on::after { content: ""; position: absolute; left: 12px; right: 12px; bottom: 0; height: 2px; border-radius: 1px; background: var(--u-ink); }
+:root .ob .ob-tab.is-on { background: transparent; color: var(--u-accent-text); font-weight: 600; }
+:root .ob .ob-tab.is-on::after { content: ""; position: absolute; left: 12px; right: 12px; bottom: 0; height: 2px; border-radius: 1px; background: var(--u-accent-text); }
 :root .ob .ob-tab[aria-disabled="true"] { opacity: var(--u-off); }
 :root .ob .ob-tab:focus-visible { outline-offset: -2px; }
 
@@ -84,64 +84,96 @@
 /* No actions and no note: no foot band. */
 :root .ob .ob-foot:not(:has(> :nth-child(2))):has(> .ob-toast-region:empty) { display: none; }
 
-/* Depth track: a 32 px pill, 1 px segment border; the selected level on the selected-segment fill 3 px inside (the
-   sliding thumb), its label semibold. The locked Expert: a 12 px lock and grey, tooltip as today. */
-:root .ob .ob-depth {
-  align-self: stretch;
-  max-width: none;
-  height: 32px;
-  margin: 0 -4px;
-  padding: 2px;
-  border: 1px solid var(--u-border-seg);
-  border-radius: 999px;
-  background: transparent;
-}
-:root .ob .ob-depth__item {
-  flex: 1 1 auto;
-  justify-content: center;
+/* Level (0.1.57, Design 20261129-0753 §1): one pill on its own row, "Level:" grey and the current level semibold, a
+   CSS chevron; 28 CSS px tall (24.5 drawn at the app's 7/8 zoom). It opens a menu under it, over the answer (nothing
+   moves): five 32 px rows, the current one on the mist fill in the purple tint with a check. The locked Expert: a 12 px
+   lock and grey, its Pro marker the small grey chip, tooltip as before. Disabled while an explanation runs: the chevron fades. */
+:root .ob .ob-level { position: relative; align-self: flex-start; }
+:root .ob .ob-level__pill {
+  display: inline-flex;
+  align-items: center;
   gap: 4px;
-  height: 26px;
-  padding: 0 2px;
+  height: 28px;
+  padding: 0 12px;
+  border: 0;
   border-radius: 999px;
+  background: var(--u-mist);
   color: var(--u-ink-2);
-  font-size: 12px;
-  line-height: 16px;
-  font-weight: 400;
+  font: 400 13px/18px var(--u-font);
+  white-space: nowrap;
+  cursor: pointer;
 }
-:root .ob .ob-depth__item.is-on { background: transparent; color: var(--u-ink); font-weight: 600; }
-:root .ob .ob-depth:not(:has(.seg-thumb)) .ob-depth__item.is-on { background: var(--u-seg); }
-:root .ob .ob-depth .seg-thumb { top: 2px; left: -1px; height: 26px; border-radius: 999px; background: var(--u-seg); }
-:root .ob .ob-depth__lock { flex: none; }
-:root .ob .ob-depth .ob-pro,
-:root .ob .ob-depth__item.is-on .ob-pro { padding: 0; background: none; color: var(--u-ink-2); font-size: 12px; line-height: 16px; font-weight: 400; }
-/* 0.1.54, 320 px wide (Design 633): the five depths stay on one line that scrolls sideways (no scroll bar; the arrow
-   keys, a trackpad or a wheel move it, and the current depth is kept in view). Each takes its label's width. */
-:root .ob .ob-depth { overflow-x: auto; overflow-y: hidden; overscroll-behavior-x: contain; scrollbar-width: none; flex-wrap: nowrap; }
-:root .ob .ob-depth::-webkit-scrollbar { display: none; }
-:root .ob .ob-depth__item { flex: 0 0 auto; padding: 0 10px; white-space: nowrap; }
+:root .ob .ob-level__value { color: var(--u-accent-tint); font-weight: 600; }
+:root .ob .ob-level__chev { width: 6px; height: 6px; margin: -3px 0 0 4px; border-right: 1.5px solid currentColor; border-bottom: 1.5px solid currentColor; color: var(--u-accent-tint); transform: rotate(45deg); }
+:root .ob .ob-level__pill[aria-expanded="true"] .ob-level__chev { margin-top: 3px; transform: rotate(-135deg); }
+:root .ob .ob-level__pill:disabled { cursor: default; }
+:root .ob .ob-level__pill:disabled .ob-level__chev { opacity: var(--u-off); }
+:root .ob .ob-level__pill:focus-visible { outline: 2px solid var(--u-focus); outline-offset: 2px; }
+:root .ob .ob-level__menu {
+  position: absolute;
+  top: calc(100% + 4px);
+  left: 0;
+  z-index: 5;
+  display: flex;
+  flex-direction: column;
+  min-width: 200px;
+  padding: 4px;
+  border: 1px solid var(--u-border);
+  border-radius: 12px;
+  background: var(--u-solid-surface);
+  box-shadow: var(--u-shadow-float);
+}
+:root .ob .ob-level__item {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  width: 100%;
+  height: 32px;
+  padding: 0 10px;
+  border: 0;
+  border-radius: 8px;
+  background: transparent;
+  color: var(--u-ink);
+  font: 400 13px/18px var(--u-font);
+  text-align: left;
+  white-space: nowrap;
+  cursor: pointer;
+}
+:root .ob .ob-level__item:hover:not(.is-on):not([aria-disabled="true"]) { background: var(--u-sunken); }
+:root .ob .ob-level__item.is-on { background: var(--u-mist); color: var(--u-accent-tint); font-weight: 600; }
+:root .ob .ob-level__item[aria-disabled="true"] { color: var(--u-ink-3); cursor: default; }
+:root .ob .ob-level__item:focus-visible { outline: 2px solid var(--u-focus); outline-offset: -2px; }
+:root .ob .ob-level__lock { flex: none; }
+:root .ob .ob-level__check { flex: none; margin-left: auto; }
+:root .ob .ob-level .ob-pro { padding: 1px 5px; border-radius: 999px; background: var(--u-sunken); color: var(--u-ink-2); font-size: var(--u-text-xs); line-height: 14px; font-weight: 600; }
 
 /* Code line, 36 px: grey fill, no bar, the first line in mono 12; "Show code" a semibold link with a chevron. */
 :root .ob .ob-code { margin: 0 -4px; border-radius: 8px; background: var(--u-sunken); box-shadow: none; }
-:root .ob .ob-depth + .ob-code { margin-top: -4px; }
+:root .ob .ob-level + .ob-code { margin-top: -4px; }
 :root .ob .ob-code__row { height: 36px; gap: 8px; padding: 0 10px 0 12px; }
 :root .ob .ob-code__line { padding: 0; border-radius: 0; background: transparent; color: var(--u-ink); font: 400 12px/18px var(--u-font-mono); }
 :root .ob .ob-code__all { padding: 8px 12px 10px; border-top: 1px solid var(--u-border); background: transparent; font: 400 12px/18px var(--u-font-mono); }
-:root .ob .ob-link { display: inline-flex; align-items: center; gap: 2px; color: var(--u-ink); font-size: 12px; line-height: 16px; font-weight: 600; }
-:root .ob .ob-link:hover { text-decoration: none; }
+/* 658: 6 px of padding above and below that the negative margin takes back: a 28 CSS px box (24.5 drawn), same layout.
+   659: purple and underlined; on the code row's grey the darker tint (#6f52f2 is 4.42:1 there, the tint 5.72:1). */
+:root .ob .ob-link { display: inline-flex; align-items: center; gap: 2px; margin-block: -6px; padding-block: 6px; color: var(--u-accent-text); font-size: 12px; line-height: 16px; font-weight: 600; text-decoration: underline; text-underline-offset: 3px; }
+:root .ob .ob-code .ob-link { color: var(--u-accent-tint); }
 :root .ob .ob-link__chev { transition: transform 120ms var(--u-ease); }
 :root .ob .ob-code.is-open .ob-link__chev { transform: rotate(-90deg); }
 
-/* The answer: headings 14 semibold, body 14/22, inline code on the grey fill (radius 5), tables on hairlines with the
-   header row on text at 5 %, emphasis upright 600, code in the text colour with comments grey. */
-:root .ob .ob-answer { gap: 8px; font-size: 14px; line-height: 22px; }
-:root .ob .ob-answer .rich-heading { margin: 8px 0 0; font-size: 14px; line-height: 22px; font-weight: 600; }
+/* The answer (658, Preston ledger 666): the reading face, Source Serif 4, at 16/25.14 CSS px (14/22 on screen at the
+   7/8 zoom); headings 600 a step up; inline code on the mist (radius 5) at 0.85em of the words around it; tables, the
+   table cue and code-block chrome stay in the interface face. Emphasis upright 600, code in the text colour with
+   comments grey. */
+:root .ob .ob-answer { gap: 8px; font-family: var(--u-font-read); font-size: 16px; line-height: 25.14px; }
+:root .ob .ob-answer .rich-heading { margin: 8px 0 0; font-size: 17.14px; line-height: 25.14px; font-weight: 600; }
 :root .ob .ob-answer .rich-heading:first-child { margin-top: 0; }
-:root .ob .ob-answer code.inline { padding: 1px 4px; border: 0; border-radius: 5px; background: var(--u-sunken); color: var(--u-ink); font: 400 12px/18px var(--u-font-mono); }
+:root .ob .ob-answer code.inline { padding: 1px 4px; border: 0; border-radius: 5px; background: var(--u-accent-soft); color: var(--u-ink); font: 400 0.85em/1 var(--u-font-mono); }
+:root .ob .ob-answer :is(.rich-table, .rich-table__cue, .codeblock .cb-head) { font-family: var(--u-font); }
 /* The same chip in Test me's question, options and reasoning, at 0.88em of the text around it (Explain's 12 in 14);
    never under 11 px, so the 12 px reasoning's chips stay legible (Design SHOULD on #377). The colour follows the row,
    so a switched-off option's code dims with its words (lead NIT on #377). A chip that wraps keeps its padding and
    corners on both lines (Design MAY, P6). */
-:root .ob .ob-quiz code.inline { padding: 1px 4px; border: 0; border-radius: 5px; background: var(--u-sunken); color: inherit; font-family: var(--u-font-mono); font-size: max(11px, 0.88em); font-weight: 400; overflow-wrap: anywhere; -webkit-box-decoration-break: clone; box-decoration-break: clone; }
+:root .ob .ob-quiz code.inline { padding: 1px 4px; border: 0; border-radius: 5px; background: var(--u-sunken); color: inherit; font-family: var(--u-font-mono); font-size: max(var(--u-text-s), 0.88em); font-weight: 400; overflow-wrap: anywhere; -webkit-box-decoration-break: clone; box-decoration-break: clone; }
 /* When a new question arrives, focus moves to it so a screen reader reads it (`questionRef`, widget.tsx); a key press
    such as Return to Check then made it match :focus-visible. It isn't a control, so it shows no ring: mono.css's
    [tabindex] ring beat widget.css's `.ob-quiz__q:focus` (Design SHOULD, P6). */
@@ -163,7 +195,8 @@
 :root .ob .ob-answer .cite { color: var(--u-ink-2); font-size: 12px; }
 :root .ob .codeblock { border: 1px solid var(--u-border); border-radius: 8px; background: var(--u-sunken); }
 :root .ob .codeblock .cb-head { border-bottom-color: var(--u-border); color: var(--u-ink-2); font-size: 12px; font-weight: 400; }
-:root .ob .codeblock .cb-head button { color: var(--u-ink); font-size: 12px; font-weight: 600; }
+/* 658: Copy's box reaches 28 CSS px (24.5 drawn) through padding the negative margin takes back, so the head keeps its size. */
+:root .ob .codeblock .cb-head button { margin: -6px -8px; padding: 6px 8px; color: var(--u-ink); font-size: 12px; line-height: 16px; font-weight: 600; }
 :root .ob .codeblock pre { font: 400 12px/18px var(--u-font-mono); }
 :root .ob :is(.tk-k, .tk-s, .tk-n) { color: var(--u-ink); }
 :root .ob .tk-c { color: var(--u-ink-2); }
@@ -210,26 +243,31 @@
 :root .ob :is(.ob-chip, .ob-btn, .pmf-card .btn):disabled,
 :root .ob .consent-form__actions [aria-disabled="true"] { opacity: var(--u-off); }
 :root .ob .ob-actions, :root .ob .ob-chips { gap: 8px; }
-/* The finished answer's last row (0.1.54, Design "Question it" v1): Explain differently, Save, Understood as frameless
-   text buttons, 13 px ink, underline on hover, 12 px apart; the ring sits around the text with 4 px padding. The Ask
-   send stays the one filled control. */
+/* The finished answer's last row (0.1.54, Design "Question it" v1): Explain differently and Save as frameless text
+   buttons, 13 px ink, underline on hover, 12 px apart; the ring sits around the text with 4 px padding. Understood is
+   the filled purple pill (659 A), like the Ask send. */
 :root .ob .ob-chips--text { gap: 12px; flex-wrap: nowrap; margin: 0 -4px; }
 :root .ob .ob-chips--text .ob-chip { padding: 0 4px; border-radius: 4px; background: transparent; box-shadow: none; font-size: 13px; font-weight: 500; }
 /* .ob-foot: the generic chip hover above weighs (0,7,0) through its :is(… .pmf-card .btn.ghost), so this needs one more. */
 :root .ob .ob-foot .ob-chips--text .ob-chip:hover:not(:disabled) { background: transparent; box-shadow: none; text-decoration: underline; text-underline-offset: 3px; }
 :root .ob .ob-chips--text .ob-chip.is-on { background: transparent; }
+:root .ob .ob-foot .ob-chips--text .ob-chip--primary,
+:root .ob .ob-foot .ob-chips--text .ob-chip--primary.is-on { height: 28px; padding: 0 12px; border-radius: 999px; background: var(--u-action); color: var(--u-action-on); }
+:root .ob .ob-foot .ob-chips--text .ob-chip--primary:hover:not(:disabled) { background: var(--u-action-hover); text-decoration: none; }
 
-/* "Question it": a 13 px label, then the three questions as full-width 32 px rows 6 px apart, 13 px text 12 px in, the
-   control edge, pill radius. Hover fills 4 % ink, press and "in the box" 8 %. 16 px under the foot's divider. */
-:root .ob .ob-questions { display: grid; gap: 6px; margin-top: 6px; }
-:root .ob .ob-questions__label { font: 600 13px/18px var(--u-font); color: var(--u-ink); }
+/* "Question it": a 13 px label, then the three questions at their own width in a wrapping row (Design 659 SHOULD 3:
+   2 rows, not 3, so the answer keeps about 30 drawn px more), 32 px tall, 6 px apart, 13 px text 8 px in (so "Why this
+   way?" and "What breaks if I remove it?" share the first row at 320 px), a 1 px purple edge, pill radius. Hover fills
+   the mist, press and "in the box" the mist too. 16 px under the foot's divider. */
+:root .ob .ob-questions { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; margin-top: 6px; }
+:root .ob .ob-questions__label { flex: 0 0 100%; font: 600 13px/18px var(--u-font); color: var(--u-ink); }
 :root .ob .ob-question {
-  display: flex; align-items: center; width: 100%; height: 32px; padding: 0 12px; border: 0; border-radius: 999px;
+  display: flex; flex: 0 0 auto; align-items: center; height: 32px; padding: 0 8px; border: 0; border-radius: 999px;
   background: transparent; color: var(--u-ink); font: 400 13px/18px var(--u-font); text-align: left;
-  box-shadow: inset 0 0 0 1px var(--u-border-control); cursor: pointer;
+  box-shadow: inset 0 0 0 1px var(--u-action); cursor: pointer;
 }
-:root .ob .ob-question:hover:not(:disabled) { background: color-mix(in srgb, var(--u-ink) 4%, transparent); }
-:root .ob .ob-question:is(:active:not(:disabled), [aria-pressed="true"]) { background: color-mix(in srgb, var(--u-ink) 8%, transparent); }
+:root .ob .ob-question:hover:not(:disabled),
+:root .ob .ob-question:is(:active:not(:disabled), [aria-pressed="true"]) { background: var(--u-accent-soft); }
 :root .ob .ob-question:disabled { opacity: var(--u-off); cursor: default; }
 /* Compact density: 12 px text, 28 px rows, 4 px gaps. */
 :root[data-density="compact"] .ob .ob-questions { gap: 4px; }
@@ -280,11 +318,11 @@
 :root .ob .consent-form__title { font-size: 14px; line-height: 20px; font-weight: 600; }
 :root .ob .consent-form__lead, :root .ob .consent-form__note { color: var(--u-ink-2); font-size: 12px; line-height: 18px; }
 :root .ob .consent-form__row { border-color: var(--u-border); border-radius: 8px; background: transparent; font-size: 12px; line-height: 18px; }
-:root .ob .consent-form__row:has(input:checked) { border-color: var(--u-ink); }
+:root .ob .consent-form__row:has(input:checked) { border-color: var(--u-action); }
 :root .ob .consent-form__row input { border-color: var(--u-border-control); }
-:root .ob .consent-form__row input:checked { border-color: var(--u-ink); background: var(--u-ink); }
-:root .ob .consent-form__row input::after { border-color: var(--u-solid-surface); }
-:root .ob .consent-form__row a { color: var(--u-ink); font-weight: 600; }
+:root .ob .consent-form__row input:checked { border-color: var(--u-action); background: var(--u-action); }
+:root .ob .consent-form__row input::after { border-color: var(--u-action-on); }
+:root .ob .consent-form__row a { color: var(--u-accent-text); font-weight: 600; text-decoration: underline; text-underline-offset: 3px; }
 :root .ob .consent-form__error { font-weight: 600; }
 :root .ob .consent-form__actions { border-top-color: var(--u-border); background: var(--u-solid-surface); }
 

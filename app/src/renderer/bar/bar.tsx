@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
 import { createRoot } from 'react-dom/client';
 import { allowanceUsedPct } from '../../core/allowance';
+import { UI_ZOOM } from '../../core/uiZoom';
 import { Buddy } from '../shared/buddy';
 import { isMac } from '../shared/platform';
 import { defaultShortcut, prettyShortcut } from '../shared/prettyShortcut';
@@ -81,10 +82,14 @@ function applyTheme(preference: ThemePreference) {
   document.documentElement.dataset.theme = dark ? 'dark' : 'light';
 }
 
+/**
+ * The menu bar's height above the attached Island's controls, in this page's CSS px. The screen reports points, and
+ * the page is drawn at UI_ZOOM (658), so a 38 pt menu bar is 43.4 CSS px here.
+ */
 function notchSafeTop(): number {
   const display = window.screen as Screen & { availTop?: number };
   const inset = (display.availTop ?? window.screenY + 38) - window.screenY;
-  return Math.max(38, Math.min(48, Math.round(inset || 38)));
+  return Math.max(38, Math.min(48, Math.round(inset || 38))) / UI_ZOOM;
 }
 
 function Bar() {
@@ -282,7 +287,7 @@ function Bar() {
   return (
     <div
       className={`island island--${barSize}${attached ? ' island--attached' : ' island--movable'}${bottom ? ' island--bottom' : ''}${expanded ? ' island--expanded' : ''}${closing ? ' island--closing' : ''}${note && !expanded ? ' island--notice' : ''} island--phase-${phase}`}
-      style={{ '--safe-top': `${attached ? notchSafeTop() : 38}px` } as React.CSSProperties}
+      style={{ '--safe-top': `${attached ? notchSafeTop() : 38}px`, '--u-zoom': String(UI_ZOOM) } as React.CSSProperties}
       onMouseEnter={() => { playLaunchOnce(); openFromHover(); }}
       onMouseLeave={scheduleClose}
       onClick={(event) => { if (!(event.target as HTMLElement).closest('button')) setPanelExpanded(!expandedRef.current); }}
@@ -314,7 +319,7 @@ function Bar() {
             </div>
           </header>
           <div className="island__metrics" role="group" aria-label="Learning metrics">
-            <span><b>{value(snapshot?.explanations)}</b> reviews</span>
+            <span><b>{value(snapshot?.explanations)}</b> {snapshot?.explanations === 1 ? 'review' : 'reviews'}</span>
             <span><b>{value(snapshot?.understood)}</b> understood</span>
             <span><b>{value(snapshot?.linesUnderstood)}</b> lines</span>
             <span><b>{usagePct === undefined ? '–' : `${usagePct}%`}</b> AI used</span>

@@ -18,14 +18,14 @@
   color: var(--u-ink);
   font: 400 12px/16px var(--u-font);
 }
-/* On the notch: the dark theme's tokens on black, whatever the app's theme. */
+/* On the notch: the dark theme's tokens on black, whatever the app's theme (659 A: the dark purples). */
 :root .island.island--attached {
   --u-paper: #000000; --u-solid-surface: #000000;
   --u-ink: #f5f5f5; --u-ink-2: #b8b8b8;
   --u-border: #363636; --u-border-control: #7a7a7a;
   --u-sunken: rgb(245 245 245 / 0.10); --u-select: rgb(245 245 245 / 0.14);
-  --u-action: #f5f5f5; --u-action-on: #111111; --u-action-hover: #dcdcdc;
-  --u-focus: #f5f5f5; --u-amber: #fbbf24;
+  --u-action: #7357f6; --u-action-on: #ffffff; --u-action-hover: #6448ea;
+  --u-accent-text: #b8a6ff; --u-focus: #b8a6ff; --u-amber: #fbbf24;
   background: #000000;
   border: 1px solid rgb(245 245 245 / 0.35);
   border-top: 0;
@@ -82,10 +82,12 @@
 :root .island .island__activity { grid-template-columns: auto 1fr; gap: 12px; margin-top: 12px; padding-left: 2px; }
 :root .island .island__activity > span { color: var(--u-ink-2); font-size: 12px; line-height: 16px; font-weight: 400; }
 :root .island .island__activity > div { grid-template-columns: repeat(14, 20px); justify-content: space-between; gap: 0; }
-:root .island .island__activity i { height: 8px; border-radius: 2px; background: color-mix(in srgb, var(--u-ink) 14%, transparent); }
-:root .island .island__activity i[data-level="1"] { background: color-mix(in srgb, var(--u-ink) 30%, transparent); }
-:root .island .island__activity i[data-level="2"] { background: color-mix(in srgb, var(--u-ink) 60%, transparent); }
-:root .island .island__activity i[data-level="3"] { background: var(--u-ink); }
+/* 659 A: activity in purple (the fill in light, lilac on dark and on the notch); level 1 at 40 % so it stays apart
+   from an idle day (Design read 20261129-0753: idle against active 1.48:1 light, 2.03 dark, today's grey 1.43). */
+:root .island .island__activity i { height: 8px; border-radius: 2px; background: color-mix(in srgb, var(--u-accent-text) 14%, transparent); }
+:root .island .island__activity i[data-level="1"] { background: color-mix(in srgb, var(--u-accent-text) 40%, transparent); }
+:root .island .island__activity i[data-level="2"] { background: color-mix(in srgb, var(--u-accent-text) 70%, transparent); }
+:root .island .island__activity i[data-level="3"] { background: var(--u-accent-text); }
 :root .island .island__allowance { justify-content: flex-start; gap: 6px; height: auto; margin-top: 10px; padding-left: 2px; color: var(--u-ink-2); font-size: 12px; line-height: 16px; }
 :root .island .island__allowance b { color: var(--u-ink); font-size: 12px; font-weight: 600; }
 :root .island .island__allowance > i { width: auto; height: auto; background: none; color: var(--u-ink-2); font-style: normal; }

@@ -50,11 +50,12 @@ test('a helper line parses only as one of its known events; text, junk and out-o
   }
 });
 
-test('the ghost sits 8 pt right of the mouse-up, flips left at the edge, and stays in the work area', () => {
-  assert.deepEqual(ghostPlacement({ x: 400, y: 300 }, work), { x: 408, y: 284, flipped: false });
+test('the ghost sits 8 CSS px (7 pt at 7/8) right of the mouse-up, flips left at the edge, and stays in the work area', () => {
+  // The 32 CSS px circle is drawn at the app's 7/8 zoom (658): a 28 pt window, centred on the mouse-up's line.
+  assert.deepEqual(ghostPlacement({ x: 400, y: 300 }, work), { x: 407, y: 286, flipped: false });
   const edge = ghostPlacement({ x: 1400, y: 300 }, work);
   assert.equal(edge.flipped, true);
-  assert.equal(edge.x, 1400 - 8 - 32);
+  assert.equal(edge.x, 1400 - 7 - 28);
   // Under the menu bar it moves down, never over it.
   assert.equal(ghostPlacement({ x: 400, y: 20 }, work).y, 25);
   // A flipped pill grows left, so it never runs off the screen.
@@ -67,16 +68,16 @@ test('the ghost sits 8 pt right of the mouse-up, flips left at the edge, and sta
 });
 
 test('the ghost is never placed under the resting pointer, even after a short leftward drag at the right edge', () => {
-  const under = (g: { x: number; y: number }, p: { x: number; y: number }) => p.x >= g.x - 4 && p.x < g.x + 36 && p.y >= g.y - 4 && p.y < g.y + 36;
+  const under = (g: { x: number; y: number }, p: { x: number; y: number }) => p.x >= g.x - 4 && p.x < g.x + 32 && p.y >= g.y - 4 && p.y < g.y + 32;
   // Near the right edge the ghost flips left of the drag's start; a 20 pt leftward drag rests inside that spot.
   const start = { x: 1400, y: 300 };
   const rest = { x: 1380, y: 300 };
   assert.equal(under(ghostPlacement(start, work, 130), rest), true);
   const placed = ghostPlacement(start, work, 130, rest);
   assert.equal(under(placed, rest), false, JSON.stringify(placed));
-  assert.ok(placed.x + 32 <= work.x + work.width && placed.y + 32 <= work.y + work.height);
+  assert.ok(placed.x + 28 <= work.x + work.width && placed.y + 28 <= work.y + work.height);
   // Away from the edge a leftward drag's rest point is left of the ghost, so nothing moves.
-  assert.deepEqual(ghostPlacement({ x: 400, y: 300 }, work, 130, { x: 380, y: 300 }), { x: 408, y: 284, flipped: false });
+  assert.deepEqual(ghostPlacement({ x: 400, y: 300 }, work, 130, { x: 380, y: 300 }), { x: 407, y: 286, flipped: false });
   // At the bottom of the work area it goes over the pointer instead of under it.
   const low = ghostPlacement({ x: 1400, y: 890 }, work, 130, { x: 1385, y: 890 });
   assert.equal(under(low, { x: 1385, y: 890 }), false, JSON.stringify(low));

@@ -32,6 +32,7 @@ import { trackWindowAway } from '../shared/windowAway';
 import { askForConsent, ConsentDialog } from '../shared/consentForm';
 import { CONSENT_PROVIDERS } from '../../core/consent';
 import { SUPPORT_EMAIL } from '../../core/support';
+import { UI_ZOOM } from '../../core/uiZoom';
 import type { ConsentStatus } from '../../main/consent';
 import type { BubbleSettings } from '../../main/bubble';
 import { PasteTarget } from '../shared/pasteTarget';
@@ -1739,7 +1740,7 @@ function Settings({ info, account, settings, onAccountChange, onSettings, onClos
           )}
 
           {tab === 'Account & Plan' && <AccountPanel account={account} onChange={onAccountChange} onDeleted={onAccountDeleted} onNotice={onNotice} />}
-          {tab === 'About' && <><div className="settings-about-mark"><Buddy mood="happy" size={48} label="Vibe" /></div><div className="setrow"><div><div className="sl">Unvibe for {isWindows ? 'Windows' : 'macOS'}</div><div className="sd">Version {info.version}. A private learning layer for understanding AI-generated code.</div></div></div><div className="setrow"><div><div className="sl">Need help?</div><div className="sd">{SUPPORT_EMAIL}</div></div><button className="act" onClick={() => void window.open(`mailto:${SUPPORT_EMAIL}`)}>Email →</button></div><div className="setrow"><div><div className="sl">Credits</div><div className="sd">Inter, © 2016 The Inter Project Authors; Instrument Serif, © 2022 The Instrument Serif Project Authors; Bricolage Grotesque, © 2022 The Bricolage Grotesque Project Authors; JetBrains Mono, © 2020 The JetBrains Mono Project Authors: all SIL Open Font License 1.1. ascii-sharks, © 2026 drewdi, MIT License. Background photo: Tim Marshall (Unsplash), CC0, recoloured.</div></div></div></>}
+          {tab === 'About' && <><div className="settings-about-mark"><Buddy mood="happy" size={48} label="Vibe" /></div><div className="setrow"><div><div className="sl">Unvibe for {isWindows ? 'Windows' : 'macOS'}</div><div className="sd">Version {info.version}. A private learning layer for understanding AI-generated code.</div></div></div><div className="setrow"><div><div className="sl">Need help?</div><div className="sd">{SUPPORT_EMAIL}</div></div><button className="act" onClick={() => void window.open(`mailto:${SUPPORT_EMAIL}`)}>Email →</button></div><div className="setrow"><div><div className="sl">Credits</div><div className="sd">Inter, © 2016 The Inter Project Authors; Instrument Serif, © 2022 The Instrument Serif Project Authors; Bricolage Grotesque, © 2022 The Bricolage Grotesque Project Authors; JetBrains Mono, © 2020 The JetBrains Mono Project Authors; Source Serif 4, © 2014-2023 Adobe, with Reserved Font Name Source: all SIL Open Font License 1.1. ascii-sharks, © 2026 drewdi, MIT License. Background photo: Tim Marshall (Unsplash), CC0, recoloured.</div></div></div></>}
         </div>
       </div>
     </div>
@@ -1891,8 +1892,10 @@ function App() {
     document.documentElement.dataset.v7 = '';
     // Round 2 glass (G1): the motion tokens key off it (app-0151.css `html[data-r2]`).
     document.documentElement.dataset.r2 = 'g1';
-    // Windows draws its caption buttons over the top-right corner; CSS reserves room for them.
+    // Windows draws its caption buttons over the top-right corner; CSS reserves room for them. They are physical, so
+    // the reserve divides by the page's zoom (658, `--u-zoom`).
     document.documentElement.dataset.platform = platformAttr;
+    document.documentElement.style.setProperty('--u-zoom', String(UI_ZOOM));
   }, []);
   const themePreference = settings?.theme ?? 'light';
   useEffect(() => {

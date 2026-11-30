@@ -9,6 +9,7 @@
  */
 
 import { detectCode } from './codeDetector';
+import { shown } from './uiZoom';
 
 export type BubblePlatform = 'darwin' | 'win32';
 
@@ -166,16 +167,19 @@ export function parseHelperLine(line: string): HelperEvent | null {
 export interface Rect { x: number; y: number; width: number; height: number }
 export interface Point { x: number; y: number }
 
-/** Design NOTE §1: a 32 pt circle, 8 pt right of where the selection ended, centred on that line. */
-export const GHOST_SIZE = 32;
-export const GHOST_GAP = 8;
+/**
+ * Design NOTE §1: a 32 pt circle, 8 pt right of where the selection ended, centred on that line. These are the
+ * window's screen sizes: the page is drawn at UI_ZOOM (658), so its 32 CSS px circle is `shown(32)` points.
+ */
+export const GHOST_SIZE = shown(32);
+export const GHOST_GAP = shown(8);
 /**
  * The hover pill (Vibe · "Explain" · the shortcut's caps) sized to its content, Design S-1 SHOULD 2: 130 measured
  * with ⌃ U. The renderer reports the real width (other shortcuts have wider caps); this is the start value.
  */
-export const PILL_WIDTH = 130;
+export const PILL_WIDTH = shown(130);
 /** The Quick look card (Design NOTE §3: about 320 pt). */
-export const PREVIEW_WIDTH = 320;
+export const PREVIEW_WIDTH = shown(320);
 
 function within(value: number, min: number, max: number): number {
   return Math.min(Math.max(value, min), Math.max(min, max));
@@ -221,7 +225,7 @@ export function ghostWindowBounds(
     const x = anchor.flipped ? anchor.x + GHOST_SIZE - pillWidth : anchor.x;
     return { x, y: anchor.y, width: pillWidth, height: GHOST_SIZE };
   }
-  const height = Math.round(within(previewHeight, 80, Math.min(420, workArea.height)));
+  const height = Math.round(within(previewHeight, shown(80), Math.min(shown(420), workArea.height)));
   const x = anchor.flipped ? anchor.x + GHOST_SIZE - PREVIEW_WIDTH : anchor.x;
   // Under the ghost; above it when the work area ends first.
   const below = anchor.y;

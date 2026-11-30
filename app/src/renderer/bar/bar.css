@@ -12,7 +12,8 @@ button { font: inherit; }
 
 .island {
   --safe-top: 38px;
-  --notch-gap: 193px;
+  /* The camera notch is physical: 193 points on screen at any page zoom (658, `--u-zoom` from bar.tsx). */
+  --notch-gap: calc(193px / var(--u-zoom, 1));
   --edge-pad: 12px;
   width: 100%;
   height: 100%;
@@ -28,8 +29,8 @@ button { font: inherit; }
   cursor: default;
   transform: translateZ(0);
 }
-.island--small { --notch-gap: 193px; --edge-pad: 10px; }
-.island--large { --notch-gap: 193px; --edge-pad: 16px; }
+.island--small { --notch-gap: calc(193px / var(--u-zoom, 1)); --edge-pad: 10px; }
+.island--large { --notch-gap: calc(193px / var(--u-zoom, 1)); --edge-pad: 16px; }
 .island:not(.island--attached) { border-top: 1px solid rgba(255,255,255,.13); border-radius: 12px; }
 
 .island__compact {
@@ -55,7 +56,7 @@ button { font: inherit; }
 .island__tool:hover { color: #fff; border-color: rgba(167,139,250,.5); background: #17151e; }
 .island__left { display: flex; align-items: baseline; gap: 4px; font-size: 13px; font-weight: 650; white-space: nowrap; }
 .island__status { color: #efeff2; font-size: 12px; line-height: 1; font-weight: 560; letter-spacing: 0; white-space: nowrap; text-transform: lowercase; }
-.island--small .island__status { font-size: 11px; }
+.island--small .island__status { font-size: var(--u-text-s); }
 .island--large .island__status { font-size: 14px; }
 .island__dots { display: inline-flex; align-items: center; gap: 2px; width: 18px; }
 .island__dots i { width: 2px; height: 2px; border-radius: 50%; background: #8b5cf6; opacity: .26; animation: island-dot 1.3s ease-in-out infinite; }
@@ -83,8 +84,8 @@ button { font: inherit; }
 .island__settings:hover { background:#1e1a27;color:#fff;border-color:#8e74e2; }
 .island__metrics { display: grid; grid-template-columns: repeat(4, auto); justify-content: space-between; gap: 5px; padding: 10px 0 8px; font-size: 12px; color: #b0b0b8; white-space: nowrap; }
 .island__metrics b { color: #f7f7f8; font-size: 17px; font-weight: 650; letter-spacing: 0; }
-.island__activity { display: grid; grid-template-columns: 20px 1fr; gap: 6px; align-items: center; }
-.island__activity > span { color: #8d8d96; font-size: 10px; font-weight: 550; }
+.island__activity { display: grid; grid-template-columns: auto 1fr; gap: 6px; align-items: center; }
+.island__activity > span { color: #8d8d96; font-size: var(--u-text-xs); font-weight: 550; }
 .island__activity > div { display: grid; grid-template-columns: repeat(14, minmax(2px,1fr)); gap: 3px; }
 .island__activity i { height: 5px; border-radius: 3px; background: #29292e; }
 .island__activity i[data-level="1"] { background: #3a7450; }
@@ -93,7 +94,7 @@ button { font: inherit; }
 .island__allowance { height: 27px; display: flex; justify-content: center; align-items: center; gap: 11px; color: #aaaab1; font-size: 12px; }
 .island__allowance b { color: #eeeef1; font-size: 13px; font-weight: 650; }
 .island__allowance > i { width: 1px; height: 9px; background: rgba(255,255,255,.12); }
-.island__hint, .island__note { margin: 0; text-align: center; color: #b4b4bb; font-size: 11px; line-height: 17px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.island__hint, .island__note { margin: 0; text-align: center; color: #b4b4bb; font-size: var(--u-text-s); line-height: 17px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .island__note { color: #d7c9ff; }
 .island__actions { margin-top: auto; display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
 .island__actions button {
@@ -160,7 +161,7 @@ button { font: inherit; }
 .island__header div:first-child span { font-style: normal; font-size: 12px; color: #a29db2; }
 /* Four equal tiles across the card (Design island S-1 07 Nov SHOULD 1); "understood" fits the narrowest at 372 wide. */
 .island__metrics { grid-template-columns: repeat(4, minmax(0, 1fr)); justify-content: stretch; gap: 6px; }
-.island__metrics > span { display: grid; justify-items: start; gap: 2px; min-width: 0; padding: 6px 7px; border-radius: 10px; background: rgb(201 182 255 / 0.1); color: #a29db2; font-size: 10.5px; }
+.island__metrics > span { display: grid; justify-items: start; gap: 2px; min-width: 0; padding: 6px 7px; border-radius: 10px; background: rgb(201 182 255 / 0.1); color: #a29db2; font-size: var(--u-text-xs); }
 .island__metrics b { font-weight: 650; font-size: 16px; letter-spacing: 0; color: #f1eefa; }
 .island__activity i { background: rgb(255 255 255 / 0.08); }
 .island__activity i[data-level="1"] { background: rgb(201 182 255 / 0.35); }

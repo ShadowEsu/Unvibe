@@ -61,10 +61,11 @@ export function QuestionChips({ busy, ask, onQuestion }: { busy: boolean; ask: s
 }
 
 /**
- * The finished answer's other actions, after the Ask box: one row of frameless 28 px text buttons, so the Ask send is
- * the panel's one filled control at 320 px (Design 633). Explain differently asks again; Save pins the lesson to Saved
- * (pressed again, it unpins); Understood is the panel's existing understood action (it stays pressed, with a tick, and
- * a second press does nothing new). While the answer is still being revealed, all wait.
+ * The finished answer's other actions, after the Ask box: one row of 28 px buttons. Explain differently and Save are
+ * frameless text; Understood is the filled purple pill (659 A: primary buttons are the purple fill, like the Ask send).
+ * Explain differently asks again; Save pins the lesson to Saved (pressed again, it unpins); Understood is the panel's
+ * existing understood action (it stays pressed, with a tick, and a second press does nothing new). While the answer is
+ * still being revealed, all wait.
  */
 export function ExplainActions({ busy, understood, pinned, onUnderstand, onSave, onDifferent, children }: {
   busy: boolean;
@@ -81,7 +82,7 @@ export function ExplainActions({ busy, understood, pinned, onUnderstand, onSave,
       <button type="button" className={`ob-chip${pinned ? ' is-on' : ''}`} aria-pressed={pinned} disabled={busy} onClick={onSave}>
         {pinned ? <Icon name="bookmark" size={14} /> : null}Save
       </button>
-      <button type="button" className={`ob-chip${understood ? ' is-on' : ''}`} aria-pressed={understood} disabled={busy}
+      <button type="button" className={`ob-chip ob-chip--primary${understood ? ' is-on' : ''}`} aria-pressed={understood} disabled={busy}
         onClick={() => { if (!understood) onUnderstand(); }}>
         {understood ? <Icon name="check" size={14} /> : null}Understood
       </button>
