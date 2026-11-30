@@ -11,6 +11,7 @@ import {
   BETA_WINDOWS_DIRECT_DOWNLOAD,
   BETA_WINDOWS_INSTALL_COMMAND,
 } from "@/lib/betaOffer";
+import { GITHUB_URL } from "@/lib/contact";
 import { MAC_SHA256_URL, WINDOWS_SHA256_URL } from "@/lib/downloadMeta";
 
 export type InstallOs = "mac" | "windows";
@@ -27,12 +28,19 @@ export const INSTALL_COPY: Record<InstallOs, {
   fileLink: string;
   fileHref: string;
   stepsTitle: string;
+  /** Why the first open asks at all, one sentence; GITHUB_URL follows it as "Its code is public on GitHub." (BOSS 662). */
+  why: string;
   steps: readonly string[];
   /**
-   * A real screenshot under a step, by the step's place (null for none): QA's fresh runners with the published files,
-   * native size, cropped only, no overlays (Security C-4 GO, file 1824). Mac step 2: macOS 26.7.2, 0.1.51, run 43089282800
-   * (Design 11 Nov: the current macOS, and its Move to Trash is the full-width top button). Mac step 3: macOS 15.8.2,
-   * 0.1.49, run 42149346752 (the macOS 26 row looks the same). Windows: Server 2025, 0.1.49, run 42146227741.
+   * A real screenshot under each step: QA's fresh runners with the published files, native size, cropped only, no
+   * overlays (Security C-4 GO, file 1824). Mac 1: macOS 26.7.2, 0.1.51, run 43089282800 (Design 11 Nov: the current
+   * macOS, and its Move to Trash is the full-width top button). Mac 2: macOS 15.8.2, 0.1.49, run 42149346752 (the
+   * macOS 26 row looks the same). Windows 1 and 2: Server 2025, 0.1.49, run 42146227741. The two "opens" shots (BOSS
+   * 662) are the first window the published file opens to: Mac 0.1.51 .dmg on macOS 26.7.2, run 43562375565 (CI can't
+   * type a password, so QA removed the quarantine in place of Open Anyway); Windows 0.1.54 setup .exe on Server 2025
+   * after Run anyway, run 44899998324. Those two are cropped to the window's top and scaled down to 420 px wide (its
+   * text is large; at full size it dwarfed the dialogs), still no overlays (crop script: boss-handoff
+   * agents/unvibe-site/first-open-662/crop.py). Their captions name the version: replace them when the first window changes.
    */
   stepShots: readonly (StepShot | null)[];
   /** One line under the steps. */
@@ -46,15 +54,16 @@ export const INSTALL_COPY: Record<InstallOs, {
     fileLink: "Or download the .dmg",
     fileHref: BETA_MAC_DIRECT_DOWNLOAD,
     stepsTitle: "Opening the .dmg the first time",
+    why: "Unvibe isn't notarized by Apple yet, so macOS blocks the first open until you allow it.",
     steps: [
-      "Open the .dmg and drag Unvibe to Applications.",
-      "Open it once; macOS says it can't verify it. Click Done, not the blue Move to Trash.",
+      "Open the .dmg, drag Unvibe to Applications and open it. macOS says it can't verify it. Click Done, not the blue Move to Trash.",
       "System Settings › Privacy & Security, scroll down to Security, then press Open Anyway. Confirm, then enter your Mac password. The button shows for about an hour after you try to open Unvibe.",
+      "Unvibe opens. You only do this once, and later versions install from inside the app with one click.",
     ],
     stepShots: [
-      null,
       { src: "/unvibe/install/macos26-not-opened.webp", width: 260, height: 268, alt: "macOS dialog: “Unvibe” Not Opened, with a blue Move to Trash button on top and Done under it", caption: "Real screen, macOS 26", note: "On macOS 15 the two buttons sit side by side." },
       { src: "/unvibe/install/macos15-open-anyway.webp", width: 476, height: 174, alt: "macOS Privacy & Security, Security section: Unvibe was blocked to protect your Mac, with the Open Anyway button", caption: "Real screen, macOS 15" },
+      { src: "/unvibe/install/macos26-unvibe-opened.webp", width: 420, height: 237, alt: "Unvibe's first window: Vibe says Hey! I'm Vibe. I explain the code AI writes for you, right beside your editor, over the title Understand the code AI writes", caption: "Real screen, Unvibe 0.1.51 on macOS 26" },
     ],
     note: "The Terminal line checks the download against the published SHA-256 and Unvibe's self-signed signature before it installs anything.",
   },
@@ -66,19 +75,32 @@ export const INSTALL_COPY: Record<InstallOs, {
     fileLink: "Or download the .exe",
     fileHref: BETA_WINDOWS_DIRECT_DOWNLOAD,
     stepsTitle: "Opening the .exe the first time",
+    why: "Unvibe's Windows build isn't code-signed yet, so SmartScreen warns the first time you run it.",
     steps: [
-      "Run the .exe you downloaded. If your browser warns, choose Keep.",
-      "If Windows says it protected your PC, click More info.",
+      "Run the .exe you downloaded. If your browser warns, choose Keep. If Windows says it protected your PC, click More info.",
       "Click Run anyway.",
+      "Unvibe opens and stays in your taskbar. Later versions install from inside the app with one click.",
     ],
     stepShots: [
-      null,
       { src: "/unvibe/install/windows-smartscreen-more-info.webp", width: 532, height: 498, alt: "Windows dialog: Windows protected your PC, with the More info link and Don't run", caption: "Real screen, Windows" },
-      { src: "/unvibe/install/windows-smartscreen-run-anyway.webp", width: 532, height: 498, alt: "Windows dialog after More info: App Unvibe-0.1.49-win-x64-portable.exe, Publisher Unknown publisher, with Run anyway and Don't run", caption: "Real screen, Windows" },
+      { src: "/unvibe/install/windows-smartscreen-run-anyway.webp", width: 532, height: 498, alt: "Windows dialog after More info: App Unvibe-0.1.49-win-x64-portable.exe, Publisher Unknown publisher, with Run anyway and Don't run", caption: "Real screen, Windows, Unvibe 0.1.49" },
+      { src: "/unvibe/install/windows-unvibe-opened.webp", width: 420, height: 204, alt: "Unvibe's first window on Windows: Vibe says Hey! I'm Vibe. I explain your AI's code, over the title Understand the code AI writes", caption: "Real screen, Unvibe 0.1.54 on Windows" },
     ],
     note: "No Run anyway button? Work and school PCs can remove it, and Smart App Control (Windows 11) blocks apps that aren't signed and can't make an exception for one app. Email support@unvibe.site and we'll help.",
   },
 };
+
+/**
+ * Why the first open asks, and that the code is public (BOSS 662; the lead: "public code", never "open source": the repo
+ * has no license). The post-download panel and InstallBox's first-open steps say it the same way.
+ */
+export function FirstOpenWhy({ os, className }: { os: InstallOs; className: string }) {
+  return (
+    <p className={className}>
+      {INSTALL_COPY[os].why} <a className="paper-text-link" href={GITHUB_URL}>Its code is public on GitHub</a>.
+    </p>
+  );
+}
 
 const COPIED_MS = 1600;
 
@@ -188,6 +210,7 @@ export function InstallBox({ os: detectedOs, surface, intelMac = false, guided =
         ) : null}
         <details className="ninst__steps" open>
           <summary>{copy.stepsTitle}</summary>
+          <FirstOpenWhy os={os} className="ninst__why" />
           <ol>
             {copy.steps.map((step, index) => {
               const shot = copy.stepShots[index];

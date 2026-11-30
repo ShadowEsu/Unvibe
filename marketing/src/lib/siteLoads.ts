@@ -135,6 +135,9 @@ export const SITE_LOAD_SOURCES = [
   // hour tables separate the upload hour from the rest. The column's check allows only [a-z0-9], hence no underscore.
   "youtubetyped",
   "instagramtyped",
+  // Migration 0017: the first-open panel after a download click (/beta?dl=…) links its step-by-step help pages with
+  // this label, so growth's "saw install help" step can tell those loads from search ones (ledger 662).
+  "thanks",
 ] as const;
 
 type KnownSource = (typeof SITE_LOAD_SOURCES)[number];

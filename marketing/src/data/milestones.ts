@@ -21,6 +21,17 @@ export interface Milestone {
 
 export const milestones: Milestone[] = [
   {
+    date: "29 NOV 2026",
+    category: "PRODUCT",
+    title: "After you download: opening Unvibe for the first time, step by step",
+    summary: "After a download starts, the page now leads with \"Opening Unvibe for the first time\": why macOS or Windows asks (Unvibe isn't notarized by Apple or signed for Windows yet, and its code is public on GitHub), then three steps, each with a real screen, ending with Unvibe's first window. A link under them opens the full help page for when the Open Anyway or Run anyway button is missing. On a Mac, the one-line Terminal install follows as the way to skip the warning. The install box across the site shows the same three steps and pictures.",
+    links: [
+      { href: "/beta", label: "Download page" },
+      { href: "/help/apple-could-not-verify", label: "Apple could not verify" },
+      { href: "/help/windows-protected-your-pc", label: "Windows protected your PC" },
+    ],
+  },
+  {
     date: "28 NOV 2026",
     category: "PRODUCT",
     title: "Unvibe 0.1.56: Explain automatically, off until you turn it on",
