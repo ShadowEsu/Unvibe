@@ -3035,6 +3035,144 @@ KeyError: 'qty'`,
       "A quick fix can hide the problem instead of solving it. `item.get(\"qty\")` only moved the crash, to `TypeError: unsupported operand type(s) for *: 'int' and 'NoneType'`. `item.get(\"qty\", 1)` stopped the error but printed `A2 4`, counting 3 items as 1 without a word. Reading `quantity` when `qty` is missing printed the right `A2 12`.",
   },
   {
+    id: "python-modulenotfound",
+    fileName: "import-error.txt",
+    sampleIsOutput: true,
+    published: "2026-11-29",
+    heading: "Python import errors",
+    title: "No module named 'requests': ModuleNotFoundError",
+    related: ["python", "python-traceback", "pip-error", "requirements-txt"],
+    lead: "Paste a Python ModuleNotFoundError, such as \"No module named 'requests'\", and Vibe explains it in plain English: which Python ran your script, where the package went and how a virtual environment keeps the two together.",
+    description:
+      "Paste ModuleNotFoundError: No module named 'requests' and get it explained in plain English, free online. The sample is a Python script crash.",
+    sampleSummary: "What a terminal showed when a short weather script that imports requests ran with the system Python 3.14.7, which doesn't have requests: the traceback, then which python3 ran and what happened when pip was asked through it.",
+    sample: `$ python3 weather.py
+Traceback (most recent call last):
+  File "/home/dev/weather/weather.py", line 1, in <module>
+    import requests
+ModuleNotFoundError: No module named 'requests'
+$ command -v python3
+/usr/bin/python3
+$ python3 -m pip install requests
+/usr/bin/python3: No module named pip`,
+    shows: [
+      {
+        concept: "the message",
+        text: "`ModuleNotFoundError: No module named 'requests'` means the Python that ran the script looked for a package called requests and didn't find one. The traceback has one frame, line 1, `import requests`, so nothing after it ran; the run ended with exit code 1. The name in quotes is the name in the import line, which is what Python searched for.",
+      },
+      {
+        concept: "which Python ran",
+        text: "`command -v python3` printed `/usr/bin/python3` and `sys.prefix` printed `/usr`: the system Python. On this test system it has no pip at all: `pip install requests` answered `pip: command not found` with exit code 127, and `python3 -m pip install requests` answered `/usr/bin/python3: No module named pip`. Packages for this project need a Python of their own.",
+      },
+      {
+        concept: "a virtual environment",
+        text: "`python3 -m venv .venv` made one in the project folder, and `.venv/bin/python -m pip install` with the requirements file put requests 2.34.2 in it. `.venv/bin/python weather.py` then printed the 3 days, starting `Mon 30 Nov: high 14C, cloudy`, with exit code 0. Running pip as `python -m pip` through the same Python that runs the script keeps the package and the script together.",
+      },
+      {
+        concept: "the venv not in use",
+        text: "With the venv in place, `python3 weather.py` still failed with the same error: plain `python3` was still the system one. After `. .venv/bin/activate`, `command -v python3` printed `/home/dev/weather/.venv/bin/python3` and the script printed the forecast with exit code 0. A venv only counts for the commands that use its Python.",
+      },
+    ],
+    notes: [
+      "Run with Python 3.14.7 and pip 26.2.1 on Linux in a test folder mounted at /home/dev/weather, which is why the paths start with `/home/dev/weather`. On your computer they show where your own file is. The forecast came from Python's `http.server` on the same machine.",
+      "The name in the error is the import name, not always the package name. `import yaml` failed with `No module named 'yaml'`, `pip install yaml` failed with `No matching distribution found for yaml`, and installing `PyYAML` made the script print `Lisbon`.",
+    ],
+    watchOut:
+      "Installing again doesn't help when the script names another Python. With the venv activated, pip ended with `Successfully installed` and listed requests-2.34.2, yet `./weather.py` still failed with `No module named 'requests'`, because its first line was `#!/usr/bin/python3`, the system Python. With `#!/usr/bin/env python3` as the first line, the same command printed the forecast with exit code 0.",
+  },
+  {
+    id: "git-push-rejected",
+    fileName: "push-error.txt",
+    sampleIsOutput: true,
+    published: "2026-11-29",
+    heading: "git push errors",
+    title: "git push rejected (fetch first): what it means",
+    related: ["git-rebase", "git-merge-conflict", "git-log", "git-diff"],
+    lead: "Paste a git push error, such as \"! [rejected] main -> main (fetch first)\", and Vibe explains it in plain English: what the remote has that your copy doesn't, and how to bring it in without deleting anyone's work.",
+    description:
+      "Paste a git push error like ! [rejected] main -> main (fetch first) and get it explained in plain English, free online. The sample is a rejected push.",
+    sampleSummary: "What git 2.55.0 printed when a clone of a small blog pushed a new post after a second clone had already pushed a README change: the remote, the rejected branch, the error and git's hints.",
+    sample: `$ git push
+To /home/dev/remote/blog.git
+ ! [rejected]        main -> main (fetch first)
+error: failed to push some refs to '/home/dev/remote/blog.git'
+hint: Updates were rejected because the remote contains work that you do not
+hint: have locally. This is usually caused by another repository pushing to
+hint: the same ref. If you want to integrate the remote changes, use
+hint: 'git pull' before pushing again.
+hint: See the 'Note about fast-forwards' in 'git push --help' for details.`,
+    shows: [
+      {
+        concept: "the message",
+        text: "`! [rejected]` with `(fetch first)` means the remote's main has a commit this copy has never seen, so git refused to replace it, and the push ended with exit code 1. The `To` line names the remote, here `/home/dev/remote/blog.git`. The hints say what to do: bring in the other work with `git pull` before pushing again.",
+      },
+      {
+        concept: "fetch first or non-fast-forward",
+        text: "`git fetch` then `git status` said `Your branch and 'origin/main' have diverged,` with 1 different commit on each side: this copy's `Add the second post` and the other clone's `Reword the README`. `git log --oneline --graph --all` drew the 2 lines splitting after `Start the blog`. Pushing again after the fetch failed with `(non-fast-forward)` instead: the same problem, now that git knows the other commit.",
+      },
+      {
+        concept: "rebase, then push",
+        text: "`git pull --rebase` put the local commit on top of the remote one and printed `Successfully rebased and updated refs/heads/main.`, then `git push` printed `2e23ad4..16d8d0d` with exit code 0. The log now shows 3 commits in a row, with `Reword the README` kept. The local commit got a new hash, `16d8d0d` instead of `3d47844`, because a rebase rewrites it.",
+      },
+      {
+        concept: "divergent branches",
+        text: "Plain `git pull` stopped with `fatal: Need to specify how to reconcile divergent branches.` and exit code 128. Its hints list 3 settings, `pull.rebase false` to merge, `pull.rebase true` to rebase and `pull.ff only`, and say `--rebase` on the command line works for one pull, which is what the fix above used.",
+      },
+    ],
+    notes: [
+      "Run with git 2.55.0 on Linux in a test folder mounted at /home/dev, with a local repository at `/home/dev/remote/blog.git` standing in for GitHub, which is why the `To` line shows that path. On your computer it shows your own remote's address.",
+      "When both copies changed the same line, the push failed with the same `(fetch first)`, and `git pull --rebase` stopped with `CONFLICT (content): Merge conflict in posts/hello.md`, leaving both versions in the file between `<<<<<<< HEAD` and `>>>>>>>` lines. Git's hint says to fix the file, `git add` it and run `git rebase --continue`.",
+    ],
+    watchOut:
+      "`git push --force` makes the error go away by deleting the other work. It printed `(forced update)` with exit code 0, and origin/main then held only `Add the second post` and `Start the blog`: the other clone's `Reword the README` commit was gone from the remote, and `git pull` in that clone failed with the divergent-branches error. When an AI tool suggests --force for this error, fetch and read the other commit first.",
+  },
+  {
+    id: "typescript-errors",
+    fileName: "tsc-errors.txt",
+    sampleIsOutput: true,
+    published: "2026-11-29",
+    heading: "TypeScript errors",
+    title: "TypeScript TS2322, TS2345, TS2339 errors explained",
+    related: ["typescript", "tsconfig", "js-typeerror", "npm-scripts"],
+    lead: "Paste a TypeScript error, such as \"Type 'string' is not assignable to type 'number'\", and Vibe explains it in plain English: what the error code means, which value doesn't fit and why the code still runs without the check.",
+    description:
+      "Paste TypeScript errors like TS2322, TS2345 and TS2339 from tsc and get them explained in plain English, free online. The sample is a failed typecheck.",
+    sampleSummary: "What TypeScript 5.9.3 printed when `npm run typecheck` ran `tsc --noEmit` on a short invoice script with strict mode on: 3 errors, each with the file, line, column, error code and message.",
+    sample: `$ npm run typecheck
+
+> invoice@1.0.0 typecheck
+> tsc --noEmit
+
+src/invoice.ts(16,28): error TS2322: Type 'string' is not assignable to type 'number'.
+src/invoice.ts(24,31): error TS2345: Argument of type 'number | undefined' is not assignable to parameter of type 'number'.
+  Type 'undefined' is not assignable to type 'number'.
+src/invoice.ts(25,36): error TS2339: Property 'total' does not exist on type 'Invoice'.`,
+    shows: [
+      {
+        concept: "reading tsc output",
+        text: "Each error line is the file, (line,column), the error code and the message: `src/invoice.ts(16,28): error TS2322` points at line 16, column 28, the `\"12000\"` price. `npm run typecheck` ran `tsc --noEmit`, which printed 3 errors and ended with exit code 2. The code, such as TS2322, names the kind of mistake; the message after it gives this case.",
+      },
+      {
+        concept: "the 3 codes",
+        text: "TS2322: a value doesn't match its declared type, here the text `\"12000\"` where LineItem says `price: number`. TS2345: an argument doesn't match the parameter; `discount?: number` can be undefined, and `money` takes only a number. TS2339: the code reads a property the type doesn't have, `invoice.total`; Invoice has only id, items and discount.",
+      },
+      {
+        concept: "the fix that worked",
+        text: "The price became the number 12000, the discount call became `money(invoice.discount ?? 0)`, and the total is now worked out as `subtotal - (invoice.discount ?? 0)` instead of read from a property that doesn't exist. tsc printed nothing, and `node src/invoice.ts` printed `Subtotal $174.00` and `Total $174.00` with exit code 0.",
+      },
+      {
+        concept: "Node.js runs it anyway",
+        text: "Node.js 25.7.0 ran the unfixed file without a word about types: `node src/invoice.ts` printed `Subtotal $12000240030.00`, `Discount $NaN` and `Total $NaN` with exit code 0. The text price was joined to the tax as text, and the next item's total was added to the end of it. Node.js runs the JavaScript and ignores the types; only tsc checks them.",
+      },
+    ],
+    notes: [
+      "Run with TypeScript 5.9.3, Node.js 25.7.0 and npm 11.10.1 on Linux in a test folder mounted at /home/dev/invoice, with `\"strict\": true` in tsconfig.json. tsc prints paths from the project folder, so yours start with your own folder names.",
+      "With `--pretty`, tsc printed in color, each error as `src/invoice.ts:16:28 - error TS2322`, then the line with `~~~~~` under the value, and for TS2322 also the line where `price` is declared. It ended with `Found 3 errors in the same file, starting at: src/invoice.ts:16`.",
+    ],
+    watchOut:
+      "Silencing the errors keeps the wrong numbers. With `\"12000\" as any`, `invoice.discount!` and a `// @ts-ignore` line, tsc printed nothing, and the run printed the same `Subtotal $12000240030.00`, `Discount $NaN` and `Total $NaN` with exit code 0. When an AI tool fixes type errors this way, run the code and read what it prints.",
+  },
+  {
     id: "package-lock",
     fileName: "package-lock.json",
     sampleIsOutput: true,
