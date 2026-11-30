@@ -817,6 +817,16 @@ export const languages: Language[] = [
     learningPath: ["Read the first line", "Find your frame", "Follow Caused by", "Fix the cause"],
     sample: `Caused by: java.lang.NumberFormatException: For input string: " 3"`,
   },
+  {
+    id: "docker-compose",
+    name: "Docker Compose",
+    categories: ["backend"],
+    blurb: "The YAML file that starts an app's containers, networks and volumes together.",
+    concepts: ["services", "variable substitution", "startup order", "ports", "named volumes"],
+    frameworks: ["Docker", "PostgreSQL", "Redis", "Node.js"],
+    learningPath: ["Services", "Environment and .env", "Startup order", "Ports and volumes"],
+    sample: `depends_on: [db]`,
+  },
 ];
 
 export const allCategories: LanguageCategory[] = [

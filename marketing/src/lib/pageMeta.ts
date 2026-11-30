@@ -105,6 +105,7 @@ export const EXPLAIN_CARD_FILES: Readonly<Record<string, string>> = {
   "js-typeerror": "/og/og-explain-js-typeerror-21d23b17.png",
   "pip-error": "/og/og-explain-pip-error-32264f92.png",
   "java-stack-trace": "/og/og-explain-java-stack-trace-69279ef8.png",
+  "docker-compose": "/og/og-explain-docker-compose-b5313e94.png",
 };
 
 /** The card for /explain/<id>: that language's own sample, or the generic /explain card if it has none yet. */
