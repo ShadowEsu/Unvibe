@@ -4348,7 +4348,7 @@ Caused by: java.lang.NumberFormatException: For input string: " 3"
   {
     id: "docker-compose",
     fileName: "docker-compose.yml",
-    published: "2026-11-28",
+    published: "2026-11-29",
     heading: "Docker Compose files",
     title: "docker-compose.yml explained, line by line",
     related: ["yaml", "env", "sql", "bash"],
