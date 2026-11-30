@@ -408,7 +408,7 @@
   box-shadow: inset 0 0 0 1px var(--u-card-rim), 0 0 0 1px color-mix(in srgb, var(--u-accent) 30%, transparent), var(--u-shadow);
 }
 :root[data-ui="v3"][data-v7] .layout .plan-pick__card > span:first-child { font: var(--u-w-label) var(--u-text-s)/1 var(--u-font); letter-spacing: 0.06em; text-transform: uppercase; color: var(--u-ink-3); }
-:root[data-ui="v3"][data-v7] .layout .plan-pick__card.is-current > span:first-child { color: var(--u-accent); }
+:root[data-ui="v3"][data-v7] .layout .plan-pick__card.is-current > span:first-child { color: var(--u-accent-text); }
 
 /* ── First run (rounds/06 screens 6-7): steps, Vibe and a big bubble, one heading, one forward button ── */
 /* Vibe and the footer both take the free height (margin-top: auto), so a short step sits in the middle of the window
@@ -671,7 +671,7 @@
 :root[data-ui="v3"][data-v7] .login :is(.login__grid, .sanFranWash, .login__island) { display: none; }
 :root[data-ui="v3"][data-v7] .login__layout { display: grid; grid-template-columns: 1.15fr 0.85fr; gap: 64px; align-items: center; width: min(1000px, 88vw); }
 :root[data-ui="v3"][data-v7] .login__story { display: block; max-width: 520px; }
-:root[data-ui="v3"][data-v7] .login__eyebrow { margin: 0 0 16px; color: var(--u-accent); font: var(--u-w-label) var(--u-text-s)/1 var(--u-font); letter-spacing: 0.08em; }
+:root[data-ui="v3"][data-v7] .login__eyebrow { margin: 0 0 16px; color: var(--u-accent-text); font: var(--u-w-label) var(--u-text-s)/1 var(--u-font); letter-spacing: 0.08em; }
 :root[data-ui="v3"][data-v7] .login .login__story h1 { margin: 0; color: var(--u-ink); font: var(--u-w-title) 34px/1.35 var(--u-font); letter-spacing: -0.02em; }
 :root[data-ui="v3"][data-v7] .login__story > p { margin: 18px 0 22px; color: var(--u-ink-2); font: var(--u-w-body) 13px/20px var(--u-font); }
 :root[data-ui="v3"][data-v7] .login__features { display: grid; gap: 0; }
@@ -707,7 +707,7 @@
   min-height: 0; padding: 16px 18px; text-align: left; transition: none;
 }
 :root[data-ui="v3"][data-v7] .login .login__local:hover { transform: none; box-shadow: inset 0 0 0 1px var(--u-card-rim), 0 0 0 1px color-mix(in srgb, var(--u-accent) 35%, transparent), 0 24px 60px -24px rgb(40 24 110 / 0.3); }
-:root[data-ui="v3"][data-v7] .login .login__local-icon { grid-row: 1 / 3; width: 40px; height: 40px; border: 0; border-radius: 11px; background: var(--u-mist); color: var(--u-accent); }
+:root[data-ui="v3"][data-v7] .login .login__local-icon { grid-row: 1 / 3; width: 40px; height: 40px; border: 0; border-radius: 11px; background: var(--u-mist); color: var(--u-accent-tint); }
 :root[data-ui="v3"][data-v7] .login .login__local-icon svg { width: 20px; height: 20px; stroke: currentColor; }
 :root[data-ui="v3"][data-v7] .login .login__local strong { align-self: end; color: var(--u-ink); font: var(--u-w-label) 13.5px/1.3 var(--u-font); letter-spacing: 0; }
 :root[data-ui="v3"][data-v7] .login .login__local small { align-self: start; color: var(--u-ink-3); font: var(--u-w-body) 12px/1.4 var(--u-font); }
@@ -739,7 +739,7 @@
 /* Lucide icons (s-*), 16 px, in the label's colour; the current tab's in the accent with its label. */
 :root[data-ui="v3"][data-v7] .modal .mside .settings-icon { flex: none; width: 16px; height: 16px; }
 :root[data-ui="v3"][data-v7] .modal .mside button:hover { background: var(--u-fill); color: var(--u-ink); }
-:root[data-ui="v3"][data-v7] .modal .mside button.on { background: var(--u-mist); color: var(--u-accent); font-weight: var(--u-w-title); box-shadow: none; }
+:root[data-ui="v3"][data-v7] .modal .mside button.on { background: var(--u-mist); color: var(--u-accent-tint); font-weight: var(--u-w-title); box-shadow: none; }
 :root[data-ui="v3"][data-v7] .modal .mside .ver { margin-top: auto; padding: 10px; color: var(--u-ink-3); font: var(--u-w-body) 12px/1.4 var(--u-font); }
 :root[data-ui="v3"][data-v7] .modal .settings-close {
   top: 18px; right: 18px; width: 34px; height: 34px; border: 0; border-radius: 999px; background: transparent; color: var(--u-ink-2); transition: none;
@@ -806,14 +806,14 @@
 :root[data-ui="v3"][data-v7] .modal .kbd-cap.rec,
 :root[data-ui="v3"][data-v7] .modal .kbd-cap.rec:is(:hover, :active):not(:disabled) { background: var(--u-accent); color: var(--u-accent-on); box-shadow: none; }
 :root[data-ui="v3"][data-v7] .modal :is(.act, .toggle, .mside button, .settings-close, .location-grid button):focus-visible { outline: 2px solid var(--u-accent); outline-offset: 2px; }
-:root[data-ui="v3"][data-v7] .modal .link-btn { padding: 0; border: 0; background: none; color: var(--u-accent); font: inherit; text-decoration: underline; text-underline-offset: 2px; cursor: pointer; }
+:root[data-ui="v3"][data-v7] .modal .link-btn { padding: 0; border: 0; background: none; color: var(--u-accent-text); font: inherit; text-decoration: underline; text-underline-offset: 2px; cursor: pointer; }
 
 /* Status chips: neutral; Accessibility's "Allowed" takes the accent on mist (lime is only the code selection). */
 :root[data-ui="v3"][data-v7] .modal :is(.perm-chip, .setting-status) {
   display: inline-block; padding: 7px 11px; border: 0; border-radius: 999px; background: var(--u-fill); color: var(--u-ink-2);
   font: var(--u-w-label) 12.5px/1 var(--u-font); letter-spacing: 0; white-space: nowrap;
 }
-:root[data-ui="v3"][data-v7] .modal .perm-chip--ok { background: var(--u-mist); color: var(--u-accent); }
+:root[data-ui="v3"][data-v7] .modal .perm-chip--ok { background: var(--u-mist); color: var(--u-accent-tint); }
 :root[data-ui="v3"][data-v7] .modal .perm-steps { margin: 8px 0 0; color: var(--u-ink); font: var(--u-w-body) 13px/1.5 var(--u-font); }
 :root[data-ui="v3"][data-v7] .modal .perm-fix { margin-top: 10px; padding: 12px 14px; border: 0; border-radius: 12px; background: var(--u-fill); }
 :root[data-ui="v3"][data-v7] .modal .perm-fix p { margin: 0 0 10px; color: var(--u-ink-2); font: var(--u-w-body) 13px/1.5 var(--u-font); }
@@ -836,7 +836,7 @@
   border: 0; border-radius: 12px; background: var(--u-mist);
 }
 :root[data-ui="v3"][data-v7] .modal .ai-container__intro span { display: contents; color: var(--u-ink); font: var(--u-w-title) 14.5px/1.3 var(--u-font); letter-spacing: 0; }
-:root[data-ui="v3"][data-v7] .modal .ai-container__icon { grid-row: 1; width: 18px; height: 18px; color: var(--u-accent); align-self: center; }
+:root[data-ui="v3"][data-v7] .modal .ai-container__icon { grid-row: 1; width: 18px; height: 18px; color: var(--u-accent-text); align-self: center; }
 :root[data-ui="v3"][data-v7] .modal .ai-container__intro p { grid-column: 2; margin: 0; color: var(--u-ink-2); font: var(--u-w-body) 13px/1.5 var(--u-font); }
 :root[data-ui="v3"][data-v7] .modal .cost-table { border: 1px solid var(--u-line); border-radius: 12px; background: transparent; }
 :root[data-ui="v3"][data-v7] .modal .cost-row { border-top-color: var(--u-line); font: var(--u-w-body) 12.5px/1.3 var(--u-font); }
@@ -858,7 +858,7 @@
 :root[data-ui="v3"][data-v7] .modal .integ-card__body small { color: var(--u-ink-2); font: var(--u-w-label) 12px/1.3 var(--u-font); }
 :root[data-ui="v3"][data-v7] .modal .integ-card__body p { color: var(--u-ink-3); font: var(--u-w-body) 12.5px/1.5 var(--u-font); }
 :root[data-ui="v3"][data-v7] .modal .integration-state { padding: 6px 10px; border: 0; border-radius: 999px; background: var(--u-fill); color: var(--u-ink-2); font: var(--u-w-label) 12px/1 var(--u-font); }
-:root[data-ui="v3"][data-v7] .modal .integration-state:is(.detected, .available) { background: var(--u-mist); color: var(--u-accent); }
+:root[data-ui="v3"][data-v7] .modal .integration-state:is(.detected, .available) { background: var(--u-mist); color: var(--u-accent-tint); }
 
 /* Account & Plan: the plan cards and usage on the same hairline cards. */
 :root[data-ui="v3"][data-v7] .modal .plan-board--compact > .settings-section-label:first-child { margin-top: 28px; }
@@ -902,9 +902,9 @@
 :root[data-ui="v3"][data-v7] .layout .rich-text .codeblock .cb-head { padding: 8px 14px 0; color: var(--u-ink-3); font: var(--u-w-label) var(--u-text-s)/1.2 var(--u-font); }
 /* 658: Copy's box reaches 28 CSS px (24.5 drawn) through padding the negative margin takes back, so the head keeps its size. */
 :root[data-ui="v3"][data-v7] .layout .rich-text .codeblock .cb-head button { margin: -6px -8px; padding: 6px 8px; color: var(--u-ink-3); line-height: 16px; }
-:root[data-ui="v3"][data-v7] .layout .rich-text .codeblock .cb-head button:hover { color: var(--u-accent); }
+:root[data-ui="v3"][data-v7] .layout .rich-text .codeblock .cb-head button:hover { color: var(--u-accent-tint); }
 :root[data-ui="v3"][data-v7] .layout .rich-text .codeblock pre { padding: 8px 14px 12px; color: var(--u-ink); font: var(--u-w-body) 13px/1.65 var(--u-font); }
-:root[data-ui="v3"][data-v7] .layout .rich-text .tk-k { color: var(--u-accent); }
+:root[data-ui="v3"][data-v7] .layout .rich-text .tk-k { color: var(--u-accent-tint); }
 :root[data-ui="v3"][data-v7] .layout .rich-text :is(.tk-s, .tk-n) { color: var(--u-ink-2); }
 :root[data-ui="v3"][data-v7] .layout .rich-text .tk-c { color: var(--u-ink-3); }
 
@@ -943,10 +943,10 @@
   display: grid; gap: 8px; flex: 1; min-width: 0; padding: 16px 20px 12px; border-radius: 16px; background: var(--u-sheet);
   box-shadow: inset 0 0 0 1px var(--u-line), var(--u-shadow);
 }
-:root[data-ui="v3"][data-v7] .layout .chat-assistant__who { color: var(--u-accent); font: var(--u-w-label) var(--u-text-s)/1 var(--u-font); letter-spacing: 0.06em; text-transform: uppercase; }
+:root[data-ui="v3"][data-v7] .layout .chat-assistant__who { color: var(--u-accent-text); font: var(--u-w-label) var(--u-text-s)/1 var(--u-font); letter-spacing: 0.06em; text-transform: uppercase; }
 :root[data-ui="v3"][data-v7] .layout :is(.chat-assistant__body, .chat-assistant .rich-text) { color: var(--u-ink); font: var(--u-w-body) 14px/1.75 var(--u-font); }
 :root[data-ui="v3"][data-v7] .layout .chat-copy { justify-self: start; margin: 0; color: var(--u-ink-3); font: var(--u-w-label) 12px/1 var(--u-font); }
-:root[data-ui="v3"][data-v7] .layout .chat-copy:hover { color: var(--u-accent); }
+:root[data-ui="v3"][data-v7] .layout .chat-copy:hover { color: var(--u-accent-text); }
 :root[data-ui="v3"][data-v7] .layout .chat-composer {
   padding: 14px 16px 10px; border: 0; border-radius: 18px; background: var(--u-glass); -webkit-backdrop-filter: var(--u-blur); backdrop-filter: var(--u-blur);
   box-shadow: inset 0 0 0 1px var(--u-card-rim), 0 0 0 1px var(--u-line), var(--u-shadow);

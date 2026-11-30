@@ -231,7 +231,7 @@ button:disabled, [aria-disabled="true"] { cursor: default; }
 .ob-answer .cite { color: var(--u-ink-3); font-size: var(--u-text-s); }
 .codeblock { border: 1px solid var(--u-line); border-radius: var(--u-radius-field); background: var(--u-code-bg); overflow: hidden; }
 .codeblock .cb-head { display: flex; justify-content: space-between; padding: 4px 10px; border-bottom: 1px solid var(--u-line); color: var(--u-ink-3); font-size: var(--u-text-xs); font-weight: var(--u-w-label); }
-.codeblock .cb-head button { padding: 0; border: 0; background: none; color: var(--u-accent); font-size: var(--u-text-xs); }
+.codeblock .cb-head button { padding: 0; border: 0; background: none; color: var(--u-accent-tint); font-size: var(--u-text-xs); }
 .codeblock pre { margin: 0; padding: 8px 10px; overflow-x: auto; font: var(--u-w-body) 12px/18px var(--u-font-mono); }
 .tk-k { color: var(--p-lilac); }
 .tk-s { color: var(--p-string); }
@@ -321,7 +321,7 @@ button:disabled, [aria-disabled="true"] { cursor: default; }
   color: var(--u-ink-2); font-size: 12px; animation: toastIn 200ms var(--u-ease) both;
 }
 .ob-toast.is-leaving { animation: toastOut 160ms var(--u-ease) both; }
-.ob-toast__tick { color: var(--u-accent); }
+.ob-toast__tick { color: var(--u-accent-text); }
 @keyframes toastIn { from { opacity: 0; transform: translateY(8px); } }
 @keyframes toastOut { to { opacity: 0; transform: translateY(4px); } }
 
@@ -392,7 +392,7 @@ button:disabled, [aria-disabled="true"] { cursor: default; }
 .ob-paste:focus { outline: none; border-color: var(--u-accent); }
 .ob-progress { display: flex; flex-wrap: wrap; gap: 6px; color: var(--u-ink-3); font-size: var(--u-text-xs); }
 .ob-progress span { padding: 2px 8px; border: 1px solid var(--u-line); border-radius: var(--u-radius-chip); }
-.ob-progress .on { border-color: var(--u-accent); color: var(--u-accent); }
+.ob-progress .on { border-color: var(--u-accent); color: var(--u-accent-text); }
 .ob-preview { justify-self: stretch; max-height: 160px; overflow: auto; border: 1px solid var(--u-line); border-radius: var(--u-radius-field); background: var(--u-code-bg); }
 .ob-preview pre { margin: 0; padding: 8px 12px; font: var(--u-w-body) 12px/18px var(--u-font-mono); }
 
@@ -405,7 +405,7 @@ button:disabled, [aria-disabled="true"] { cursor: default; }
 .ob .consent-form__row input { border-color: var(--u-ink-3); }
 .ob .consent-form__row input:checked { border-color: var(--u-accent); background: var(--u-accent); }
 .ob .consent-form__row input::after { border-color: var(--u-accent-on); }
-.ob .consent-form__row a { color: var(--u-accent); }
+.ob .consent-form__row a { color: var(--u-accent-text); }
 /* The agreement's actions stay in sight above the tabs however long the form is (Design S-1 MUST 2): pinned to the
    scroll area's bottom edge with a hairline on top; the form scrolls under them. The sheet, not the pane's glass: a
    blur nested inside the pane's own blur hardly blurs, so text under the buttons stayed readable through them. */
