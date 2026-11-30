@@ -184,6 +184,41 @@ test('an auto-mode capture asks for Suggested fixes on its explanation only; fol
   assert.equal(reviewBodies().at(-1)?.suggestFixes, undefined, 'a pressed capture');
 });
 
+test('a select-anywhere or auto-mode capture asks for dot points on its explanations, and More detail sends them back with the flag; follow-ups, Test me and pressed captures never', async () => {
+  received.length = 0;
+  const { win } = panel();
+  const auto: ReviewSession = { ...session('beginner'), suggestFixes: true, points: true };
+  const points = '- Waits for input to go quiet\n- `timer = setTimeout(() => fn(...args), wait);` restarts the wait\n- Only the last call runs\n\nNot sure: what calls it.';
+  reviewEvents = [{ type: 'token', text: points }, { type: 'done', model: 'test', mock: false }];
+  try {
+    await runReview(win, auto, { level: 'beginner' });
+  } finally {
+    reviewEvents = null;
+  }
+  assert.equal(reviewBodies().at(-1)?.points, true);
+  assert.equal(reviewBodies().at(-1)?.suggestFixes, true, 'with Suggested fixes after the points');
+  assert.equal(reviewBodies().at(-1)?.detail, 'short');
+  await runReview(win, auto, { level: 'beginner', moreDetail: true });
+  const detail = reviewBodies().at(-1);
+  assert.equal(detail?.detail, 'full');
+  assert.equal(detail?.shortAnswer, points, 'the points go back as the short answer');
+  assert.equal(detail?.points, true, 'so More detail opens with the sentences they replaced');
+  assert.equal(detail?.suggestFixes, undefined);
+  await runReview(win, auto, { level: 'beginner', question: 'Why wait?' });
+  assert.equal(reviewBodies().at(-1)?.points, undefined, 'a follow-up');
+  await runReview(win, auto, { level: 'advanced' });
+  assert.equal(reviewBodies().at(-1)?.points, true, 'another depth is still this selection\'s explanation');
+  await runReview(win, auto, { level: 'advanced', variant: 'different' });
+  assert.equal(reviewBodies().at(-1)?.points, true, 'so is Explain differently');
+  await startComprehension(win, auto);
+  assert.ok(received.filter((r) => r.path === '/api/v1/comprehension').every((r) => r.body.points === undefined), 'Test me');
+  const pressed = session('beginner');
+  await runReview(win, pressed, { level: 'beginner' });
+  assert.equal(reviewBodies().at(-1)?.points, undefined, 'a pressed capture');
+  await runReview(win, pressed, { level: 'beginner', moreDetail: true });
+  assert.equal(reviewBodies().at(-1)?.points, undefined, 'its More detail');
+});
+
 test('an explanation counts as in flight from its start until its answer ends', async () => {
   const { win } = panel();
   let during: boolean | null = null;

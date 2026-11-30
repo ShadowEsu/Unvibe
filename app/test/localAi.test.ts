@@ -80,4 +80,46 @@ describe('localAi prompt boundaries', () => {
       assert.equal(buildLocalUserPrompt({ ...payload, suggestFixes: true }), buildLocalUserPrompt(payload));
     }
   });
+
+  it('with your own key, dot points swap only the paragraph rules and the task line, on the short selection answer; More detail after them opens with sentences', () => {
+    const base = { scope: 'selection', level: 'beginner', context: { language: 'ts', projectStructure: [], imports: [], code: 'let x = 1;' } } as unknown as ReviewRequestPayload;
+    const short = { ...base, detail: 'short' } as ReviewRequestPayload;
+    const fixes = { ...short, suggestFixes: true } as ReviewRequestPayload;
+    const more = { ...base, detail: 'full', shortAnswer: '- Sets `x` to 1\n- `let x = 1;` declares it' } as ReviewRequestPayload;
+    const kinds = [short, fixes, base, more, { ...base, question: 'why?' }, { ...short, scope: 'diff' }, { ...more, question: 'why?' }] as ReviewRequestPayload[];
+    // Old clients send no flag (or false): the prompts are the same as before, byte for byte.
+    for (const payload of kinds) {
+      for (const flag of [undefined, false, 'true', 1, {}] as unknown[]) {
+        assert.equal(buildLocalSystemPrompt({ ...payload, points: flag } as ReviewRequestPayload), buildLocalSystemPrompt(payload));
+        assert.equal(buildLocalUserPrompt({ ...payload, points: flag } as ReviewRequestPayload), buildLocalUserPrompt(payload));
+      }
+    }
+    for (const payload of [base, { ...base, question: 'why?' }, { ...short, scope: 'diff' }, { ...more, question: 'why?' }] as ReviewRequestPayload[]) {
+      assert.equal(buildLocalSystemPrompt({ ...payload, points: true }), buildLocalSystemPrompt(payload), 'ignored off the short selection answer and More detail');
+      assert.equal(buildLocalUserPrompt({ ...payload, points: true }), buildLocalUserPrompt(payload));
+    }
+
+    const paragraph = buildLocalSystemPrompt(short).split('\n');
+    const points = buildLocalSystemPrompt({ ...short, points: true }).split('\n');
+    const at = paragraph.findIndex((line) => line.startsWith('Answer in 2 to 4 short, plain sentences'));
+    assert.ok(at > 0);
+    assert.match(paragraph[at + 1]!, /^No headings, no bullets, no lists/);
+    assert.match(paragraph[at + 2]!, /^If part of it depends on code you cannot see/);
+    assert.deepEqual([...points.slice(0, at), ...points.slice(at + 5)], [...paragraph.slice(0, at), ...paragraph.slice(at + 3)], 'every other line stays, in order');
+    assert.match(points[at]!, /^Answer with 3 to 5 points, each on its own line starting with "- ", in this order: what the code does; the key line;/);
+    assert.match(points[at + 1]!, /^The key line point starts with the most important line of the selected code, copied exactly, in single backticks/);
+    assert.match(points[at + 2]!, /about 7 words, never more than 10/);
+    assert.match(points[at + 3]!, /^No headings, no bold, no code blocks, no cite markers, nothing before or between the points\./);
+    assert.match(points[at + 4]!, /add one line after the points, not starting with "- ", that starts with "Not sure:"/);
+    assert.ok(points.every((line) => !line.includes('\u2014') || paragraph.includes(line)), 'no em dash in the new rules');
+    assert.equal(buildLocalUserPrompt({ ...short, points: true }), buildLocalUserPrompt(short).replace(/Say what this code does in 2 to 4 plain sentences\.$/, 'Say what this code does in 3 to 5 short points.'));
+
+    const withFixes = buildLocalSystemPrompt({ ...fixes, points: true }).split('\n');
+    assert.ok(withFixes.findIndex((line) => line.includes('"### Suggested fixes"')) > withFixes.findIndex((line) => line.includes('"Not sure:"')), 'the fixes rules come after the "Not sure:" rule');
+    assert.match(buildLocalUserPrompt({ ...fixes, points: true }), /## Task\nSay what this code does in 3 to 5 short points, then end with the Suggested fixes section\.$/);
+
+    assert.equal(buildLocalSystemPrompt({ ...more, points: true }), buildLocalSystemPrompt(more), 'More detail keeps its full rules');
+    assert.equal(buildLocalUserPrompt({ ...more, points: true }), `${buildLocalUserPrompt(more)}\nStart with 2 to 4 plain sentences on what the code does.`);
+    assert.equal(buildLocalUserPrompt({ ...base, detail: 'full', points: true } as ReviewRequestPayload), buildLocalUserPrompt({ ...base, detail: 'full' } as ReviewRequestPayload), 'no short answer sent back: no extra line');
+  });
 });

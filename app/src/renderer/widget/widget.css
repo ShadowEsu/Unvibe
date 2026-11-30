@@ -271,6 +271,14 @@ button:disabled, [aria-disabled="true"] { cursor: default; }
 .short-answer { display: grid; gap: 8px; }
 .short-answer__unsure { color: var(--u-ink-2); }
 .short-answer__unsure p { margin: 0; }
+/* Dot points (ledger 655): a real list without browser bullets. Each point's marker is a 5 px dot in the accent text
+   colour, centred on the first line's x-height (vertical-align: middle is the baseline plus half the x-height); a 16 px
+   hanging indent; 6 px between points; the answer's font and line-height carry through. A point is never clipped
+   (MUST-655a), and code in it wraps, the chip keeping its padding and corners on each line, never an ellipsis (MUST-655c). */
+.short-answer__points { display: grid; gap: 6px; margin: 0; padding: 0; list-style: none; }
+.short-answer__points li { padding-left: 16px; text-indent: -16px; color: var(--u-ink); }
+.short-answer__points li::before { content: ''; display: inline-block; width: 5px; height: 5px; margin-right: 11px; border-radius: 50%; background: var(--u-accent-text); vertical-align: middle; }
+.short-answer__points code.inline { overflow-wrap: anywhere; -webkit-box-decoration-break: clone; box-decoration-break: clone; }
 .more-detail { display: grid; gap: 8px; justify-items: start; }
 .more-detail__body { justify-self: stretch; animation: viewIn 150ms var(--u-ease) both; }
 
