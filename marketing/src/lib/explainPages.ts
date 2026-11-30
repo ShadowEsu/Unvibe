@@ -3035,6 +3035,144 @@ KeyError: 'qty'`,
       "A quick fix can hide the problem instead of solving it. `item.get(\"qty\")` only moved the crash, to `TypeError: unsupported operand type(s) for *: 'int' and 'NoneType'`. `item.get(\"qty\", 1)` stopped the error but printed `A2 4`, counting 3 items as 1 without a word. Reading `quantity` when `qty` is missing printed the right `A2 12`.",
   },
   {
+    id: "python-modulenotfound",
+    fileName: "import-error.txt",
+    sampleIsOutput: true,
+    published: "2026-11-29",
+    heading: "Python import errors",
+    title: "No module named 'requests': ModuleNotFoundError",
+    related: ["python", "python-traceback", "pip-error", "requirements-txt"],
+    lead: "Paste a Python ModuleNotFoundError, such as \"No module named 'requests'\", and Vibe explains it in plain English: which Python ran your script, where the package went and how a virtual environment keeps the two together.",
+    description:
+      "Paste ModuleNotFoundError: No module named 'requests' and get it explained in plain English, free online. The sample is a Python script crash.",
+    sampleSummary: "What a terminal showed when a short weather script that imports requests ran with the system Python 3.14.7, which doesn't have requests: the traceback, then which python3 ran and what happened when pip was asked through it.",
+    sample: `$ python3 weather.py
+Traceback (most recent call last):
+  File "/home/dev/weather/weather.py", line 1, in <module>
+    import requests
+ModuleNotFoundError: No module named 'requests'
+$ command -v python3
+/usr/bin/python3
+$ python3 -m pip install requests
+/usr/bin/python3: No module named pip`,
+    shows: [
+      {
+        concept: "the message",
+        text: "`ModuleNotFoundError: No module named 'requests'` means the Python that ran the script looked for a package called requests and didn't find one. The traceback has one frame, line 1, `import requests`, so nothing after it ran; the run ended with exit code 1. The name in quotes is the name in the import line, which is what Python searched for.",
+      },
+      {
+        concept: "which Python ran",
+        text: "`command -v python3` printed `/usr/bin/python3` and `sys.prefix` printed `/usr`: the system Python. On this test system it has no pip at all: `pip install requests` answered `pip: command not found` with exit code 127, and `python3 -m pip install requests` answered `/usr/bin/python3: No module named pip`. Packages for this project need a Python of their own.",
+      },
+      {
+        concept: "a virtual environment",
+        text: "`python3 -m venv .venv` made one in the project folder, and `.venv/bin/python -m pip install` with the requirements file put requests 2.34.2 in it. `.venv/bin/python weather.py` then printed the 3 days, starting `Mon 30 Nov: high 14C, cloudy`, with exit code 0. Running pip as `python -m pip` through the same Python that runs the script keeps the package and the script together.",
+      },
+      {
+        concept: "the venv not in use",
+        text: "With the venv in place, `python3 weather.py` still failed with the same error: plain `python3` was still the system one. After `. .venv/bin/activate`, `command -v python3` printed `/home/dev/weather/.venv/bin/python3` and the script printed the forecast with exit code 0. A venv only counts for the commands that use its Python.",
+      },
+    ],
+    notes: [
+      "Run with Python 3.14.7 and pip 26.2.1 on Linux in a test folder mounted at /home/dev/weather, which is why the paths start with `/home/dev/weather`. On your computer they show where your own file is. The forecast came from Python's `http.server` on the same machine.",
+      "The name in the error is the import name, not always the package name. `import yaml` failed with `No module named 'yaml'`, `pip install yaml` failed with `No matching distribution found for yaml`, and installing `PyYAML` made the script print `Lisbon`.",
+    ],
+    watchOut:
+      "Installing again doesn't help when the script names another Python. With the venv activated, pip ended with `Successfully installed` and listed requests-2.34.2, yet `./weather.py` still failed with `No module named 'requests'`, because its first line was `#!/usr/bin/python3`, the system Python. With `#!/usr/bin/env python3` as the first line, the same command printed the forecast with exit code 0.",
+  },
+  {
+    id: "git-push-rejected",
+    fileName: "push-error.txt",
+    sampleIsOutput: true,
+    published: "2026-11-29",
+    heading: "git push errors",
+    title: "git push rejected (fetch first): what it means",
+    related: ["git-rebase", "git-merge-conflict", "git-log", "git-diff"],
+    lead: "Paste a git push error, such as \"! [rejected] main -> main (fetch first)\", and Vibe explains it in plain English: what the remote has that your copy doesn't, and how to bring it in without deleting anyone's work.",
+    description:
+      "Paste a git push error like ! [rejected] main -> main (fetch first) and get it explained in plain English, free online. The sample is a rejected push.",
+    sampleSummary: "What git 2.55.0 printed when a clone of a small blog pushed a new post after a second clone had already pushed a README change: the remote, the rejected branch, the error and git's hints.",
+    sample: `$ git push
+To /home/dev/remote/blog.git
+ ! [rejected]        main -> main (fetch first)
+error: failed to push some refs to '/home/dev/remote/blog.git'
+hint: Updates were rejected because the remote contains work that you do not
+hint: have locally. This is usually caused by another repository pushing to
+hint: the same ref. If you want to integrate the remote changes, use
+hint: 'git pull' before pushing again.
+hint: See the 'Note about fast-forwards' in 'git push --help' for details.`,
+    shows: [
+      {
+        concept: "the message",
+        text: "`! [rejected]` with `(fetch first)` means the remote's main has a commit this copy has never seen, so git refused to replace it, and the push ended with exit code 1. The `To` line names the remote, here `/home/dev/remote/blog.git`. The hints say what to do: bring in the other work with `git pull` before pushing again.",
+      },
+      {
+        concept: "fetch first or non-fast-forward",
+        text: "`git fetch` then `git status` said `Your branch and 'origin/main' have diverged,` with 1 different commit on each side: this copy's `Add the second post` and the other clone's `Reword the README`. `git log --oneline --graph --all` drew the 2 lines splitting after `Start the blog`. Pushing again after the fetch failed with `(non-fast-forward)` instead: the same problem, now that git knows the other commit.",
+      },
+      {
+        concept: "rebase, then push",
+        text: "`git pull --rebase` put the local commit on top of the remote one and printed `Successfully rebased and updated refs/heads/main.`, then `git push` printed `2e23ad4..16d8d0d` with exit code 0. The log now shows 3 commits in a row, with `Reword the README` kept. The local commit got a new hash, `16d8d0d` instead of `3d47844`, because a rebase rewrites it.",
+      },
+      {
+        concept: "divergent branches",
+        text: "Plain `git pull` stopped with `fatal: Need to specify how to reconcile divergent branches.` and exit code 128. Its hints list 3 settings, `pull.rebase false` to merge, `pull.rebase true` to rebase and `pull.ff only`, and say `--rebase` on the command line works for one pull, which is what the fix above used.",
+      },
+    ],
+    notes: [
+      "Run with git 2.55.0 on Linux in a test folder mounted at /home/dev, with a local repository at `/home/dev/remote/blog.git` standing in for GitHub, which is why the `To` line shows that path. On your computer it shows your own remote's address.",
+      "When both copies changed the same line, the push failed with the same `(fetch first)`, and `git pull --rebase` stopped with `CONFLICT (content): Merge conflict in posts/hello.md`, leaving both versions in the file between `<<<<<<< HEAD` and `>>>>>>>` lines. Git's hint says to fix the file, `git add` it and run `git rebase --continue`.",
+    ],
+    watchOut:
+      "`git push --force` makes the error go away by deleting the other work. It printed `(forced update)` with exit code 0, and origin/main then held only `Add the second post` and `Start the blog`: the other clone's `Reword the README` commit was gone from the remote, and `git pull` in that clone failed with the divergent-branches error. When an AI tool suggests --force for this error, fetch and read the other commit first.",
+  },
+  {
+    id: "typescript-errors",
+    fileName: "tsc-errors.txt",
+    sampleIsOutput: true,
+    published: "2026-11-29",
+    heading: "TypeScript errors",
+    title: "TypeScript TS2322, TS2345, TS2339 errors explained",
+    related: ["typescript", "tsconfig", "js-typeerror", "npm-scripts"],
+    lead: "Paste a TypeScript error, such as \"Type 'string' is not assignable to type 'number'\", and Vibe explains it in plain English: what the error code means, which value doesn't fit and why the code still runs without the check.",
+    description:
+      "Paste TypeScript errors like TS2322, TS2345 and TS2339 from tsc and get them explained in plain English, free online. The sample is a failed typecheck.",
+    sampleSummary: "What TypeScript 5.9.3 printed when `npm run typecheck` ran `tsc --noEmit` on a short invoice script with strict mode on: 3 errors, each with the file, line, column, error code and message.",
+    sample: `$ npm run typecheck
+
+> invoice@1.0.0 typecheck
+> tsc --noEmit
+
+src/invoice.ts(16,28): error TS2322: Type 'string' is not assignable to type 'number'.
+src/invoice.ts(24,31): error TS2345: Argument of type 'number | undefined' is not assignable to parameter of type 'number'.
+  Type 'undefined' is not assignable to type 'number'.
+src/invoice.ts(25,36): error TS2339: Property 'total' does not exist on type 'Invoice'.`,
+    shows: [
+      {
+        concept: "reading tsc output",
+        text: "Each error line is the file, (line,column), the error code and the message: `src/invoice.ts(16,28): error TS2322` points at line 16, column 28, the `\"12000\"` price. `npm run typecheck` ran `tsc --noEmit`, which printed 3 errors and ended with exit code 2. The code, such as TS2322, names the kind of mistake; the message after it gives this case.",
+      },
+      {
+        concept: "the 3 codes",
+        text: "TS2322: a value doesn't match its declared type, here the text `\"12000\"` where LineItem says `price: number`. TS2345: an argument doesn't match the parameter; `discount?: number` can be undefined, and `money` takes only a number. TS2339: the code reads a property the type doesn't have, `invoice.total`; Invoice has only id, items and discount.",
+      },
+      {
+        concept: "the fix that worked",
+        text: "The price became the number 12000, the discount call became `money(invoice.discount ?? 0)`, and the total is now worked out as `subtotal - (invoice.discount ?? 0)` instead of read from a property that doesn't exist. tsc printed nothing, and `node src/invoice.ts` printed `Subtotal $174.00` and `Total $174.00` with exit code 0.",
+      },
+      {
+        concept: "Node.js runs it anyway",
+        text: "Node.js 25.7.0 ran the unfixed file without a word about types: `node src/invoice.ts` printed `Subtotal $12000240030.00`, `Discount $NaN` and `Total $NaN` with exit code 0. The text price was joined to the tax as text, and the next item's total was added to the end of it. Node.js runs the JavaScript and ignores the types; only tsc checks them.",
+      },
+    ],
+    notes: [
+      "Run with TypeScript 5.9.3, Node.js 25.7.0 and npm 11.10.1 on Linux in a test folder mounted at /home/dev/invoice, with `\"strict\": true` in tsconfig.json. tsc prints paths from the project folder, so yours start with your own folder names.",
+      "With `--pretty`, tsc printed in color, each error as `src/invoice.ts:16:28 - error TS2322`, then the line with `~~~~~` under the value, and for TS2322 also the line where `price` is declared. It ended with `Found 3 errors in the same file, starting at: src/invoice.ts:16`.",
+    ],
+    watchOut:
+      "Silencing the errors keeps the wrong numbers. With `\"12000\" as any`, `invoice.discount!` and a `// @ts-ignore` line, tsc printed nothing, and the run printed the same `Subtotal $12000240030.00`, `Discount $NaN` and `Total $NaN` with exit code 0. When an AI tool fixes type errors this way, run the code and read what it prints.",
+  },
+  {
     id: "package-lock",
     fileName: "package-lock.json",
     sampleIsOutput: true,
@@ -3092,6 +3230,163 @@ KeyError: 'qty'`,
     ],
     watchOut:
       "Deleting the lock to make an error go away quietly changes your versions. With the lock gone, `npm install` picked `ms` 2.1.3, the newest version in the `^2.1.1` range, not the 2.1.1 the project had been running. Commit package-lock.json, and use `npm ci` on servers and in CI so they install what you tested.",
+  },
+  {
+    id: "eacces",
+    fileName: "eacces.txt",
+    sampleIsOutput: true,
+    published: "2026-11-29",
+    heading: "EACCES errors",
+    title: "EACCES: permission denied on port 80 or a file",
+    related: ["lsof", "chmod", "systemd", "npm-error"],
+    lead: "Paste a Node.js EACCES error, such as \"listen EACCES: permission denied 0.0.0.0:80\", and Vibe explains it in plain English: what the program asked the system for, why the system refused and what to change instead of running it as root.",
+    description:
+      "Paste Error: listen EACCES: permission denied 0.0.0.0:80 and get it explained in plain English, free online. The sample is a Node.js server crash.",
+    sampleSummary: "What Node.js 25.7.0 printed when a small status server, run as an ordinary user, tried to listen on port 80: the unhandled error event, the error with the address, the stack and the error's fields. Left out of the box: 6 stack lines from Node.js's own module loader, between `server.js:12:8` and `Emitted 'error' event`.",
+    sample: `$ node server.js
+node:events:486
+      throw er; // Unhandled 'error' event
+      ^
+
+Error: listen EACCES: permission denied 0.0.0.0:80
+    at Server.setupListenHandle [as _listen2] (node:net:1986:21)
+    at listenInCluster (node:net:2065:12)
+    at Server.listen (node:net:2170:7)
+    at Object.<anonymous> (/home/dev/status-app/server.js:12:8)
+Emitted 'error' event on Server instance at:
+    at emitErrorNT (node:net:2044:8)
+    at process.processTicksAndRejections (node:internal/process/task_queues:90:21) {
+  code: 'EACCES',
+  errno: -13,
+  syscall: 'listen',
+  address: '0.0.0.0',
+  port: 80
+}
+
+Node.js v25.7.0`,
+    shows: [
+      {
+        concept: "the message",
+        text: "`Error: listen EACCES: permission denied 0.0.0.0:80` means the system refused the `listen` call: the program asked to open port 80 on every IPv4 address and wasn't allowed to. The fields at the end say the same in parts: `code: 'EACCES'`, `syscall: 'listen'` and `port: 80`. The one line from the project is `/home/dev/status-app/server.js:12:8`, the `server.listen` call; the run ended with exit code 1.",
+      },
+      {
+        concept: "why port 80",
+        text: "`id -u` printed `1000`: an ordinary user, not root. On this Linux system the lowest port an ordinary user may open is `1024`, read from `/proc/sys/net/ipv4/ip_unprivileged_port_start`. Port 80 is below that, so the listen was refused for this user.",
+      },
+      {
+        concept: "the second EACCES",
+        text: "With `PORT=8080` the server started and printed `status app on port 8080`, but the first request crashed it with another EACCES: `Error: EACCES: permission denied, open '/var/log/status-app.log'`. The folder is `drwxr-xr-x 9 root root`, so only root can create files in it. curl got `curl: (52) Empty reply from server` and the server ended with `node exit: 1`.",
+      },
+      {
+        concept: "the fix that worked",
+        text: "With `PORT=8080 LOG_FILE=./status.log`, the server printed `status app on port 8080`, curl got `status: ok`, and status.log got the request, `GET /`. Both settings come from environment variables that server.js already reads, so no code changed and nothing needed root.",
+      },
+    ],
+    notes: [
+      "Run with Node.js 25.7.0 and npm 11.10.1 on Linux as user 1000, in a test folder mounted at /home/dev/status-app, which is why the paths start with `/home/dev/status-app`. On your computer they show where your own file is. For the log runs the real /var/log was mounted writable, so the refusal came from its owner and permissions, not from a read-only test setup.",
+      "`npm start` printed the same error, with the same stack, after its `> node server.js` line, and also ended with exit code 1.",
+    ],
+    watchOut:
+      "An error handler that logs and carries on hides the crash. With `server.on('error'` printing `server error: EACCES, carrying on`, node ended with `node exit: 0` and nothing listening, and curl got `Failed to connect to 127.0.0.1:80`. A clean exit code here meant the server never started.",
+  },
+  {
+    id: "ssl-certificate-error",
+    fileName: "certificate-error.txt",
+    sampleIsOutput: true,
+    published: "2026-11-29",
+    heading: "TLS certificate errors",
+    title: "unable to get local issuer certificate, explained",
+    related: ["curl", "http-headers", "env", "javascript"],
+    lead: "Paste a certificate error, such as \"unable to get local issuer certificate\", and Vibe explains it in plain English: which certificate couldn't be traced to one you trust, and how to fix the trust without switching checks off.",
+    description:
+      "Paste unable to get local issuer certificate or CERT_HAS_EXPIRED and get it explained in plain English, free online. The sample is a failed Node.js fetch.",
+    sampleSummary: "What Node.js 25.7.0 printed when a short price report fetched from a local HTTPS server whose certificate came from a private certificate authority: fetch failed, the cause, its stack and the code. The server was started first; its command is left out.",
+    sample: `$ node report.mjs
+node:internal/modules/run_main:107
+    triggerUncaughtException(
+    ^
+
+[TypeError: fetch failed] {
+  [cause]: Error: unable to get local issuer certificate
+      at TLSSocket.onConnectSecure (node:internal/tls/wrap:1648:34)
+      at TLSSocket.emit (node:events:508:20)
+      at TLSSocket._finishInit (node:internal/tls/wrap:1094:8)
+      at ssl.onhandshakedone (node:internal/tls/wrap:880:12) {
+    code: 'UNABLE_TO_GET_ISSUER_CERT_LOCALLY'
+  }
+}
+
+Node.js v25.7.0`,
+    shows: [
+      {
+        concept: "the message",
+        text: "`TypeError: fetch failed` only says the request didn't complete; the reason is under `[cause]`: `unable to get local issuer certificate`, code `UNABLE_TO_GET_ISSUER_CERT_LOCALLY`. Node.js couldn't trace the server's certificate back to a certificate authority it trusts, so no data came back and the run ended with exit code 1. curl failed on the same address with `curl: (60)` and `unable to get local issuer certificate (20)`.",
+      },
+      {
+        concept: "the chain",
+        text: "`openssl s_client` listed what the server sent: `0 s:CN=localhost`, issued by `Dev Proxy CA`, and `1 s:CN=Dev Proxy CA`, issued by `Dev Root CA`. Dev Root CA wasn't among the trusted roots, and openssl ended with `Verify return code: 20 (unable to get local issuer certificate)`. The server sent its own certificate and the one between; the root at the top has to be one the client already trusts.",
+      },
+      {
+        concept: "the fix that worked",
+        text: "`NODE_EXTRA_CA_CERTS=certs/root.pem` added that root to the ones Node.js trusts, and the report printed `Coffee: $3.50` and `Bagel: $2.25` with exit code 0. For curl, `--cacert certs/root.pem`, which checks against that file instead of curl's default list, worked too. Get the root certificate from whoever runs the server or proxy.",
+      },
+      {
+        concept: "expired certificates",
+        text: "With the root trusted, an expired certificate failed differently: `certificate has expired`, code `CERT_HAS_EXPIRED`, and curl said `certificate has expired (10)`. That certificate's end date was 1 Feb 2025. Trusting more roots doesn't change this one; the server needs a new certificate.",
+      },
+    ],
+    notes: [
+      "Run with Node.js 25.7.0, OpenSSL 3.6.3 and curl 8.21.0 on Linux, against a local HTTPS server in a test folder mounted at /home/dev/shop. Each run made a new private chain: Dev Root CA signed Dev Proxy CA, which signed the localhost certificate.",
+      "When the server sent only its own certificate, without Dev Proxy CA, Node.js said `unable to verify the first certificate` with code `UNABLE_TO_VERIFY_LEAF_SIGNATURE`, and suggested `--use-system-ca` in case the root is installed in the system's certificate store.",
+    ],
+    watchOut:
+      "`NODE_TLS_REJECT_UNAUTHORIZED=0` makes the error go away by turning certificate checks off for the whole process. Node.js printed a warning that this `makes TLS connections and HTTPS requests insecure`, then the prices, with exit code 0. Against the expired certificate it printed the prices too: with checks off, no certificate problem is reported at all.",
+  },
+  {
+    id: "python-indentationerror",
+    fileName: "indent-error.txt",
+    sampleIsOutput: true,
+    published: "2026-11-29",
+    heading: "Python indent errors",
+    title: "IndentationError: unexpected indent in Python",
+    related: ["python-traceback", "python", "pyproject-toml", "yaml"],
+    lead: "Paste a Python indentation error, such as IndentationError: unexpected indent, and Vibe explains it in plain English: which line Python stopped at, what the whitespace around it really is and how to line it up.",
+    description:
+      "Paste a Python IndentationError or TabError and get it explained in plain English, free online. The sample is an unexpected indent from a pasted line.",
+    sampleSummary: "What Python 3.14 printed when a package's module had one pasted line indented deeper than the line above it: the import that loaded the file, the file and line, the line itself and the error.",
+    sample: `$ python3 -m invoices march.csv
+Traceback (most recent call last):
+  File "<frozen runpy>", line 203, in _run_module_as_main
+  File "<frozen runpy>", line 88, in _run_code
+  File "/home/dev/billing/invoices/__main__.py", line 3, in <module>
+    from invoices.totals import invoice_total
+  File "/home/dev/billing/invoices/totals.py", line 9
+    total += qty * float(row["price"])
+IndentationError: unexpected indent`,
+    shows: [
+      {
+        concept: "the message",
+        text: "`IndentationError: unexpected indent` means a line starts further right than Python allows at that point. Python reads indentation as structure, so `line 9` of totals.py looked like the start of a new block when nothing above it opened one. The file never ran: the error came while `from invoices.totals import invoice_total` was loading it.",
+      },
+      {
+        concept: "seeing the whitespace",
+        text: "`cat -A` prints whitespace exactly, with `^I` for a tab and `$` at each line end. Line 8, `qty = int(row[\"qty\"])`, starts after 12 spaces and line 9 after 16, so line 9 sat one level deeper than line 8, which doesn't open a block.",
+      },
+      {
+        concept: "the fix that worked",
+        text: "Moving line 9 left to the same 12 spaces as line 8 put it back inside the loop, and the script printed `march.csv: total 90.00`, the sum of all 3 rows, exit code 0.",
+      },
+      {
+        concept: "tabs and spaces",
+        text: "With line 9 indented by two tabs instead, Python stopped with `TabError: inconsistent use of tabs and spaces in indentation`, and `cat -A` showed `^I^Itotal`. Python stops when a line's level would depend on how wide a tab is, so it won't mix tab and space indents in one block.",
+      },
+    ],
+    notes: [
+      "Run with Python 3.14.7 on Linux, as `python3 -m invoices march.csv` in a test folder mounted at /home/dev/billing. The two `<frozen runpy>` lines come from running a package with -m.",
+      "When the pasted lines lost all their indent, Python named the line above the problem: `IndentationError: expected an indented block after 'for' statement on line 7`, reported at line 8, the first line that should have been inside the loop.",
+    ],
+    watchOut:
+      "Replacing every tab with 4 spaces makes the TabError go away, but here the two tabs became 8 spaces, the `for` line's own level. The line moved out of the loop, no error appeared, and the script printed `march.csv: total 45.00`, only the last row, instead of 90.00.",
   },
   {
     id: "prisma-schema",
@@ -3153,6 +3448,171 @@ model Post {
       "Changing this file doesn't change your database. The tables only change when you run a command such as `prisma migrate dev` or `prisma db push`, and your app's query code only changes when `prisma generate` runs. Before applying a migration, read the SQL it will run: making `name` required became `\"name\" TEXT NOT NULL`, which a table that already has users without a name can't hold.",
   },
   {
+    id: "js-not-a-function",
+    fileName: "report-error.txt",
+    sampleIsOutput: true,
+    published: "2026-11-29",
+    heading: "“is not a function” errors",
+    title: "TypeError: x is not a function in JavaScript",
+    related: ["js-typeerror", "javascript", "json", "http-headers"],
+    lead: "Paste a JavaScript error, such as TypeError: orders.map is not a function, and Vibe explains it in plain English: what the value really was, where it came from and why calling it failed.",
+    description:
+      "Paste a TypeError: x is not a function from Node.js or the browser and get it explained in plain English. The sample is .map on an API reply object.",
+    sampleSummary: "What Node.js 25 printed when a report script called .map on an API reply that was an object holding an orders array: the line with a caret, the error and the stack. The test API was started first; its command is left out.",
+    sample: `$ node report.js
+/home/dev/orders-report/report.js:4
+  return orders.map((o) => \`\${o.id}  \${o.customer.padEnd(8)} \${o.total.toFixed(2)}\`).join("\\n");
+                ^
+
+TypeError: orders.map is not a function
+    at renderOrders (/home/dev/orders-report/report.js:4:17)
+    at main (/home/dev/orders-report/report.js:10:15)
+    at process.processTicksAndRejections (node:internal/process/task_queues:104:5)
+
+Node.js v25.7.0`,
+    shows: [
+      {
+        concept: "the message",
+        text: "`TypeError: orders.map is not a function` means the code called `orders.map` as a function, but the value in orders had nothing called map. Arrays have one; this value wasn't an array. The caret and `report.js:4:17` mark the call. `at main (/home/dev/orders-report/report.js:10:15)` is the line that passed the value in; it came from `await res.json()` on line 9.",
+      },
+      {
+        concept: "what arrived",
+        text: "Logging the reply showed `object false [ 'page', 'total_pages', 'orders' ]`: an object, not an array, with the list one level down under orders. Paged APIs often wrap their list with page details like this.",
+      },
+      {
+        concept: "the fix that worked",
+        text: "Mapping over `body.orders` instead printed the 3 rows, starting with `A1041  Acme Co  120.50`, exit code 0.",
+      },
+      {
+        concept: "res.json",
+        text: "In a server written with plain `node:http`, `res.json(orders)` crashed with `TypeError: res.json is not a function` on the first request, and curl got `Empty reply from server`. `res.json` comes from Express; the response object in node:http doesn't have it.",
+      },
+    ],
+    notes: [
+      "Run with Node.js 25.7.0 on Linux, against Python's http.server serving api/orders.json on 127.0.0.1:8000, in a test folder mounted at /home/dev/orders-report.",
+      "`const formatTotal = require(\"./format\")` on a file ending in `module.exports = { formatTotal };` gave `TypeError: formatTotal is not a function`: require returned an object holding the function, not the function itself.",
+    ],
+    watchOut:
+      "Guarding with `Array.isArray(orders) ? orders : []` stops the crash, but the script then printed `0 orders` and an empty list, exit code 0. The 3 orders were still in the reply under orders; the guard hid them instead of reading them.",
+  },
+  {
+    id: "npm-eresolve",
+    fileName: "eresolve.txt",
+    sampleIsOutput: true,
+    published: "2026-11-29",
+    heading: "npm ERESOLVE errors",
+    title: "npm ERESOLVE unable to resolve dependency tree",
+    related: ["npm-error", "package-lock", "npm-scripts", "javascript"],
+    lead: "Paste an npm ERESOLVE error, such as unable to resolve dependency tree, and Vibe explains it in plain English: which package wants which version, why npm refused and what to upgrade.",
+    description:
+      "Paste an npm ERESOLVE peer dependency error and get it explained in plain English, free online. The sample is React 19 against a React 18 peer range.",
+    sampleSummary: "What npm 11 printed when a React 19 app depended on react-helmet-async 1.3.0, whose peer range stops at React 18: what npm found, the dependency it couldn't satisfy and the flags it suggests. Nothing is left out.",
+    sample: `$ npm install --no-audit --no-fund
+npm error code ERESOLVE
+npm error ERESOLVE unable to resolve dependency tree
+npm error
+npm error While resolving: storefront@1.0.0
+npm error Found: react@19.3.1
+npm error node_modules/react
+npm error   react@"19.3.1" from the root project
+npm error
+npm error Could not resolve dependency:
+npm error peer react@"^16.6.0 || ^17.0.0 || ^18.0.0" from react-helmet-async@1.3.0
+npm error node_modules/react-helmet-async
+npm error   react-helmet-async@"1.3.0" from the root project
+npm error
+npm error Fix the upstream dependency conflict, or retry
+npm error this command with --force or --legacy-peer-deps
+npm error to accept an incorrect (and potentially broken) dependency resolution.
+npm error
+npm error
+npm error For a full report see:
+npm error /home/dev/.npm/_logs/2026-11-29T11_18_17_427Z-eresolve-report.txt
+npm error A complete log of this run can be found in: /home/dev/.npm/_logs/2026-11-29T11_18_17_427Z-debug-0.log`,
+    shows: [
+      {
+        concept: "the message",
+        text: "`ERESOLVE unable to resolve dependency tree` means npm couldn't find one set of versions that satisfies every package. Read it in two halves: `Found: react@19.3.1` is what the project asks for, and `peer react@\"^16.6.0 || ^17.0.0 || ^18.0.0\" from react-helmet-async@1.3.0` is what that package says it works with. 19 isn't in that range.",
+      },
+      {
+        concept: "the peer range",
+        text: "`npm view react-helmet-async@1.3.0 peerDependencies` printed the same React 18 ceiling, and asking for the latest release showed `version = '3.2.0'` with `^19.0.0` added to its peer range. The way out is a release that supports your React, not a flag.",
+      },
+      {
+        concept: "the fix that worked",
+        text: "Pinning 3.2.0 installed cleanly, `added 5 packages`, and `npm ls react` showed one react, `react@19.3.1 deduped`. One code change came with it: under React 19 the title rendered inside the html, `helmetContext.helmet` was undefined and the old line crashed with `Cannot read properties of undefined (reading 'title')`. Reading the title from the html printed `title in the html: true`, exit code 0.",
+      },
+      {
+        concept: "npm ci in CI",
+        text: "After an install with --legacy-peer-deps, a clean `npm ci` on the lockfile it wrote, the way a CI job runs it, failed with `ERESOLVE could not resolve`, the same peer range and `Conflicting peer dependency: react@18.3.1`. The flag only helped the install that used it.",
+      },
+    ],
+    notes: [
+      "Run with Node.js 25.7.0 and npm 11.10.1 on Linux, against registry.npmjs.org, in a test folder mounted at /home/dev/storefront. The two log file names at the end carry the time of the run.",
+      "`npm install --force` also finished, `added 13 packages`, after printing `npm warn using --force Recommended protections disabled.` and `npm warn ERESOLVE overriding peer dependency` twice, once for react and once for react-dom.",
+    ],
+    watchOut:
+      "`--legacy-peer-deps` makes the install pass, `added 13 packages`, and the page even rendered here. But `npm ls` then reported `invalid: react@19.3.1` with `npm error code ELSPROBLEMS`. The flag skips the check; the conflict is still there, and the next clean `npm ci` hits it.",
+  },
+  {
+    id: "react-hydration-error",
+    fileName: "hydration-error.txt",
+    sampleIsOutput: true,
+    published: "2026-11-29",
+    heading: "React hydration errors",
+    title: "Hydration failed: server and client didn't match",
+    related: ["react-useeffect", "javascript", "html", "typescript"],
+    lead: "Paste a React hydration error, such as \"Hydration failed because the server rendered HTML didn't match the client\", and Vibe explains it in plain English: what the server sent, what the browser rendered and which line of your component made them differ.",
+    description:
+      "Paste a hydration error like Hydration failed because the server rendered text didn't match and get it explained in plain English. The sample is a Next.js page.",
+    sampleSummary: "What headless Chromium 159 reported when a Next.js 16 page, rendered on a server set to UTC, loaded in a browser set to New York time: React's hydration error, its list of causes and the tree with the mismatched text. Left out of the box: the test harness's `pageerror:` label before the first line, 10 lines of Next.js's own components between the first `...` and `<Home>`, and the closing `...` lines.",
+    sample: `Hydration failed because the server rendered text didn't match the client. As a result this tree will be regenerated on the client. This can happen if a SSR-ed Client Component used:
+
+- A server/client branch \`if (typeof window !== 'undefined')\`.
+- Variable input such as \`Date.now()\` or \`Math.random()\` which changes each time it's called.
+- Date formatting in a user's locale which doesn't match the server.
+- External changing data without sending a snapshot of it along with the HTML.
+- Invalid HTML tag nesting.
+
+It can also happen if the client has a browser extension installed which messes with the HTML before React loaded.
+
+https://react.dev/link/hydration-mismatch
+
+  ...
+                      <Home>
+                        <main>
+                          <h1>
+                          <TimeZoneNote>
+                            <p className="note">
++                             America/New_York
+-                             UTC
+                              ...`,
+    shows: [
+      {
+        concept: "the message",
+        text: "`Hydration failed because the server rendered text didn't match the client` means the HTML the server sent and React's first render in the browser disagreed, so React threw away that part and built it again in the browser, as `this tree will be regenerated on the client` says. The bullet list after it is React's own list of usual causes, not a diagnosis of your page.",
+      },
+      {
+        concept: "reading the diff",
+        text: "The tree at the end is the path to the mismatch. In the full message, 10 lines above `<Home>`, such as `InnerLayoutRouter`, are Next.js's own components; yours start at `<Home>`, then `<main>`, `<TimeZoneNote>` and `<p className=\"note\">`. The `+` line is what the browser rendered, America/New_York, and the `-` line is what the server sent, UTC. The server's HTML was `Times are shown in <!-- -->UTC<!-- -->.`",
+      },
+      {
+        concept: "the fix that worked",
+        text: "Reading the time zone in `useEffect` makes the first render match on both sides. The server sent `your time zone`, the browser's first render matched it, and then the effect filled in the zone: no error was printed, and the page ended with `Times are shown in America/New_York.`",
+      },
+      {
+        concept: "the HTML form",
+        text: "When the component returned nothing on the server, with `if (typeof window === \"undefined\") return null;`, the message said `server rendered HTML didn't match the client` and the diff showed an element instead of text: `<p className=\"note\">` in the browser where the server had `<ul>` next. That branch is the first cause in React's list.",
+      },
+    ],
+    notes: [
+      "Run with Next.js 16.4.6, React 19.3.1 and Node.js 25.7.0 on Linux. The server ran in a test folder mounted at /home/dev/orders with its time zone set to UTC, and the page opened in headless Chromium 159 with the browser's time zone set to America/New_York.",
+      "A production build, `next build` and then `next start`, printed only `Minified React error #418` with a link to react.dev, and the page still ended with the New York time zone after React rebuilt it. The dev server gives the full message and the diff.",
+    ],
+    watchOut:
+      "`suppressHydrationWarning` on the paragraph made the error disappear and left the wrong text: the page still said `Times are shown in UTC.` to a browser in New York, because React kept the server's text where the warning was suppressed. It hides the message, not the mismatch.",
+  },
+  {
     id: "tailwind",
     fileName: "PlanCard.jsx",
     published: "2026-11-06",
@@ -3200,6 +3660,166 @@ model Post {
     ],
     watchOut:
       "Classes put together from pieces silently do nothing. `bg-${color}-500` looks fine in the code and produced no CSS at all, so the element just had no background. Write the full class name for every option, for example a map from `red` to `bg-red-500`, so Tailwind can find each one.",
+  },
+  {
+    id: "python-nonetype",
+    fileName: "none-error.txt",
+    sampleIsOutput: true,
+    published: "2026-11-29",
+    heading: "Python NoneType errors",
+    title: "'NoneType' object is not subscriptable in Python",
+    related: ["python-traceback", "python", "csv", "regex"],
+    lead: "Paste a Python NoneType error, such as 'NoneType' object is not subscriptable, and Vibe explains it in plain English: which value was None, where the None came from and how to get the real value back.",
+    description:
+      "Paste a Python 'NoneType' object is not subscriptable or has no attribute error and get it explained in plain English. The sample is a missing return.",
+    sampleSummary: "What Python 3.14 printed when an order report looked up prices in what load_prices returned, and load_prices had no return line: each call from main down to the lookup, `~` and `^` marks under the failing code, and the error. Nothing is left out.",
+    sample: `$ python3 report.py
+Traceback (most recent call last):
+  File "/home/dev/shop-report/report.py", line 21, in <module>
+    main()
+    ~~~~^^
+  File "/home/dev/shop-report/report.py", line 18, in main
+    print(order["id"], order_total(order, prices))
+                       ~~~~~~~~~~~^^^^^^^^^^^^^^^
+  File "/home/dev/shop-report/report.py", line 12, in order_total
+    return sum(prices[item["sku"]] * item["qty"] for item in order["items"])
+  File "/home/dev/shop-report/report.py", line 12, in <genexpr>
+    return sum(prices[item["sku"]] * item["qty"] for item in order["items"])
+               ~~~~~~^^^^^^^^^^^^^
+TypeError: 'NoneType' object is not subscriptable`,
+    shows: [
+      {
+        concept: "the message",
+        text: "`TypeError: 'NoneType' object is not subscriptable` means code used square brackets on None, Python's value for nothing. In the last frame the `~` marks sit under `prices` and the `^` marks under the lookup, so prices was None. Python names the None, not the reason; the reason is wherever prices came from.",
+      },
+      {
+        concept: "where None came from",
+        text: "prices came from `load_prices(\"prices.csv\")`. Listing every def and return showed `4:def load_prices(path):` with no return before the next function, and a Python function without a return gives back None. The dict it built was thrown away.",
+      },
+      {
+        concept: "the fix that worked",
+        text: "Adding `return prices` at the end of load_prices made the report print `A1041 43.0`: 2 mugs at 12.50 and a tee at 18.00, exit code 0.",
+      },
+      {
+        concept: "no match",
+        text: "`re.match` also returns None, when the line doesn't match. Here `TEE-03 x 1` had a space the pattern didn't allow, so after `MUG-01 2` printed, `m.group(1)` failed with `AttributeError: 'NoneType' object has no attribute 'group'`. Check for None and report the line that didn't match.",
+      },
+    ],
+    notes: [
+      "Run with Python 3.14.7 on Linux, in a test folder mounted at /home/dev/shop-report.",
+      "`orders.sort(key=lambda o: o[1], reverse=True)` assigned to largest gave the same `TypeError: 'NoneType' object is not subscriptable` at `largest[0]`: list.sort() sorts in place and returns None, while sorted() returns a new list.",
+    ],
+    watchOut:
+      "Guarding order_total with `if not prices:` and `return 0` stops the crash, and the report printed `A1041 0`, exit code 0: a 43.00 order totalled as nothing. The guard hides the None instead of fixing the missing return.",
+  },
+  {
+    id: "sql-syntax-error",
+    fileName: "migrate-error.txt",
+    sampleIsOutput: true,
+    published: "2026-11-29",
+    heading: "SQL syntax errors",
+    title: "SQL syntax error at or near \"user\", explained",
+    related: ["sql", "sqlite", "prisma-schema", "supabase-rls"],
+    lead: "Paste a SQL syntax error, such as syntax error at or near \"user\", and Vibe explains it in plain English: which word the database stopped at, why it isn't allowed there and what to change.",
+    description:
+      "Paste a Postgres syntax error at or near or a SQLite near: syntax error and get it explained in plain English. The sample is a node-postgres migration.",
+    sampleSummary: "What node-postgres 8.23.1 printed when a migration created a table with a column named user: the error, the stack, and the fields Postgres 19 sent back, including code 42601 and the position. Left out: the 4 lines Node.js prints above the error and its version line at the end.",
+    sample: `$ node migrate.js
+error: syntax error at or near "user"
+    at /home/dev/shop/node_modules/pg/lib/client.js:694:17
+    at process.processTicksAndRejections (node:internal/process/task_queues:104:5)
+    at async migrate (/home/dev/shop/migrate.js:8:5) {
+  length: 93,
+  severity: 'ERROR',
+  code: '42601',
+  detail: undefined,
+  hint: undefined,
+  position: '54',
+  internalPosition: undefined,
+  internalQuery: undefined,
+  where: undefined,
+  schema: undefined,
+  table: undefined,
+  column: undefined,
+  dataType: undefined,
+  constraint: undefined,
+  file: 'scan.l',
+  line: '1211',
+  routine: 'scanner_yyerror'
+}`,
+    shows: [
+      {
+        concept: "the message",
+        text: "`syntax error at or near \"user\"` means Postgres stopped reading the SQL at the word user. It is a reserved word, standing for the current database role, so it can't be a bare column name. `code: '42601'` is Postgres's code for any syntax error, and `position: '54'` counts characters from the start of the SQL to where user begins.",
+      },
+      {
+        concept: "finding the line",
+        text: "psql read the same file and showed the line instead of a character count: `LINE 3:     user text NOT NULL,` with a caret under user, exit code 3. Running a migration file through psql once shows where a driver's position points.",
+      },
+      {
+        concept: "the fix that worked",
+        text: "Renaming the column to customer and removing the comma after the last column made it run: `orders table ready`, and `\\d orders` listed customer, total and created_at.",
+      },
+      {
+        concept: "SQLite",
+        text: "SQLite words the same kind of error the other way round: `sqlite3.OperationalError: near \")\": syntax error`. There the column names were fine and the problem was the comma after the last column, so the parser met the closing bracket where it expected another column.",
+      },
+    ],
+    notes: [
+      "Run with PostgreSQL 19.0 (built from source as an ordinary user), node-postgres 8.23.1 and Node.js 25.7.0, and with Python 3.14.7 and SQLite 3.53.4, on Linux in a test folder mounted at /home/dev/shop. Each Postgres case started from a new database.",
+      "With user renamed but the trailing comma left in, Postgres moved on to the next problem: `syntax error at or near \")\"` at `position: '164'`. A file with 2 mistakes reports them one at a time.",
+    ],
+    watchOut:
+      "Quoting the name as `\"user\"` lets the table be created, but every query then has to quote it too. `SELECT user, total FROM orders` returned `postgres` on both rows, the name of the database role, not the customers; only `SELECT \"user\", total` returned `acme` and `globex`.",
+  },
+  {
+    id: "nextjs-window-undefined",
+    fileName: "next-dev.log",
+    sampleIsOutput: true,
+    published: "2026-11-29",
+    heading: "Next.js window errors",
+    title: "ReferenceError: window is not defined in Next.js",
+    related: ["react-useeffect", "javascript", "html", "npm-scripts"],
+    lead: "Paste a Next.js server error, such as ReferenceError: window is not defined, and Vibe explains it in plain English: why a client component renders on the server first, which line touched the browser and where to move it.",
+    description:
+      "Paste a Next.js ReferenceError: window is not defined or localStorage error and get it explained in plain English. The sample is a cart reading storage.",
+    sampleSummary: "What next dev 16.4.6 printed when a client component read window.localStorage while rendering on the server: the error, the file and line, a code frame with a caret, and the error digest. Startup lines and request timing are left out.",
+    sample: `$ npx next dev
+⨯ ReferenceError: window is not defined
+    at Cart (app/cart.js:4:28)
+  2 |
+  3 | export default function Cart() {
+> 4 |   const saved = JSON.parse(window.localStorage.getItem("cart") ?? "[]");
+    |                            ^
+  5 |   return <p className="cart">{saved.length} items in your cart</p>;
+  6 | }
+  7 | {
+  digest: '1959684099'
+}`,
+    shows: [
+      {
+        concept: "the message",
+        text: "`ReferenceError: window is not defined` means code used window where there is none. The page came back `HTTP 500` because Next.js renders every component on the server first, including ones marked `\"use client\"`, and Node.js has no browser window. `at Cart (app/cart.js:4:28)` and the caret mark the read.",
+      },
+      {
+        concept: "where it runs",
+        text: "A `console.log` in the same component printed `Cart is rendering, window is undefined` in the next dev terminal: that render ran on the server. \"use client\" means the component also runs in the browser, not that it runs only there.",
+      },
+      {
+        concept: "the fix that worked",
+        text: "Moving the read into `useEffect`, which runs only in the browser after the page loads, gave `HTTP 200`. With 2 items saved, the browser showed `2 items in your cart` after a reload, and next dev logged no error.",
+      },
+      {
+        concept: "ssr: false",
+        text: "Loading the cart through next/dynamic with `{ ssr: false }` in the page, which is a server component, didn't compile. Next.js rejected it, ending with `Please move it into a Client Component.`, and the page returned `HTTP 500`.",
+      },
+    ],
+    notes: [
+      "Run with Next.js 16.4.6 (Turbopack), React 19.3.1 and Node.js 25.7.0 on Linux, with next dev in a test folder mounted at /home/dev/shop and Chromium 159 as the browser.",
+      "Calling `localStorage.getItem` without `window.` in front gave a different error on Node.js 25: `TypeError: localStorage.getItem is not a function`, with a warning that `--localstorage-file` `was provided without a valid path`. Node.js 25 has a localStorage of its own, so this error never mentions window.",
+    ],
+    watchOut:
+      "A `typeof window === \"undefined\"` guard stops the crash, but then the server rendered 0 items and the browser 2, so React threw `Hydration failed because the server rendered text didn't match the client` and rebuilt the tree. The page ended up right, after an error in the console.",
   },
   {
     id: "sql-joins",
@@ -3322,6 +3942,142 @@ create policy "update own todos" on todos
       "A view can quietly skip every policy. A view over todos, created by the table owner and granted to signed-in users, showed Sam his own todo and Ana's. After `alter view ... set (security_invoker = true)`, which needs Postgres 15 or later, the view applied the policies and Sam saw only his own.",
   },
   {
+    id: "java-nullpointerexception",
+    fileName: "npe.txt",
+    sampleIsOutput: true,
+    published: "2026-11-29",
+    heading: "Java null pointer errors",
+    title: "Java NullPointerException: Cannot invoke, explained",
+    related: ["java-stack-trace", "java", "kotlin", "csv"],
+    lead: "Paste a Java NullPointerException, such as Cannot invoke \"String.length()\", and Vibe explains it in plain English: which value was null, where it came from and what to do when it's missing.",
+    description:
+      "Paste a Java NullPointerException with a Cannot invoke message and get it explained in plain English, free online. The sample is a Map lookup that was null.",
+    sampleSummary: "What Java 25 printed when a shipping CLI looked up a country that had no entry in a Map of zones: the 2 labels printed before it, the helpful NullPointerException message, and the stack from the failing call down to main. Nothing is left out.",
+    sample: `$ javac -d out $(find src -name "*.java") && java -cp out com.example.shop.Main orders.csv
+A1041 US label width 18
+A1042 CA label width 23
+Exception in thread "main" java.lang.NullPointerException: Cannot invoke "String.length()" because "<local1>" is null
+	at com.example.shop.Shipping.labelWidth(Shipping.java:10)
+	at com.example.shop.Orders.lambda$printLabels$0(Orders.java:9)
+	at java.base/java.lang.Iterable.forEach(Iterable.java:75)
+	at com.example.shop.Orders.printLabels(Orders.java:7)
+	at com.example.shop.Main.main(Main.java:10)`,
+    shows: [
+      {
+        concept: "the message",
+        text: "`Cannot invoke \"String.length()\" because \"<local1>\" is null` says exactly what failed: the code called `length()` on a String variable that held null. The first stack line, `Shipping.labelWidth(Shipping.java:10)`, is the call, and A1043, the order after the 2 printed labels, is the row that triggered it.",
+      },
+      {
+        concept: "what <local1> means",
+        text: "`<local1>` is a local variable whose name wasn't compiled in: javac leaves local names out unless you pass -g. Built with `javac -g`, the same crash said `because \"zone\" is null`, pointing at `String zone = ZONES.get(country);`. `Map.get` returns null for a key it doesn't have, here DE.",
+      },
+      {
+        concept: "the fix that worked",
+        text: "Checking `containsKey` first and skipping the row printed `A1043 DE: no shipping zone, skipped` after the 2 labels, exit code 0. An order with no shipping zone is a real case to report, not a value to make up.",
+      },
+      {
+        concept: "unboxing",
+        text: "A Map of Integer weights failed the same way with no variable to name: `int grams = GRAMS.get(sku);` gave `Cannot invoke \"java.lang.Integer.intValue()\" because the return value of \"java.util.Map.get(Object)\" is null`. Java turns an Integer into an int by calling `intValue()`, and the missing CUP-07 entry was null.",
+      },
+    ],
+    notes: [
+      "Run with Eclipse Temurin 25.0.5.1 on Linux, compiled with javac into out/, in a test folder mounted at /home/dev/shipping.",
+      "Adding null to a String doesn't throw: printing `\"zone for \" + country + \": \" + zone` gave `zone for DE: null`. The exception comes when code uses the null itself, such as calling a method on it.",
+    ],
+    watchOut:
+      "`ZONES.getOrDefault(country, \"\")` stops the crash, but DE then got `A1043 DE label width 10`, a label sized for an empty zone name, with no error. The order still has no shipping zone; the default only hid it.",
+  },
+  {
+    id: "git-publickey",
+    fileName: "git-clone.txt",
+    sampleIsOutput: true,
+    published: "2026-11-29",
+    heading: "git SSH key errors",
+    title: "Permission denied (publickey) in git, explained",
+    related: ["ssh-config", "git-rebase", "git-log", "bash"],
+    lead: "Paste a git SSH error, such as Permission denied (publickey), and Vibe explains it in plain English: which keys ssh offered, why the server turned them down and how to add the right one.",
+    description:
+      "Paste a git Permission denied (publickey) or Could not read from remote repository error and get it explained in plain English. The sample is a git clone.",
+    sampleSummary: "What git 2.55 printed when a clone over SSH ran on a machine with no SSH key, against a test server that accepts only keys: the first-connection host key warning, ssh's refusal and git's own message. Nothing is left out.",
+    sample: `$ git clone ssh://git@localhost:2222/home/dev/srv/shop.git shop-copy
+Cloning into 'shop-copy'...
+Warning: Permanently added '[localhost]:2222' (ED25519) to the list of known hosts.
+git@localhost: Permission denied (publickey).
+fatal: Could not read from remote repository.
+
+Please make sure you have the correct access rights
+and the repository exists.`,
+    shows: [
+      {
+        concept: "the message",
+        text: "`git@localhost: Permission denied (publickey).` comes from ssh, not git: the server accepts only key logins, and this machine offered no key it knew. `fatal: Could not read from remote repository.` is git reporting that ssh failed; the repository was fine. A `git push -u origin main` from the same machine failed with the same lines, exit code 128.",
+      },
+      {
+        concept: "keys ssh tried",
+        text: "`ssh -v` lists every key file it looks for: `Will attempt key: /home/dev/.ssh/id_rsa` through id_ed25519 and newer types, then `No more authentication methods to try.` None of those files existed, so ssh had nothing to offer.",
+      },
+      {
+        concept: "the fix that worked",
+        text: "`ssh-keygen -q -t ed25519 -N '' -C laptop -f ~/.ssh/id_ed25519` made a key pair, and adding the public half, id_ed25519.pub, to the server's list of keys let the push through: `* [new branch]      main -> main`, exit code 0. On a Git host, that list is the SSH keys page in your account settings. (`-N ''` skips the passphrase for the test; leave it out and ssh-keygen asks for one.)",
+      },
+      {
+        concept: "a key with another name",
+        text: "A key the server did know, saved as `work_ed25519`, still got `Permission denied (publickey).`: ssh offered only the default file names that `ssh -v` listed. With `IdentityFile ~/.ssh/work_ed25519` under the Host entry in ~/.ssh/config, the same push went through.",
+      },
+    ],
+    notes: [
+      "Run with OpenSSH 10.6p1 and git 2.55.0 on Linux, against a test sshd on 127.0.0.1:2222 that accepts only keys, with the project in a folder mounted at /home/dev/shop. Nothing was sent to GitHub. The `Warning: Permanently added` line is ssh saving the server's host key on a first connection; the test config set StrictHostKeyChecking accept-new, so ssh saved it without asking.",
+      "A registered key with permissions 0644 was refused by ssh itself, with `WARNING: UNPROTECTED PRIVATE KEY FILE!`, `Permissions 0644 for '/home/dev/.ssh/id_ed25519' are too open.` and `This private key will be ignored.`, then the same `Permission denied (publickey).`",
+    ],
+    watchOut:
+      "Making a new key and pushing again changes nothing: after `ssh-keygen` the push still failed with `Permission denied (publickey).`, because the server had never seen the new public key. A key only works once its public half is added to the server or Git host.",
+  },
+  {
+    id: "python-attributeerror",
+    fileName: "attribute-error.txt",
+    sampleIsOutput: true,
+    published: "2026-11-29",
+    heading: "Python attribute errors",
+    title: "AttributeError: module has no attribute in Python",
+    related: ["python-traceback", "python", "requirements-txt", "json"],
+    lead: "Paste a Python AttributeError, such as module 'requests' has no attribute 'get', and Vibe explains it in plain English: which object Python looked in, why the name wasn't there and what to rename or check.",
+    description:
+      "Paste a Python AttributeError like module has no attribute or 'str' object has no attribute and get it explained in plain English. The sample is requests.py.",
+    sampleSummary: "What Python 3.14 printed when a script named requests.py imported requests: the script importing itself, the failing line with carets under requests.get, and the error with Python's rename hint. Nothing is left out.",
+    sample: `$ python3 requests.py
+Traceback (most recent call last):
+  File "/home/dev/weather/requests.py", line 1, in <module>
+    import requests
+  File "/home/dev/weather/requests.py", line 3, in <module>
+    reply = requests.get("http://127.0.0.1:8000/weather.json", timeout=5)
+            ^^^^^^^^^^^^
+AttributeError: module 'requests' has no attribute 'get' (consider renaming '/home/dev/weather/requests.py' if it has the same name as a library you intended to import)`,
+    shows: [
+      {
+        concept: "the message",
+        text: "`AttributeError: module 'requests' has no attribute 'get'` means Python found a module called requests, but not the library. The traceback shows `requests.py`, line 1, importing itself: Python looks in the script's own folder first, so `import requests` loaded this file. The hint says the same: `consider renaming '/home/dev/weather/requests.py'`.",
+      },
+      {
+        concept: "which file was imported",
+        text: "`requests.__file__` tells you which file Python imported. From the project folder the import ran the script again and failed; from /tmp it printed `/home/dev/weather/.venv/lib/python3.14/site-packages/requests/__init__.py`, the installed library.",
+      },
+      {
+        concept: "the fix that worked",
+        text: "Renaming the script to weather.py, with nothing else changed, let `import requests` find the library, and the script printed `Lisbon 18.5` from the test API, exit code 0.",
+      },
+      {
+        concept: "the wrong type",
+        text: "`AttributeError: 'str' object has no attribute 'append'` is the other common kind: the value isn't the type the code expects. The first product's tags were a list and printed `MUG-01 ['kitchen', 'spring-sale']`; the second had `\"tags\": \"clothing\"`, a string, and strings have no append.",
+      },
+    ],
+    notes: [
+      "Run with Python 3.14.7, pip 26.2.1 and requests 2.34.2 in a venv on Linux, in a test folder mounted at /home/dev/weather.",
+      "A script named json.py shadows the standard library the same way: `module 'json' has no attribute 'loads'`, with a hint that it `has the same name as the standard library module named 'json'`.",
+    ],
+    watchOut:
+      "Reinstalling the library doesn't help. `pip install -q --force-reinstall requests==2.34.2` ran without an error, and the script failed again with the same `has no attribute 'get'`: the installed copy was never the problem; the file named requests.py was.",
+  },
+  {
     id: "cors-error",
     fileName: "cors-error.txt",
     sampleIsOutput: true,
@@ -3375,6 +4131,149 @@ server.listen(3000);`,
     ],
     watchOut:
       "CORS doesn't protect your API. It decides what pages from other origins, in a browser, can do with a reply: the plain GET reached the server and got its 200 even when the page couldn't read the answer, and a request from outside a browser read the todos although the reply had no `Access-Control-Allow-Origin` header. Keep real checks, such as who is signed in, on the server.",
+  },
+  {
+    id: "react-key-warning",
+    fileName: "key-warning.log",
+    sampleIsOutput: true,
+    published: "2026-11-29",
+    heading: "React key warnings",
+    title: "React \"unique key prop\" warning, explained",
+    related: ["react-useeffect", "javascript", "json", "html"],
+    lead: "Paste a React warning, such as Each child in a list should have a unique \"key\" prop, and Vibe explains it in plain English: which list it means, what a key is for and which value to use.",
+    description:
+      "Paste React's Each child in a list should have a unique key prop warning and get it explained in plain English. The sample is next dev output.",
+    sampleSummary: "What next dev 16.4.6 printed when a client component rendered a product list with no key: the warning from the server render, the request, and the same warning sent on from the browser, marked [browser]. The startup lines above them are left out.",
+    sample: `$ npx next dev
+Each child in a list should have a unique "key" prop.
+
+Check the render method of \`ProductList\`. See https://react.dev/link/warning-keys for more information.
+ GET / 200 in 224ms (next.js: 137ms, application-code: 87ms)
+[browser] Each child in a list should have a unique "key" prop.
+
+Check the render method of \`ProductList\`. See https://react.dev/link/warning-keys for more information.`,
+    shows: [
+      {
+        concept: "the message",
+        text: "`Each child in a list should have a unique \"key\" prop.` means an array of elements, here from `products.map`, rendered without a key on each one. The next line names the component, ProductList. It appears twice, once from the server render and once from the browser, marked `[browser]`. The page still worked: this is a warning, not a crash.",
+      },
+      {
+        concept: "where the key goes",
+        text: "Putting `key={p.id}` on the span inside each li didn't silence it; the same warning came back. The key belongs on the outermost element that map returns, here the li.",
+      },
+      {
+        concept: "the fix that worked",
+        text: "`key={p.id}` on the li removed the warning. With 3 typed in the Mug row, sorting by price moved the box with its row: `Cap 9.00 | qty box: \"\"`, then `Mug 12.50 | qty box: \"3\"`.",
+      },
+      {
+        concept: "duplicate keys",
+        text: "Keys must also differ from each other. With `key={p.category}`, 2 products shared clothing, and React warned `Encountered two children with the same key`, naming clothing: `Keys should be unique so that components maintain their identity across updates.`",
+      },
+    ],
+    notes: [
+      "Run with Next.js 16.4.6 (Turbopack), React 19.3.1 and Node.js 25.7.0 on Linux, with next dev in a test folder mounted at /home/dev/store and Chromium 159 driven by playwright-core 1.65.1. The request times change on every run.",
+      "A production build of the same list (`npx next build >/dev/null 2>&1 && npx next start`) printed no warning at all, in the server output or the browser. The check runs only in development, so a missing key can ship unnoticed.",
+    ],
+    watchOut:
+      "`key={i}`, the array index, silences the warning but doesn't identify the product. After typing 3 in the Mug row and sorting, the 3 stayed in the first row, which was now the cap: `Cap 9.00 | qty box: \"3\"`. An index key follows the position, not the item.",
+  },
+  {
+    id: "react-too-many-rerenders",
+    fileName: "render-loop.log",
+    sampleIsOutput: true,
+    published: "2026-11-29",
+    heading: "React render loops",
+    title: "Too many re-renders in React, explained",
+    related: ["react-useeffect", "javascript", "html", "json"],
+    lead: "Paste a React render-loop error, such as Too many re-renders, and Vibe explains it in plain English: which line sets state while rendering, why that loops and how to hand React a function instead.",
+    description:
+      "Paste React's Too many re-renders or Maximum update depth exceeded error and get it explained in plain English. The sample is an onClick that runs too soon.",
+    sampleSummary: "What next dev 16.4.6 printed when a client component wrote onClick={setOpen(!open)}: the error, the component and line, a code frame with a caret under the call, and the error digest. Startup lines, the request line and the browser's copy of the error are left out.",
+    sample: `$ npx next dev
+⨯ Error: Too many re-renders. React limits the number of renders to prevent an infinite loop.
+    at CartDrawer (app/CartDrawer.js:9:24)
+   7 |   return (
+   8 |     <div>
+>  9 |       <button onClick={setOpen(!open)}>Cart</button>
+     |                        ^
+  10 |       {open && <aside className="drawer">2 items in your cart</aside>}
+  11 |     </div>
+  12 |   ); {
+  digest: '3548248150'
+}`,
+    shows: [
+      {
+        concept: "the message",
+        text: "`Too many re-renders. React limits the number of renders to prevent an infinite loop.` came from `onClick={setOpen(!open)}`: the code inside the braces runs while rendering, so setOpen is called right away instead of being handed to the button. Each call changes state, which starts another render, which calls it again. React stopped the loop and the page returned `GET / 500`.",
+      },
+      {
+        concept: "server and browser",
+        text: "The caret under the call, at `app/CartDrawer.js:9:24`, marks the line. The browser hit the same error when it rendered the page, `[browser] Uncaught Error: Too many re-renders.`, so the bug is in the component, not in the server.",
+      },
+      {
+        concept: "the fix that worked",
+        text: "`onClick={() => setOpen(!open)}` passes a function for React to call on click. The page loaded with `GET / 200`, and clicking Cart opened the drawer: `aside.drawer: 2 items in your cart`.",
+      },
+      {
+        concept: "Maximum update depth",
+        text: "`Maximum update depth exceeded` is the effect version. `setViews(views + 1)` in a useEffect with no dependency list ran after every render and caused the next one. The page didn't crash: React logged the message hundreds of times while the counter climbed into the tens of thousands.",
+      },
+    ],
+    notes: [
+      "Run with Next.js 16.4.6 (Turbopack), React 19.3.1 and Node.js 25.7.0 on Linux, with next dev in a test folder mounted at /home/dev/store and Chromium 159 driven by playwright-core 1.65.1. Loop counts and view numbers change from run to run.",
+      "With an empty dependency list, `}, []);`, the effect ran when the component mounted and not after its own update: the page showed `p.views: 1 views` and logged no error.",
+    ],
+    watchOut:
+      "Adding `[views]` as the dependency list doesn't stop the loop. The effect changes views, a changed views runs the effect again, and the browser logged the same `Maximum update depth exceeded` message hundreds of times, pointing at `setViews(views + 1);`, with `}, [views]);` just below it.",
+  },
+  {
+    id: "python-typeerror-types",
+    fileName: "budget-error.txt",
+    sampleIsOutput: true,
+    published: "2026-11-29",
+    heading: "Python type errors",
+    title: "TypeError: unsupported operand type(s) in Python",
+    related: ["python-traceback", "python", "csv", "json"],
+    lead: "Paste a Python TypeError, such as unsupported operand type(s) for +: 'int' and 'str', and Vibe explains it in plain English: which 2 types met, where the text came from and how to convert it.",
+    description:
+      "Paste a Python TypeError like unsupported operand type(s) or can only concatenate str and get it explained in plain English. The sample is CSV amounts as text.",
+    sampleSummary: "What Python 3.14 printed when an expense report added CSV amounts to a running total: each call from main down to the addition, a `^` under the + with `~` marks under its 2 sides, and the error naming both types. Nothing is left out.",
+    sample: `$ python3 report.py
+Traceback (most recent call last):
+  File "/home/dev/budget/report.py", line 21, in <module>
+    main()
+    ~~~~^^
+  File "/home/dev/budget/report.py", line 18, in main
+    print("November total: " + monthly_total(rows))
+                               ~~~~~~~~~~~~~^^^^^^
+  File "/home/dev/budget/report.py", line 12, in monthly_total
+    total = total + row["amount"]
+            ~~~~~~^~~~~~~~~~~~~~~
+TypeError: unsupported operand type(s) for +: 'int' and 'str'`,
+    shows: [
+      {
+        concept: "the message",
+        text: "`TypeError: unsupported operand type(s) for +: 'int' and 'str'` means + got a number on the left and text on the right, and Python won't guess whether you meant to add or to join. Under `total = total + row[\"amount\"]`, the `^` marks the + and the `~` marks cover both sides: total started as 0, and each amount arrived as text.",
+      },
+      {
+        concept: "text from a file",
+        text: "Printing one row showed `'amount': '42.50'`, in quotes: the csv module gives every field as a string, even when it looks like a number. input() does the same with whatever you type.",
+      },
+      {
+        concept: "the fix that worked",
+        text: "Converting with `float(row[\"amount\"])` and formatting the line with an f-string printed `November total: 152.75`, the 4 amounts added up, exit code 0.",
+      },
+      {
+        concept: "joining text",
+        text: "Converting the amounts alone moved the error to the print line: `TypeError: can only concatenate str (not \"float\") to str`. `\"November total: \" + monthly_total(rows)` joins text with a number; an f-string, or str() around the number, fixes that line.",
+      },
+    ],
+    notes: [
+      "Run with Python 3.14.7 on Linux, in a test folder mounted at /home/dev/budget.",
+      "`int(row[\"amount\"])` doesn't work for amounts with cents: it raised `ValueError: invalid literal for int() with base 10: '42.50'`, while float() read the same values.",
+    ],
+    watchOut:
+      "Turning both sides into strings makes the error go away and the result wrong: with `str(total) + row[\"amount\"]` the report printed `November total: 042.5018.0012.2580.00`, the amounts glued together as text, exit code 0.",
   },
   {
     id: "asyncio",
@@ -3433,6 +4332,167 @@ print(f"total {time.perf_counter() - START:.1f}s")`,
     ],
     watchOut:
       "One ordinary blocking call inside async code slows every task, with no error. `time.sleep`, `requests.get` or a heavy loop in an `async def` holds the program the same way `time.sleep(1.0)` held users here: the other loads waited, and a timeout couldn't fire until the call returned. In async code, use the awaitable version, such as `await asyncio.sleep` or an async HTTP client, or hand the blocking call to `asyncio.to_thread`.",
+  },
+  {
+    id: "git-detached-head",
+    fileName: "git-checkout.txt",
+    sampleIsOutput: true,
+    published: "2026-11-29",
+    heading: "git detached HEAD",
+    title: "You are in 'detached HEAD' state in git, explained",
+    related: ["git-log", "git-rebase", "git-merge-conflict", "git-diff"],
+    lead: "Paste a git detached HEAD message, such as You are in 'detached HEAD' state, and Vibe explains it in plain English: what HEAD points at, why commits made there sit on no branch and how to keep them.",
+    description:
+      "Paste git's detached HEAD message or its leaving commits behind warning and get it explained in plain English. The sample is a checkout of a v1.0 tag.",
+    sampleSummary: "What git 2.55 printed when a test repository's v1.0 tag was checked out: the detached HEAD advice, the switch commands it suggests and the commit HEAD now points at. Nothing is left out.",
+    sample: `$ git checkout v1.0
+Note: switching to 'v1.0'.
+
+You are in 'detached HEAD' state. You can look around, make experimental
+changes and commit them, and you can discard any commits you make in this
+state without impacting any branches by switching back to a branch.
+
+If you want to create a new branch to retain commits you create, you may
+do so (now or later) by using -c with the switch command. Example:
+
+  git switch -c <new-branch-name>
+
+Or undo this operation with:
+
+  git switch -
+
+Turn off this advice by setting config variable advice.detachedHead to false
+
+HEAD is now at 328e60d Add the cart total`,
+    shows: [
+      {
+        concept: "the message",
+        text: "`You are in 'detached HEAD' state.` means HEAD, the pointer to what you have checked out, now points at a commit, `HEAD is now at 328e60d Add the cart total`, instead of at a branch. Checking out a tag, as here, or a commit hash does this. Nothing has gone wrong yet: the checkout ended with exit code 0.",
+      },
+      {
+        concept: "commits on no branch",
+        text: "A commit made here, `[detached HEAD 1252a80] Round the cart total`, moves HEAD and nothing else. `git status` then says `HEAD detached from v1.0`, and in the log only `(HEAD)` points at 1252a80 while main stays at 9aa988e.",
+      },
+      {
+        concept: "the fix that worked",
+        text: "`git switch -c round-total`, run before leaving, put a branch on the current commit: `Switched to a new branch 'round-total'`, and the log showed `(HEAD -> round-total)` on 1252a80. The commit now belongs to a branch like any other.",
+      },
+      {
+        concept: "getting it back",
+        text: "Already switched away? The commit still exists. `git reflog -4` listed `1252a80 HEAD@{1}: commit: Round the cart total`, and `git branch round-total 1252a80`, the command git's warning suggests, put a branch back on it.",
+      },
+    ],
+    notes: [
+      "Run with git 2.55.0 on Linux in a test repository at /home/dev/shop with 3 commits and a v1.0 tag on the second. Fixed commit dates keep the hashes the same on every run; yours will differ.",
+      "`git push` while detached stops with `fatal: You are not currently on a branch.` and suggests `git push origin HEAD:<name-of-remote-branch>`. Filled in as `git push origin HEAD:main`, it was rejected, `HEAD -> main (non-fast-forward)`, and `git push origin HEAD:round-total` failed with `not a full refname`. `git switch -c round-total` and then `git push -u origin round-total` worked.",
+    ],
+    watchOut:
+      "`git switch main` right after the commit looks like getting back to normal, but git printed `Warning: you are leaving 1 commit behind` and switched anyway, exit code 0. `git branch` then listed only main and `git log --oneline main` had no Round the cart total: the work was on no branch, and only its hash, or the reflog, still led to it.",
+  },
+  {
+    id: "node-econnrefused",
+    fileName: "npm-start.log",
+    sampleIsOutput: true,
+    published: "2026-11-29",
+    heading: "Node connection errors",
+    title: "connect ECONNREFUSED in Node.js, explained",
+    related: ["javascript", "npm-error", "sql", "curl"],
+    lead: "Paste a Node.js connection error, such as ECONNREFUSED 127.0.0.1:5432, and Vibe explains it in plain English: which address and port refused, why nothing was listening there and what to start first.",
+    description:
+      "Paste Node's connect ECONNREFUSED error for a database or API and get it explained in plain English. The sample is an app started before its Postgres database.",
+    sampleSummary: "What npm start printed when a Node.js app using pg 8.23.1 queried PostgreSQL on 127.0.0.1:5432 before any database was running: npm's script lines, where the error was thrown, the error with its fields, and Node's version line. Nothing is left out.",
+    sample: `$ npm start
+
+> shop@1.0.0 start
+> node app.js
+
+/home/dev/shop/node_modules/pg-pool/index.js:45
+    Error.captureStackTrace(err)
+          ^
+
+Error: connect ECONNREFUSED 127.0.0.1:5432
+    at /home/dev/shop/node_modules/pg-pool/index.js:45:11
+    at process.processTicksAndRejections (node:internal/process/task_queues:104:5)
+    at async file:///home/dev/shop/app.js:6:18 {
+  errno: -111,
+  code: 'ECONNREFUSED',
+  syscall: 'connect',
+  address: '127.0.0.1',
+  port: 5432
+}
+
+Node.js v25.7.0`,
+    shows: [
+      {
+        concept: "the message",
+        text: "`connect ECONNREFUSED 127.0.0.1:5432` means the connection was refused (`errno: -111`); here, nothing was listening on that address and port. The app started before its database, and its first query, at `app.js:6:18`, failed with exit code 1.",
+      },
+      {
+        concept: "check the port",
+        text: "`pg_isready -h 127.0.0.1 -p 5432` asks the same address without the app: `127.0.0.1:5432 - no response`, exit code 2. For any server the question is the same: is the program you connect to running, on that address and port?",
+      },
+      {
+        concept: "the fix that worked",
+        text: "Starting PostgreSQL first fixed it. `pg_ctl` with `-w` waits until the server is ready, `pg_isready` then printed `127.0.0.1:5432 - accepting connections`, and the app printed `Connected. Orders in the database: 3`.",
+      },
+      {
+        concept: "localhost vs 127.0.0.1",
+        text: "A database on another address gives the same error. With Postgres listening on ::1 only, the IPv6 form of localhost, the app still got `connect ECONNREFUSED 127.0.0.1:5432`, while `pg_isready -h ::1` printed `::1:5432 - accepting connections`. The host in the URL has to be an address the server listens on.",
+      },
+    ],
+    notes: [
+      "Run with Node.js 25.7.0, npm 11.10.1, pg 8.23.1 and PostgreSQL 19.0 on Linux, with the project in a test folder mounted at /home/dev/shop. Each run had a network of its own with only 127.0.0.1 and ::1, so nothing else on the machine could answer.",
+      "A fetch to `http://localhost:3000/health` with no API running failed with `TypeError: fetch failed`, caused by `connect ECONNREFUSED ::1:3000` and the same for 127.0.0.1. With the API listening on 127.0.0.1, or on ::1, the same fetch got `200 ok`: Node 25 tries both addresses for localhost.",
+    ],
+    watchOut:
+      "Swapping 127.0.0.1 for localhost doesn't help while the database is down. Node tried both addresses localhost has, and the error became `AggregateError [ECONNREFUSED]` listing `connect ECONNREFUSED ::1:5432` and `connect ECONNREFUSED 127.0.0.1:5432`: the same cause in a longer message.",
+  },
+  {
+    id: "react-objects-child",
+    fileName: "objects-child.log",
+    sampleIsOutput: true,
+    published: "2026-11-29",
+    heading: "React child errors",
+    title: "Objects are not valid as a React child, explained",
+    related: ["react-useeffect", "javascript", "json", "js-typeerror"],
+    lead: "Paste a React render error, such as Objects are not valid as a React child, and Vibe explains it in plain English: which value in your JSX is an object, how to find it and what to render instead.",
+    description:
+      "Paste React's Objects are not valid as a React child error and get it explained in plain English. The sample is a Next.js page that renders an API object.",
+    sampleSummary: "What next dev 16.4.6 printed when a server component rendered {order.customer}, an object: the error with the object's keys, the error digest, the 500 response and the same error from the browser, marked [browser]. next dev's first 3 lines, which include the machine's network address, are left out.",
+    sample: `$ npx next dev
+✓ Ready in 193ms
+✓ Running next.config took 12ms
+
+⨯ Error: Objects are not valid as a React child (found: object with keys {name, email}). If you meant to render a collection of children, use an array instead.
+    at ignore-listed frames {
+  digest: '2676138308'
+}
+ GET / 500 in 643ms (next.js: 182ms, application-code: 461ms)
+[browser] Uncaught Error: Objects are not valid as a React child (found: object with keys {name, email}). If you meant to render a collection of children, use an array instead.`,
+    shows: [
+      {
+        concept: "the message",
+        text: "`Objects are not valid as a React child (found: object with keys {name, email})` means JSX tried to show a whole object, here `{order.customer}`. React renders text, numbers, elements and arrays of those, not a plain object, so the render failed with `GET / 500` and the page showed none of its content.",
+      },
+      {
+        concept: "finding the line",
+        text: "This error came with no file or line: the stack was `at ignore-listed frames`. The keys are the clue. {name, email} is the shape of customer in what getOrder returns, so the bad spot is wherever JSX uses `order.customer` on its own.",
+      },
+      {
+        concept: "the fix that worked",
+        text: "`{order.customer.name}` renders one field of the object, a string. The page returned `GET / 200` and showed `Customer: Dev Team`.",
+      },
+      {
+        concept: "Dates",
+        text: "A Date is an object too: `{order.placedAt}` gave `(found: [object Date])`. With `toLocaleDateString(\"en-US\")` on it, the page showed `Placed: 11/28/2026`.",
+      },
+    ],
+    notes: [
+      "Run with Next.js 16.4.6 (Turbopack), React 19.3.1 and Node.js 25.7.0 on Linux, with next dev in a test folder mounted at /home/dev/shop and Chromium 159 as the browser. getOrder stands in for an API call. The ready and request times change on every run.",
+      "An array of objects fails on its first item: `{order.items}` gave `(found: object with keys {item, qty})`, and for this one the browser error did point at the line, `at Page (app/page.js:10:7)`. Map the array to elements instead.",
+    ],
+    watchOut:
+      "`{String(order.customer)}` makes the error go away, and the page returned `GET / 200`, but it showed `Customer: [object Object]`. Turning the object into a string hides the problem from React; render the field you want instead.",
   },
   {
     id: "tar",
@@ -3536,6 +4596,166 @@ rsync -avh --delete --exclude='node_modules/' --exclude='*.log' "$SRC" "$DEST"
     ],
     watchOut:
       "`--delete` makes the backup match the source, even when the source is wrong. With an empty folder as the source, a `--delete` run removed every file in the backup and exited with code 0, as if all went well. Check SRC before a `--delete` run, keep the dry run and the yes prompt, and keep a second copy that the mirror never deletes from.",
+  },
+  {
+    id: "github-actions",
+    fileName: "test.yml",
+    published: "2026-11-29",
+    heading: "GitHub Actions",
+    title: "GitHub Actions workflows explained, line by line",
+    related: ["yaml", "npm-scripts", "package-lock", "bash"],
+    lead: "Paste a GitHub Actions workflow and Vibe explains it in plain English: when it runs, what each job and step does, where `${{ }}` values come from and which lines can break it.",
+    description:
+      "Paste a GitHub Actions workflow and get it explained in plain English. The sample tests a Node.js project on 2 versions for pushes and pull requests.",
+    sampleSummary: "A workflow file, .github/workflows/test.yml, that runs on pushes to main and on pull requests, and tests a small Node.js project with npm ci and npm test on Node.js 22 and 24.",
+    sample: `name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    strategy:
+      matrix:
+        node: [22, 24]
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: \${{ matrix.node }}
+          cache: npm
+      - run: npm ci
+      - run: npm test`,
+    shows: [
+      {
+        concept: "triggers",
+        text: "`on:` lists what starts the workflow: a push to main, and any pull request. A misspelled event doesn't stand out by eye, but actionlint stopped `pull_requests` with `unknown Webhook event \"pull_requests\"` and pointed at line 6.",
+      },
+      {
+        concept: "the job and the matrix",
+        text: "`runs-on: ubuntu-latest` picks the machine for the job, and `matrix` with `node: [22, 24]` makes 2 copies of it, one per version. `${{ matrix.node }}` reads the value for each copy. With a typo, `matrix.nodes`, actionlint said `property \"nodes\" is not defined in object type {node: number}` at line 18.",
+      },
+      {
+        concept: "uses and run",
+        text: "`uses:` runs a published action at a version tag: `actions/checkout@v7` gets the code and `actions/setup-node@v7` installs Node.js, with its settings under `with:`. `run:` steps are shell commands. The 2 here, `npm ci` and `npm test`, passed in the test folder on Node.js 25.7.0 rather than 22 and 24: the test reporter printed one dot for the 1 test, and the exit code was 0.",
+      },
+      {
+        concept: "indentation",
+        text: "YAML reads structure from spaces. With `with:` moved 2 spaces left, actionlint stopped with `could not parse as YAML: did not find expected '-' indicator` and pointed at line 14, `steps:`, not at line 17 where the change was. When a YAML error points somewhere odd, check the indentation of the lines under it.",
+      },
+    ],
+    notes: [
+      "No workflow ran on GitHub. actionlint 1.7.12, downloaded from its GitHub release and checked against the release's checksums, checked the file and printed nothing, exit code 0. In the run the file was .github/workflows/ci.yml, with the same contents. The job's commands ran with Node.js 25.7.0 and npm 11.10.1 on Linux in a test folder mounted at /home/dev/shop-api.",
+      "`npm ci` needs a lock file. Without package-lock.json it stopped with `npm error code EUSAGE` and said it can only install with an existing package-lock.json, so commit the lock file along with the workflow.",
+    ],
+    watchOut:
+      "A step that prints the pull request title looks harmless, but the title is pasted into the shell command before it runs, so whoever writes the title can add commands. With that step added before `npm ci`, actionlint flagged `\"github.event.pull_request.title\" is potentially untrusted` on line 20, the new step, and said to pass it through an environment variable instead.",
+  },
+  {
+    id: "go-panic",
+    fileName: "panic.txt",
+    sampleIsOutput: true,
+    published: "2026-11-29",
+    heading: "Go panics",
+    title: "Go panic: nil pointer dereference, explained",
+    related: ["go", "segmentation-fault", "json", "java-stack-trace"],
+    lead: "Paste a Go panic, such as invalid memory address or nil pointer dereference, and Vibe explains it in plain English: which value was nil, which line used it and how to read the goroutine trace that points there.",
+    description:
+      "Paste panic: runtime error: invalid memory address or nil pointer dereference and get it explained in plain English, free online. The sample is a Go crash.",
+    sampleSummary: "What Go 1.27.4 printed when a short inventory program ignored the error from loading a store.json that didn't exist, then read a field through the nil result: the panic, the signal line, the goroutine trace and go run's exit line. Nothing is left out.",
+    sample: `$ go run .
+panic: runtime error: invalid memory address or nil pointer dereference
+[signal SIGSEGV: segmentation violation code=0x1 addr=0x0 pc=0x521ac5]
+
+goroutine 1 [running]:
+main.main()
+	/home/dev/inventory/main.go:32 +0x25
+exit status 2`,
+    shows: [
+      {
+        concept: "the message",
+        text: "`invalid memory address or nil pointer dereference` means the code followed a pointer that was nil. The next line, starting `[signal SIGSEGV: segmentation violation`, says the same at the operating system's level: `addr=0x0`, address 0, is where a nil pointer points. `go run` printed `exit status 2`, the program's own exit code, and then ended with exit code 1 itself.",
+      },
+      {
+        concept: "the goroutine trace",
+        text: "`goroutine 1 [running]:` is the goroutine that crashed, here the main one, and under `main.main()` is the file and line, `/home/dev/inventory/main.go:32`: `item := store.Items[\"mug\"]`. `store` was nil because `loadStore` returned nil with an error, and `store, _ :=` threw the error away.",
+      },
+      {
+        concept: "the fix that worked",
+        text: "Checking the error first turned the panic into a message that names the problem: `load store: open store.json: no such file or directory`. With store.json in place, the same program printed `Mug: 12 in stock` with exit code 0. The fix also checks the map lookup with `item, ok :=`, because a missing key gives a nil item too.",
+      },
+      {
+        concept: "other nil values",
+        text: "With store.json present but no mug in it, the same panic pointed at `main.go:33`, the line that reads `item.Name`: the lookup returned nil. Inside a goroutine, the trace named `main.main.func1()` and added `created by main.main in goroutine 1` with the line that started it.",
+      },
+    ],
+    notes: [
+      "Run with Go 1.27.4 on Linux in a test folder mounted at /home/dev/inventory, which is why the paths start with `/home/dev/inventory`. On your computer they show where your own file is. Go was mounted at /usr/local/go, its usual install path.",
+      "Built with `go build` and run directly, the program printed the same panic and trace without the `exit status 2` line, and ended with exit code 2 itself.",
+    ],
+    watchOut:
+      "A `recover()` that prints a friendly line hides the cause. The program printed `something went wrong, please try again` with exit code 0 and no word about the missing store.json. Check the error that `loadStore` returns instead, as the fix does.",
+  },
+  {
+    id: "rust-borrow-errors",
+    fileName: "borrow-errors.txt",
+    sampleIsOutput: true,
+    published: "2026-11-29",
+    heading: "Rust borrow errors",
+    title: "Rust E0502 and E0382 borrow errors explained",
+    related: ["rust", "cpp", "c", "segmentation-fault"],
+    lead: "Paste a Rust borrow error, such as borrow of moved value, and Vibe explains it in plain English: which line borrowed or moved the value, which line used it afterward and which change keeps both working.",
+    description:
+      "Paste Rust borrow errors like E0502 and E0382, borrow of moved value, and get them explained in plain English, free online. The sample is a cargo build.",
+    sampleSummary: "What cargo and rustc 1.100.1 printed for a short shopping cart program that keeps a reference across a push and uses a vector after moving it: 2 errors with labeled source lines. Left out after them: E0382's notes, which suggest borrowing or cloning, and 3 closing lines ending `could not compile`.",
+    sample: `$ cargo run -q
+error[E0502]: cannot borrow \`cart\` as mutable because it is also borrowed as immutable
+  --> src/main.rs:23:5
+   |
+22 |     let first = &cart[0];
+   |                  ---- immutable borrow occurs here
+23 |     cart.push(Item { name: "Stickers".to_string(), cents: 300 });
+   |     ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^ mutable borrow occurs here
+24 |     println!("First item: {}", first.name);
+   |                                ---------- immutable borrow later used here
+
+error[E0382]: borrow of moved value: \`cart\`
+  --> src/main.rs:27:48
+   |
+18 |     let mut cart = vec![
+   |         -------- move occurs because \`cart\` has type \`Vec<Item>\`, which does not implement the \`Copy\` trait
+...
+26 |     apply_discount(cart, 10);
+   |                    ---- value moved here
+27 |     println!("Total after discount: {}", total(&cart));
+   |                                                ^^^^^ value borrowed here after move`,
+    shows: [
+      {
+        concept: "the message",
+        text: "`error[E0502]` says `cart` was borrowed to change it while another borrow of it was still in use, and `error[E0382]` says `cart` was used after it had been moved away. These are compile errors: the build ended with `could not compile` and exit code 101, so nothing ran.",
+      },
+      {
+        concept: "the 3 labels",
+        text: "Each error marks the lines that matter. For E0502: line 22, `immutable borrow occurs here`, where first points into the vector; line 23, `mutable borrow occurs here`, the push, which may move the vector's items to new memory; and line 24, `immutable borrow later used here`. The first borrow has to end before the push, or not be a borrow at all.",
+      },
+      {
+        concept: "the fix that worked",
+        text: "Copying the name out with `let first_name = cart[0].name.clone();` ends the borrow before the push, and `let cart = apply_discount(cart, 10);` keeps the vector the function hands back. The program printed `First item: Mug` and `Total after discount: 2700` with exit code 0.",
+      },
+      {
+        concept: "moved values",
+        text: "E0382's labels and notes give the cause: `move occurs because` cart is a `Vec<Item>`, which isn't Copy, and apply_discount's parameter says `this parameter takes ownership of the value`. `rustc --explain E0382` starts with `A variable was used after its contents have been moved elsewhere.`",
+      },
+    ],
+    notes: [
+      "Run with rustc and cargo 1.100.1 on Linux in a test folder mounted at /home/dev/cart. cargo prints paths from the project folder, such as `src/main.rs:23:5`, so yours start with your own file names.",
+      "With 2 `&mut cart` borrows in a row, rustc gave a third code, `error[E0499]`: cannot borrow cart as mutable more than once at a time, with labels on the `first mutable borrow occurs here` and the `second mutable borrow occurs here`.",
+    ],
+    watchOut:
+      "The compiler's own note suggests cloning, and following it compiles but changes the result. With `#[derive(Clone)]` and `apply_discount(cart.clone(), 10)`, the program printed `Total after discount: 3000` instead of 2700: the discount went to the copy, and the copy was thrown away. Keep the value the function returns.",
   },
   {
     id: "git-rebase",
@@ -3642,6 +4862,150 @@ find . -name '*.log' | xargs ls -l`,
     ],
     watchOut:
       "Plain `find | xargs rm` can delete the wrong file. In a folder with a file named keep and a file named `keep me.tmp`, `find . -name '*.tmp' | xargs rm -v` printed `removed './keep'`, then `cannot remove 'me.tmp'`. The .tmp file was still there and keep was gone. Use `-print0` with `-0` every time a command deletes or moves files.",
+  },
+  {
+    id: "nginx-502",
+    fileName: "bad-gateway.txt",
+    sampleIsOutput: true,
+    published: "2026-11-29",
+    heading: "nginx 502 errors",
+    title: "nginx 502 Bad Gateway: connect() failed, explained",
+    related: ["http-headers", "curl", "lsof", "systemd"],
+    lead: "Paste an nginx error log line, such as connect() failed (111: Connection refused), and Vibe explains it in plain English: which app nginx tried to reach, why it couldn't and how a 502 differs from a 504.",
+    description:
+      "Paste an nginx 502 Bad Gateway error log line and get it explained in plain English, free online. The sample is connect() failed: Connection refused.",
+    sampleSummary: "What a request to nginx 1.30.8 on port 8080 got when the API behind it, on port 3000, wasn't running: the status, nginx's 502 page and the line nginx wrote to its error log. The run printed all of it from one command line, with a separator line; here it is split into the 2 commands that print it.",
+    sample: `$ curl -s -o /tmp/body -w "HTTP %{http_code}\\n" http://localhost:8080/; cat /tmp/body
+HTTP 502
+<html>
+<head><title>502 Bad Gateway</title></head>
+<body>
+<center><h1>502 Bad Gateway</h1></center>
+<hr><center>nginx/1.30.8</center>
+</body>
+</html>
+$ cat logs/error.log
+2026/11/29 03:06:21 [error] 5#0: *1 connect() failed (111: Connection refused) while connecting to upstream, client: 127.0.0.1, server: localhost, request: "GET / HTTP/1.1", upstream: "http://127.0.0.1:3000/", host: "localhost:8080"`,
+    shows: [
+      {
+        concept: "the message",
+        text: "`connect() failed (111: Connection refused) while connecting to upstream` means nginx tried to open a connection to the app behind it, the upstream, and nothing was listening there. nginx then answered the visitor with `502 Bad Gateway`. The 502 page itself says nothing about why; the reason is only in the log.",
+      },
+      {
+        concept: "reading the line",
+        text: "After the time and `[error]`, the line says who asked and for what: `client: 127.0.0.1`, `request: \"GET / HTTP/1.1\"` and, most useful, `upstream: \"http://127.0.0.1:3000/\"`, the address from `proxy_pass`. Asking that address directly, curl got `Failed to connect to 127.0.0.1:3000`, so the problem was the app, not nginx.",
+      },
+      {
+        concept: "the fix that worked",
+        text: "Starting the API, which printed `orders api on 127.0.0.1:3000`, fixed it without touching nginx.conf: the same request got `HTTP 200` and `orders api ok`, and error.log stayed empty.",
+      },
+      {
+        concept: "502 or 504",
+        text: "When the API was running but took 5 seconds to answer, with `proxy_read_timeout 2s`, nginx gave up and answered `504 Gateway Time-out`, logging `upstream timed out (110: Connection timed out) while reading response header from upstream`. A 502 with connection refused means nothing answered; here, the 504 meant the app accepted the connection but answered too slowly.",
+      },
+    ],
+    notes: [
+      "Run with nginx 1.30.8, built from nginx.org's signed source as an ordinary user, and Node.js 25.7.0 on Linux, in a test folder mounted at /home/dev/site that nginx used as its prefix, on port 8080. The date and time at the start of each log line come from the run.",
+      "With `proxy_pass http://localhost:3000` and the API listening only on 127.0.0.1, the request still got `HTTP 200`, but error.log gained a refused connection to `upstream: \"http://[::1]:3000/\"`: nginx tried the IPv6 address for localhost first, then the next one.",
+    ],
+    watchOut:
+      "Raising timeouts doesn't help a 502 like this. With `proxy_connect_timeout 300s` and `proxy_read_timeout 300s`, nginx still answered `HTTP 502` at once, with the same `Connection refused` line: a refused connection fails immediately, so there is nothing to wait for.",
+  },
+  {
+    id: "postgres-errors",
+    fileName: "psql-error.txt",
+    sampleIsOutput: true,
+    published: "2026-11-29",
+    heading: "Postgres errors",
+    title: "relation \"users\" does not exist in Postgres",
+    related: ["sql", "prisma-schema", "supabase-rls", "sqlite"],
+    lead: "Paste a PostgreSQL error, such as relation \"users\" does not exist, and Vibe explains it in plain English: which table or row the database means, why it refused and what has to run first.",
+    description:
+      "Paste a PostgreSQL error like relation \"users\" does not exist or duplicate key value and get it explained in plain English. The sample is a psql seed run.",
+    sampleSummary: "What psql 19.0 printed when a seed script ran against a new database before the script that creates its table: the file and line, the error and the statement with a caret under the table name. Then the table list, which was empty. Nothing is left out.",
+    sample: `$ psql -X -q -h /tmp -U postgres -d shop -v ON_ERROR_STOP=1 -f seed.sql
+psql:seed.sql:3: ERROR:  relation "users" does not exist
+LINE 1: INSERT INTO users (email, name) VALUES
+                    ^
+$ psql -X -q -h /tmp -U postgres -d shop -v ON_ERROR_STOP=1 -c '\\dt'
+        List of tables
+ Schema | Name | Type | Owner 
+--------+------+------+-------
+(0 rows)`,
+    shows: [
+      {
+        concept: "the message",
+        text: "`ERROR:  relation \"users\" does not exist` means the database has no table, view or other relation called users that this query can see. `psql:seed.sql:3:` gives the file and the line where the statement ended, and the `^` under users in `LINE 1:` marks the name it couldn't find. With `ON_ERROR_STOP=1`, psql stopped there with exit code 3.",
+      },
+      {
+        concept: "what exists",
+        text: "`\\dt` listed `(0 rows)`: the database was empty, because schema.sql, the file that creates users, hadn't run yet. Schema and seed scripts have to run in that order.",
+      },
+      {
+        concept: "the fix that worked",
+        text: "Running schema.sql first and then seed.sql worked: the SELECT listed `ana@example.com` and `ben@example.com` as rows 1 and 2, with exit code 0.",
+      },
+      {
+        concept: "duplicate keys",
+        text: "Running seed.sql a second time failed differently: `duplicate key value violates unique constraint \"users_email_key\"`, with `DETAIL:  Key (email)=(ana@example.com) already exists.` The table existed now, and the `UNIQUE` on email refused a second Ana. Postgres named the constraint users_email_key: the table, the column, then key.",
+      },
+    ],
+    notes: [
+      "Run with PostgreSQL 19.0, built from postgresql.org's source as an ordinary user, on Linux, with a new database for each case and psql reading files from a test folder mounted at /home/dev/shop.",
+      "When schema.sql created the table as `\"Users\"`, with quotes and a capital U, the seed still failed with `relation \"users\" does not exist`, and `\\dt` listed `Users`. Postgres turns unquoted names to lower case, so users and \"Users\" are different tables.",
+    ],
+    watchOut:
+      "`ON CONFLICT DO NOTHING` makes the duplicate error go away by skipping the row. With Ana's name changed to Ana Silva in the seed, psql printed `INSERT 0 0`, nothing inserted, and the table still said `Ana`. If the seed is meant to update rows that already exist, that skip loses the change.",
+  },
+  {
+    id: "docker-build-error",
+    fileName: "build.log",
+    sampleIsOutput: true,
+    published: "2026-11-29",
+    heading: "docker build errors",
+    title: "docker build error: package-lock.json not found",
+    related: ["package-lock", "npm-error", "gitignore", "bash"],
+    lead: "Paste a failed docker build log, such as a COPY that ends in \"/package-lock.json\": not found, and Vibe explains it in plain English: which Dockerfile line failed, what the build could see and what to change.",
+    description:
+      "Paste a failed docker build log and get it explained in plain English, free online: COPY not found and npm ci errors. The sample is a BuildKit COPY error.",
+    sampleSummary: "What docker build 29.10.1 printed when the Dockerfile copied package-lock.json from a Node project that had never created one: the failing step, the Dockerfile lines around it and the final ERROR. BuildKit's 26 progress lines for steps #0 to #7, between the command and the summary, are left out.",
+    sample: `$ docker build -t orders-api .
+------
+ > [3/5] COPY package.json package-lock.json ./:
+------
+Dockerfile:3
+--------------------
+   1 |     FROM node:24-alpine
+   2 |     WORKDIR /app
+   3 | >>> COPY package.json package-lock.json ./
+   4 |     RUN npm ci --omit=dev
+   5 |     COPY . .
+--------------------
+ERROR: failed to build: failed to solve: failed to compute cache key: failed to calculate checksum of ref 6fg6i34s4m3zhrihtimzgv4io::lsg6xvneacm06m7rskbxr2yuk: "/package-lock.json": not found`,
+    shows: [
+      {
+        concept: "the message",
+        text: "`\"/package-lock.json\": not found` means a file named in a COPY wasn't in the build context, the folder given by the `.` at the end of `docker build -t orders-api .`. The `>>>` marks the line that failed, `COPY package.json package-lock.json ./`, and the path starts with a slash because it is relative to that folder, not to your disk. The id after `failed to calculate checksum of ref` changed between builds; ignore it.",
+      },
+      {
+        concept: "what the build sees",
+        text: "Listing the project with `ls -a` showed `Dockerfile`, `index.js` and `package.json`, and no lockfile: npm install had never run in this project, so there was nothing to copy.",
+      },
+      {
+        concept: "the fix that worked",
+        text: "`npm install --package-lock-only` created package-lock.json without installing anything locally. The same Dockerfile then built, and `docker run --rm orders-api` printed `orders api: unpaid orders expire after 900000 ms`, exit code 0. Commit the lockfile so the next build has it too.",
+      },
+      {
+        concept: "npm ci in a layer",
+        text: "With a lockfile that didn't list a dependency added later, the COPY passed and `RUN npm ci --omit=dev` failed inside the build: npm said package.json and package-lock.json weren't `in sync` and printed `Missing: dotenv@17.4.2 from lock file`. Docker only reports `did not complete successfully: exit code: 1`; the reason is in the npm lines above it.",
+      },
+    ],
+    notes: [
+      "Run with Docker 29.10.1 in rootless mode, buildx 0.39.1 and the node:24-alpine image on Linux, with the docker CLI in a test folder mounted at /home/dev/orders-api. BuildKit's timings, and the order its steps print in, changed between runs.",
+      "With package-lock.json in the folder but listed in .dockerignore, the build failed the same way, `\"/package-lock.json\": not found`, after a warning: `CopyIgnoredFile: Attempting to Copy file \"package-lock.json\" that is excluded by .dockerignore (line 3)`.",
+    ],
+    watchOut:
+      "Changing the line to `COPY package*.json ./` makes the COPY pass, because a wildcard that matches only package.json isn't an error. The build then failed 1 step later: npm ci stopped with `can only install with an existing package-lock.json`. The lockfile was still missing; the wildcard only moved the error.",
   },
   {
     id: "ps-aux",
@@ -4235,6 +5599,317 @@ Node.js v25.7.0`,
       "`?.` stops the crash, not the problem. Adding `order.shipping?.cost` to the item total printed `A2 NaN` and then `revenue NaN`, with exit code 0. `order.shipping?.cost ?? 0` printed `A2 18.00` and `revenue 72.00` without a word, leaving out A2's `\"shipping_cost\": 6`. A check that skips and reports the order printed `skipped A2: no shipping object in the reply` and `revenue 54.00`.",
   },
   {
+    id: "json-parse-error",
+    fileName: "fetch-error.txt",
+    sampleIsOutput: true,
+    published: "2026-11-29",
+    heading: "JSON parse errors",
+    title: "Unexpected token '<' in JSON: why fetch got HTML",
+    related: ["json", "js-typeerror", "http-headers", "javascript"],
+    lead: "Paste a JSON parse error, such as \"Unexpected token '<'\", and Vibe explains it in plain English: what text the parser was given, why it isn't JSON and what to check in the request that fetched it.",
+    description:
+      "Paste a JSON parse error like Unexpected token '<' is not valid JSON and get it explained in plain English, free online. The sample is a fetch that got HTML.",
+    sampleSummary: "What Node.js 25.7.0 printed when a short script asked a local test server for its orders at an address that didn't exist and passed the HTML error page that came back to `res.json()`: the start of the reply with a `^` under it, the error and the stack.",
+    sample: `$ node report.js
+<anonymous_script>:1
+<!DOCTYPE HTML>
+^
+
+SyntaxError: Unexpected token '<', "<!DOCTYPE "... is not valid JSON
+    at JSON.parse (<anonymous>)
+    at parseJSONFromBytes (node:internal/deps/undici/undici:4255:19)
+    at successSteps (node:internal/deps/undici/undici:6902:27)
+    at readAllBytes (node:internal/deps/undici/undici:5825:13)
+    at process.processTicksAndRejections (node:internal/process/task_queues:104:5)
+
+Node.js v25.7.0`,
+    shows: [
+      {
+        concept: "the message",
+        text: "`SyntaxError: Unexpected token '<', \"<!DOCTYPE \"... is not valid JSON` means the parser was given text that starts with `<`, and it quotes the first 10 characters before the `...`. `<!DOCTYPE` is how an HTML page starts, so the reply was a web page, not JSON. The first 3 lines, `<anonymous_script>:1`, the reply's first line and a `^` under the `<`, point into that reply, not into a file of yours. The run ended with exit code 1.",
+      },
+      {
+        concept: "the reply",
+        text: "The script asked for `/api/orders`. `curl -i` on the same address showed `HTTP/1.0 404 File not found` and `Content-Type: text/html;charset=utf-8`: the test server had `/api/orders.json`, not `/api/orders`, and answered with its HTML error page. `res.json()` read that page anyway. With the address changed to `/api/orders.json`, the script printed `3 orders, revenue 90.25`.",
+      },
+      {
+        concept: "the stack",
+        text: "The `at` lines are all inside Node.js: `JSON.parse`, 3 lines from `node:internal/deps/undici`, the code behind `fetch`, and one from Node's task queue. None names report.js, so the stack won't take you to the line. Look for the `.json()` call on a fetch reply instead; here it is line 2, `const orders = await res.json();`.",
+      },
+      {
+        concept: "other parse errors",
+        text: "Other replies fail on the same line with other words. With an empty orders.json, the error was `SyntaxError: Unexpected end of JSON input`: there was nothing to parse. With a comma after the last order, it was `Unexpected token ']'`, quoting the end of the file, `42.75 },` and the `]` after it: JSON allows no comma before a closing bracket.",
+      },
+    ],
+    notes: [
+      "Run with Node.js 25.7.0 on Linux, against Python 3.14.7's `http.server` on port 8000, serving a test folder mounted at /home/dev/shop. A real API or dev server sends its own error page, so the quoted text can differ.",
+      "In Chromium 156, the same fetch from a web page put `Failed to load resource: the server responded with a status of 404 (File not found)` in the console before the same `Unexpected token '<'` error. That 404 line is the reply's status, the first thing to check.",
+    ],
+    watchOut:
+      "A `catch` that falls back to an empty list hides the problem. With `orders = []` in the catch, the script printed `0 orders, revenue 0.00` with exit code 0, for an address that didn't exist. Checking `res.ok` before `res.json()` stopped it with `Error: GET /api/orders answered 404 File not found`, which names the real problem.",
+  },
+  {
+    id: "node-esm-require",
+    fileName: "require-error.txt",
+    sampleIsOutput: true,
+    published: "2026-11-29",
+    heading: "ES module require errors",
+    title: "require is not defined in ES module scope explained",
+    related: ["node-module-not-found", "npm-scripts", "javascript", "js-typeerror"],
+    lead: "Paste a Node.js \"require is not defined in ES module scope\" error, and Vibe explains it in plain English: why Node.js treated the file as an ES module, and what changes if you switch to import or rename the file.",
+    description:
+      "Paste ReferenceError: require is not defined in ES module scope and get it explained in plain English, free online. The sample is a Node.js script crash.",
+    sampleSummary: "What Node.js 25.7.0 printed when a short script that counts notes, written with `require`, ran in a folder whose package.json says `\"type\": \"module\"`: the failing line with a `^` under it, the error, why Node.js treated the file as an ES module, and the stack.",
+    sample: `$ node count-notes.js
+file:///home/dev/notes/count-notes.js:1
+const fs = require('node:fs');
+           ^
+
+ReferenceError: require is not defined in ES module scope, you can use import instead
+This file is being treated as an ES module because it has a '.js' file extension and '/home/dev/notes/package.json' contains "type": "module". To treat it as a CommonJS script, rename it to use the '.cjs' file extension.
+    at file:///home/dev/notes/count-notes.js:1:12
+    at ModuleJob.run (node:internal/modules/esm/module_job:430:25)
+    at async node:internal/modules/esm/loader:639:26
+    at async asyncRunEntryPointWithESMLoader (node:internal/modules/run_main:101:5)
+
+Node.js v25.7.0`,
+    shows: [
+      {
+        concept: "the message",
+        text: "The `^` sits under `require` on line 1, and the top `at` line says the same with `count-notes.js:1:12`. `require` is how CommonJS files load other code, and an ES module has no `require`, so the first line failed and nothing else ran; the run ended with exit code 1. `node:fs` itself is there, built into Node.js: what's missing is the function that would load it.",
+      },
+      {
+        concept: "why it's an ES module",
+        text: "The next line gives the reason: the file ends in `.js` and `/home/dev/notes/package.json` contains `\"type\": \"module\"`. That one line in package.json makes Node.js load the `.js` files under it as ES modules; a file ending in `.mjs` is one wherever it is. `npm run count` printed the same error after its `> node count-notes.js` line.",
+      },
+      {
+        concept: "import instead",
+        text: "With lines 1 and 2 changed to `import fs from 'node:fs';` and `import path from 'node:path';`, line 1 worked and line 4 failed: `ReferenceError: __dirname is not defined in ES module scope`. `__dirname` is CommonJS too. With `import.meta.dirname` in its place, the script printed `3 notes, 2 done` with exit code 0.",
+      },
+      {
+        concept: ".cjs instead",
+        text: "Renaming the file to count-notes.cjs, with the `require` lines kept, also printed `3 notes, 2 done`, as the error suggests. But `npm run count` still ran `node count-notes.js` from package.json and failed with `Error: Cannot find module '/home/dev/notes/count-notes.js'`. A rename needs every place that names the file changed too.",
+      },
+    ],
+    notes: [
+      "Run with Node.js 25.7.0 and npm 11.10.1 on Linux in a test folder mounted at /home/dev/notes, which is why the paths start with `/home/dev/notes`. On your computer they show where your own file is.",
+      "Node.js stops at the first error in a file. The import change fixed line 1 and only then showed the `__dirname` problem on line 4, so run the script again after each fix.",
+    ],
+    watchOut:
+      "Deleting `\"type\": \"module\"` from package.json also made count-notes.js run, but it changes the other files too. list-notes.js, which uses `import`, still ran but first printed a `MODULE_TYPELESS_PACKAGE_JSON` warning asking for `\"type\": \"module\"` back in package.json. When an AI tool fixes this error by editing package.json, run the other scripts in the folder as well.",
+  },
+  {
+    id: "node-module-not-found",
+    fileName: "module-not-found.txt",
+    sampleIsOutput: true,
+    published: "2026-11-29",
+    heading: "Cannot find module errors",
+    title: "Cannot find module (ERR_MODULE_NOT_FOUND) explained",
+    related: ["node-esm-require", "npm-error", "javascript", "js-typeerror"],
+    lead: "Paste a Node.js \"Cannot find module\" error, and Vibe explains it in plain English: which file Node.js looked for, which file asked for it and whether the fix is a file name or a package install.",
+    description:
+      "Paste a Node.js Cannot find module or ERR_MODULE_NOT_FOUND error and get it explained in plain English, free online. The sample is a missing .js extension.",
+    sampleSummary: "What Node.js 25.7.0 printed when a short blog build script imported its own `./lib/slugify` file without the `.js` ending: the error with the path it looked for and the file that asked, a hint, and Node.js's own loader in the stack.",
+    sample: `$ node build.js
+node:internal/modules/run_main:107
+    triggerUncaughtException(
+    ^
+
+Error [ERR_MODULE_NOT_FOUND]: Cannot find module '/home/dev/blog/lib/slugify' imported from /home/dev/blog/build.js
+Did you mean to import "./lib/slugify.js"?
+    at finalizeResolution (node:internal/modules/esm/resolve:271:11)
+    at moduleResolve (node:internal/modules/esm/resolve:861:10)
+    at defaultResolve (node:internal/modules/esm/resolve:988:11)
+    at #cachedDefaultResolve (node:internal/modules/esm/loader:697:20)
+    at #resolveAndMaybeBlockOnLoaderThread (node:internal/modules/esm/loader:714:38)
+    at ModuleLoader.resolveSync (node:internal/modules/esm/loader:743:52)
+    at #resolve (node:internal/modules/esm/loader:679:17)
+    at ModuleLoader.getOrCreateModuleJob (node:internal/modules/esm/loader:599:35)
+    at ModuleJob.syncLink (node:internal/modules/esm/module_job:160:33)
+    at ModuleJob.link (node:internal/modules/esm/module_job:245:17) {
+  code: 'ERR_MODULE_NOT_FOUND',
+  url: 'file:///home/dev/blog/lib/slugify'
+}
+
+Node.js v25.7.0`,
+    shows: [
+      {
+        concept: "the 2 paths",
+        text: "`Cannot find module '/home/dev/blog/lib/slugify' imported from /home/dev/blog/build.js` names 2 files: the one Node.js looked for, and the one that asked for it. Line 2 of build.js, `import { slugify } from './lib/slugify';`, became the first path by starting from build.js's folder. Nothing printed before the error: Node.js finds every import before it runs any line of the file. The run ended with exit code 1.",
+      },
+      {
+        concept: "the file extension",
+        text: "lib/slugify.js was there. In an ES module an import has to name the whole file, and Node.js doesn't add `.js` for you; the next line says so: `Did you mean to import \"./lib/slugify.js\"?`. With `.js` added, build.js printed `hello-world.html` and `what-i-learned-shipping-my-first-app.html`. In a CommonJS copy of the script, `require('./lib/slugify')` worked without the `.js`.",
+      },
+      {
+        concept: "module or package",
+        text: "A path that starts with `./` or `../` is a file in your project. A bare name is a package: `import matter from 'gray-matter';` with gray-matter not installed failed with `Cannot find package 'gray-matter' imported from /home/dev/blog/build.js`, and after `npm install gray-matter` the build ran. In an `import`, the word after `Cannot find` tells you which of the 2 you have. `require` says `Cannot find module` for both: `require('gray-matter')` printed `Error: Cannot find module 'gray-matter'`, so there the `./` decides.",
+      },
+      {
+        concept: "the stack",
+        text: "All 10 `at` lines point into `node:internal`, the part of Node.js that loads files, and so does the first line, `node:internal/modules/run_main:107`. None is a line of yours; the `imported from` path is where to look. The `Did you mean` hint only shows when a file with the added ending exists: with a typo, `./lib/slugfy.js`, the error named the path and gave no hint.",
+      },
+    ],
+    notes: [
+      "Run with Node.js 25.7.0 and npm 11.10.1 on Linux in a test folder mounted at /home/dev/blog, which is why the paths start with `/home/dev/blog`.",
+      "With `require` in a CommonJS file, the same kind of mistake reads differently: `Error: Cannot find module './lib/slugfy'`, then `Require stack:` and the file that asked, and `code: 'MODULE_NOT_FOUND'` instead of `ERR_MODULE_NOT_FOUND`.",
+    ],
+    watchOut:
+      "`npm install` doesn't create your own files: after it printed `up to date`, `node build.js` failed the same way. The old `--experimental-specifier-resolution=node` flag didn't help either; Node.js 25.7.0 ran with it and printed the same error. When an AI tool suggests either for a `./` path, check the file name in the import first.",
+  },
+  {
+    id: "node-eaddrinuse",
+    fileName: "eaddrinuse.txt",
+    sampleIsOutput: true,
+    published: "2026-11-29",
+    heading: "EADDRINUSE errors",
+    title: "EADDRINUSE: address already in use, explained",
+    related: ["lsof", "ps-aux", "node-module-not-found", "js-typeerror"],
+    lead: "Paste a Node.js EADDRINUSE error, such as \"address already in use :::3000\", and Vibe explains it in plain English: which address and port were taken, why the error stopped the server and how to find what holds the port.",
+    description:
+      "Paste Error: listen EADDRINUSE: address already in use and get it explained in plain English, free online. The sample is a Node.js server on port 3000.",
+    sampleSummary: "What Node.js 25.7.0 printed when a small API server started on port 3000 while an older copy of it was still running there: the error with the address and port, the line in server.js that called `listen`, and the error's details.",
+    sample: `$ node server.js
+node:events:486
+      throw er; // Unhandled 'error' event
+      ^
+
+Error: listen EADDRINUSE: address already in use :::3000
+    at Server.setupListenHandle [as _listen2] (node:net:2008:16)
+    at listenInCluster (node:net:2065:12)
+    at Server.listen (node:net:2170:7)
+    at file:///home/dev/api/server.js:11:8
+    at ModuleJob.run (node:internal/modules/esm/module_job:430:25)
+    at async node:internal/modules/esm/loader:639:26
+    at async asyncRunEntryPointWithESMLoader (node:internal/modules/run_main:101:5)
+Emitted 'error' event on Server instance at:
+    at emitErrorNT (node:net:2044:8)
+    at process.processTicksAndRejections (node:internal/process/task_queues:90:21) {
+  code: 'EADDRINUSE',
+  errno: -98,
+  syscall: 'listen',
+  address: '::',
+  port: 3000
+}
+
+Node.js v25.7.0`,
+    shows: [
+      {
+        concept: "the message",
+        text: "`Error: listen EADDRINUSE: address already in use :::3000` means `listen` asked for port 3000 and something already had it. `:::3000` is the address `::` followed by the port, and the details at the end say the same with `address: '::'` and `port: 3000`. Your own line is in the stack, `file:///home/dev/api/server.js:11:8`: line 11 is `server.listen(PORT, () => {`. The run ended with exit code 1.",
+      },
+      {
+        concept: "the unhandled error event",
+        text: "`throw er; // Unhandled 'error' event` and `Emitted 'error' event on Server instance` mean the server reported the failure as an `error` event, and nothing in server.js listened for that event, so Node.js stopped the program. The server never started: `API version 2 listening` never printed.",
+      },
+      {
+        concept: "who holds the port",
+        text: "`lsof -nP -l -iTCP:3000 -sTCP:LISTEN` listed one process listening on `*:3000`, PID 4, and `ps -o pid,args` for that PID showed what it was: `node old-server.js`, the older copy still running. After stopping it with `kill`, `node server.js` printed `API version 2 listening on http://localhost:3000` and answered `{\"ok\":true,\"version\":\"2\"}`.",
+      },
+      {
+        concept: "another port",
+        text: "Started with `PORT=3001` in front, server.js came up too, because it reads the `PORT` environment variable, and answered on 3001 with `\"version\":\"2\"`. But port 3000 still answered `{\"ok\":true,\"version\":\"1\"}`: anything still pointed at 3000 kept talking to the old code.",
+      },
+    ],
+    notes: [
+      "Run with Node.js 25.7.0, npm 11.10.1 and lsof 4.99.7 on Linux in a test folder mounted at /home/dev/api, with a network of its own so nothing else on the machine could hold the port. old-server.js, the same server saying version 1, was started first to stand in for a copy left running in another terminal.",
+      "`npm run dev` printed the same error after its `> node server.js` line. The `-l` makes lsof print a user ID in place of a login name.",
+    ],
+    watchOut:
+      "A fix that moves to the next free port hides the old server. With an `error` handler that runs `port += 1` and listens again on `EADDRINUSE`, the new server printed `API version 2 listening on http://localhost:3001` with no warning, and `curl -s localhost:3000` still got `{\"ok\":true,\"version\":\"1\"}`. Find what holds the port and check its command before you stop it.",
+  },
+  {
+    id: "python-unboundlocalerror",
+    fileName: "unbound-local.txt",
+    sampleIsOutput: true,
+    published: "2026-11-29",
+    heading: "Python scope errors",
+    title: "UnboundLocalError: cannot access local variable",
+    related: ["python-traceback", "python", "python-unpacking-error", "json"],
+    lead: "Paste a Python UnboundLocalError, such as \"cannot access local variable 'total'\", and Vibe explains it in plain English: why Python treats the name as local, which line made it local and what each fix changes.",
+    description:
+      "Paste a Python UnboundLocalError like cannot access local variable and get it explained in plain English, free online. The sample is a sales total script.",
+    sampleSummary: "What Python 3.14.7 printed when a short script that adds up sales from a JSON file used `+=` on a module-level `total` inside a function: the 2 calls that led there, the line with `^` under `total`, and the error.",
+    sample: `$ python3 report.py
+Traceback (most recent call last):
+  File "/home/dev/sales/report.py", line 14, in <module>
+    add_sale(sale)
+    ~~~~~~~~^^^^^^
+  File "/home/dev/sales/report.py", line 7, in add_sale
+    total += sale["amount"]
+    ^^^^^
+UnboundLocalError: cannot access local variable 'total' where it is not associated with a value`,
+    shows: [
+      {
+        concept: "the message",
+        text: "`UnboundLocalError: cannot access local variable 'total' where it is not associated with a value` means Python looked for a `total` that belongs to `add_sale` itself and found it had no value yet. The `^^^^^` sits under `total` on line 7, `total += sale[\"amount\"]`, which line 14 called for the first sale. The run ended with exit code 1 before anything printed.",
+      },
+      {
+        concept: "why it's local",
+        text: "`total = 0` at the top of the file is a different variable. Because `add_sale` assigns to `total`, and `+=` counts as assigning, Python treats `total` as local everywhere in that function, so `+=` tries to read the local one before it has a value. The error names the local variable, not the outer one it was meant to be.",
+      },
+      {
+        concept: "reading is fine",
+        text: "A function that only reads `total` works. With `print(f\"{sale['id']}: running total so far {total}\")` in place of the `+=`, the script ran with no error and printed `S1: running total so far 0` and the same for S2 and S3, then `3 sales, total 0.00`. Assigning to the name inside the function is what makes it local.",
+      },
+      {
+        concept: "global or return",
+        text: "Adding `global total` as the first line of `add_sale` printed `3 sales, total 90.25` with exit code 0. So did passing the total in and returning it, `total = add_sale(total, sale)`, with no `global` at all. The second needs no variable from outside the function.",
+      },
+    ],
+    notes: [
+      "Run with Python 3.14.7 on Linux in a test folder mounted at /home/dev/sales, which is why the paths start with `/home/dev/sales`. sales.json holds 3 sales, S1 to S3, of 29.5, 18 and 42.75.",
+      "Python 3.11.18 printed the same last line. The `~` and `^` marks under each line point at the part of it that was running.",
+    ],
+    watchOut:
+      "Setting `total = 0` inside the function makes the error go away and the answer wrong. With `total = 0` as the first line of `add_sale`, the script printed `3 sales, total 0.00` with exit code 0: each call added to a new local `total` that was then thrown away, and the one at the top of the file stayed at 0. Check the number it prints, not only that the error is gone.",
+  },
+  {
+    id: "python-unpacking-error",
+    fileName: "unpack-error.txt",
+    sampleIsOutput: true,
+    published: "2026-11-29",
+    heading: "Python unpacking errors",
+    title: "ValueError: too many values to unpack, explained",
+    related: ["csv", "python-traceback", "python", "python-unboundlocalerror"],
+    lead: "Paste a Python unpacking error, such as \"too many values to unpack (expected 2, got 3)\", and Vibe explains it in plain English: which line split a value into names, how many parts it got and where the extra one came from.",
+    description:
+      "Paste ValueError: too many values to unpack or not enough values to unpack and get it explained in plain English, free online. The sample reads a CSV file.",
+    sampleSummary: "What Python 3.14.7 printed when a short script that loads product prices from a CSV file met a product name with a comma in it: the call from the top of the file, the `for` line with `^` under `name, price`, and the error.",
+    sample: `$ python3 import_prices.py
+Traceback (most recent call last):
+  File "/home/dev/shop/import_prices.py", line 14, in <module>
+    prices = load_prices("prices.csv")
+  File "/home/dev/shop/import_prices.py", line 9, in load_prices
+    for name, price in reader:
+        ^^^^^^^^^^^
+ValueError: too many values to unpack (expected 2, got 3)`,
+    shows: [
+      {
+        concept: "the message",
+        text: "`ValueError: too many values to unpack (expected 2, got 3)` means a line wanted to split one value into 2 names and the value had 3 parts. The `^^^^^^^^^^^` under `name, price` on line 9 shows which line: `for name, price in reader:` gives each CSV row to 2 names. The traceback starts at line 14, the call to `load_prices`, and the run ended with exit code 1 before anything printed.",
+      },
+      {
+        concept: "where the extra value came from",
+        text: "Line 4 of prices.csv is `Mug, large,12.50`. The comma in the product name splits it into 3 fields, `Mug`, ` large` and `12.50`, so that row had 3 parts. The error doesn't say which row it was on; counting the fields in each line of the file finds it.",
+      },
+      {
+        concept: "quoting the CSV",
+        text: "With the name in quotes, `\"Mug, large\",12.50`, the csv module kept it as one field, and the script printed `4 products: Notebook | Pen | Mug, large | Sticker` and `cheapest 0.80`, with exit code 0. Quotes are how a CSV file keeps a comma inside a field.",
+      },
+      {
+        concept: "not enough values",
+        text: "The same line fails the other way when a row is short. With the quoted file and an empty line added before `Sticker,0.80`, it stopped with `ValueError: not enough values to unpack (expected 2, got 0)`: the csv module turned the empty line into a row with no fields.",
+      },
+    ],
+    notes: [
+      "Run with Python 3.14.7 on Linux in a test folder mounted at /home/dev/shop. prices.csv has a header line, `name,price`, and 4 products.",
+      "Python 3.11.18 left the count out of the first message: `ValueError: too many values to unpack (expected 2)`, with no `got 3`. The empty-line case read the same in both versions.",
+    ],
+    watchOut:
+      "Reshaping the unpack hides the bad row. `for name, price, *rest in reader:` moved the crash to the next line, `ValueError: could not convert string to float: ' large'`, because ` large` was now the price. Taking `row[0]` as the name and `row[-1]` as the price ran with exit code 0 and printed `4 products: Notebook | Pen | Mug | Sticker`: the product was saved as `Mug`, and ` large` was gone without a word. Fix the file's quoting, or check each row's field count and report the row.",
+  },
+  {
     id: "pip-error",
     fileName: "pip-install.txt",
     sampleIsOutput: true,
@@ -4344,6 +6019,72 @@ Caused by: java.lang.NumberFormatException: For input string: " 3"
     ],
     watchOut:
       "A catch block that throws a new exception can drop the cause. With `e` taken out of `new IllegalStateException(\"Bad row \" + (i + 1) + \" in \" + file.getFileName(), e)`, the program printed only the first 4 lines of the trace: the message and 3 frames, with no `Caused by:` and nothing about `\" 3\"`. With `e` passed along, the cause and the line that failed were there. When an AI tool writes a catch that throws something new, check that the old exception is passed in.",
+  },
+  {
+    id: "docker-compose",
+    fileName: "docker-compose.yml",
+    published: "2026-11-29",
+    heading: "Docker Compose files",
+    title: "docker-compose.yml explained, line by line",
+    related: ["yaml", "env", "sql", "bash"],
+    lead: "Paste the docker-compose.yml your AI wrote and Vibe explains what each service runs, where its settings come from and what starts first, so you can tell whether it does what you asked.",
+    description:
+      "Paste a docker-compose.yml and get a plain English explanation, free online. The sample runs a web app with Postgres, a .env password and a named volume.",
+    sampleSummary: "A web app built from the folder's Dockerfile and a Postgres 16 database, sharing a password from .env, with the database's data in a named volume.",
+    sample: `version: "3.8"
+
+services:
+  web:
+    build: .
+    ports:
+      - "8000:8000"
+    environment:
+      DATABASE_URL: postgres://app:\${POSTGRES_PASSWORD}@db:5432/app
+    depends_on:
+      - db
+  db:
+    image: postgres:16
+    environment:
+      POSTGRES_USER: app
+      POSTGRES_PASSWORD: \${POSTGRES_PASSWORD}
+      POSTGRES_DB: app
+    ports:
+      - "5432:5432"
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+
+volumes:
+  pgdata:`,
+    shows: [
+      {
+        concept: "services",
+        text: "`web` and `db` are 2 containers Compose starts together. `web` is built from the Dockerfile in the same folder (`build: .`), and `db` runs the published `postgres:16` image. Compose puts both on one network, `shop_default` for a folder called shop, where Docker's docs say each container is discoverable by its service name. That is why the URL says `@db:5432` and not `localhost`.",
+      },
+      {
+        concept: "variable substitution",
+        text: "`${POSTGRES_PASSWORD}` is filled in when Compose reads the file. With a `.env` file holding a test value next to the Compose file, `docker compose config` showed that value in both places, in `POSTGRES_PASSWORD` and inside `DATABASE_URL`.",
+      },
+      {
+        concept: "startup order",
+        text: "`depends_on:` with `- db` under it means `db` is started first, nothing more. Compose read it as `condition: service_started`, and Docker's docs say Compose waits until a container is running, not until it's ready, so `web` can try to connect before Postgres accepts connections. A `healthcheck` on `db` plus `condition: service_healthy` under `depends_on` makes `web` wait, and Compose accepted that version too.",
+      },
+      {
+        concept: "ports",
+        text: "`\"8000:8000\"` maps port 8000 on your computer to port 8000 in the container. `\"5432:5432\"` does the same for the database, and with no host address Docker's docs say it publishes on all host addresses, so other machines that can reach yours may be able to reach the database too. `web` doesn't need that mapping: containers reach `db` over the Compose network. `\"127.0.0.1:5432:5432\"` came out as `host_ip: 127.0.0.1`, and Docker's docs say that then only your own machine can reach the port (from Docker 28.0.0 on).",
+      },
+      {
+        concept: "named volumes",
+        text: "`pgdata` keeps the database's files in a Docker volume, outside the container. Its real name starts with the project name, which by default is the name of the folder that holds the Compose file: in a folder called shop it came out as `shop_pgdata`, and with `-p myproject` as `myproject_pgdata`. Put the same file in a folder with another name, or rename the folder, and the volume name changes with it, so the data saved in `shop_pgdata` isn't in the new one.",
+      },
+    ],
+    notes: [
+      "`version: \"3.8\"` does nothing in current Compose. Compose v5.0.2 warned \"the attribute `version` is obsolete, it will be ignored\" and read the rest of the file.",
+      "With the `volumes:` block at the bottom taken out, Compose refused the file: `service \"db\" refers to undefined volume pgdata: invalid compose project`.",
+      "With a tab in front of `db:` on line 12, Compose stopped with exit code 1 and `yaml: line 11: found a tab character that violates indentation`, naming the line above the tab. Compose files are YAML, so spaces set the nesting.",
+      "Checked with `docker compose config` in Docker Compose v5.0.2 on Linux, which reads and resolves the file without starting containers. It doesn't check that the image exists or that the app starts.",
+    ],
+    watchOut:
+      "A missing password doesn't stop Compose from reading the file. With no `.env` and nothing set in the shell, `docker compose config` printed `The \"POSTGRES_PASSWORD\" variable is not set. Defaulting to a blank string.` twice, made the URL `postgres://app:@db:5432/app` and still exited with code 0. Writing `${POSTGRES_PASSWORD:?set it in .env}` in the URL made it stop instead, with `required variable POSTGRES_PASSWORD is missing a value: set it in .env` and exit code 1.",
   },
 ];
 
