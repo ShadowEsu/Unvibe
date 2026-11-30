@@ -77,6 +77,12 @@ jobs:
       - name: Typecheck
         run: npm run typecheck
 
+      # PR checks run on Linux, where PowerShell and UI Automation don't exist. #402 once shipped a Windows read that
+      # always answered "4 <app>" (a typed variable clash), so every QA build runs the real read on this desktop.
+      - name: Check the select-anywhere read (Windows)
+        if: matrix.os == 'windows-latest'
+        run: node scripts/build.mjs --tests && node --test dist-test/windowsAxRead.test.js
+
       # Without these the packaged app talks to http://localhost:8787 and sign-in cannot work.
       - name: Require release backend settings
         shell: bash

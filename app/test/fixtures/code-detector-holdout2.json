@@ -1,0 +1,2426 @@
+[
+  {
+    "text": "hey @dana can you take a look at PR #4821 when you get a chance? it fixes the flaky `useAuth` test :pray:",
+    "kind": "slack-message",
+    "expect": "not",
+    "app": "slack"
+  },
+  {
+    "text": "deployed v2.14.0 to staging, smoke tests are green :tada:",
+    "kind": "slack-message",
+    "expect": "not",
+    "app": "slack"
+  },
+  {
+    "text": "Anyone else seeing ECONNRESET from the payments service this morning? Started around 9:40.",
+    "kind": "slack-message",
+    "expect": "not",
+    "app": "slack"
+  },
+  {
+    "text": "I think the issue is that handleSubmit fires twice because the button sits inside the form. Will dig in after lunch.",
+    "kind": "slack-message",
+    "expect": "not",
+    "app": "slack"
+  },
+  {
+    "text": "lol the build broke again because someone bumped typescript to 5.6 without updating the lockfile",
+    "kind": "slack-message",
+    "expect": "not",
+    "app": "slack"
+  },
+  {
+    "text": "Reminder: code freeze starts Thursday at 5pm PT. Please get your PRs merged into main before then. #release-train",
+    "kind": "slack-message",
+    "expect": "not",
+    "app": "slack"
+  },
+  {
+    "text": "can you run npm install again? I pushed a fix to package.json",
+    "kind": "slack-message",
+    "expect": "not",
+    "app": "slack"
+  },
+  {
+    "text": "ok so the null pointer was coming from getUserById returning undefined when the cache misses. fixed in 3f9c2ab",
+    "kind": "slack-message",
+    "expect": "not",
+    "app": "slack"
+  },
+  {
+    "text": "@channel standup moved to 10:30 today",
+    "kind": "slack-message",
+    "expect": "not",
+    "app": "slack"
+  },
+  {
+    "text": "+1 to what Priya said, let's not rename the config keys mid-sprint",
+    "kind": "slack-message",
+    "expect": "not",
+    "app": "slack"
+  },
+  {
+    "text": "is `staging-2` still a thing or did we kill it?",
+    "kind": "slack-message",
+    "expect": "not",
+    "app": "slack"
+  },
+  {
+    "text": "Thanks! Merged. :shipit:",
+    "kind": "slack-message",
+    "expect": "not",
+    "app": "slack"
+  },
+  {
+    "text": "quick q: do we want snake_case or camelCase for the new API fields? the old endpoints are a mix of both",
+    "kind": "slack-message",
+    "expect": "not",
+    "app": "slack"
+  },
+  {
+    "text": "The migration took 14 minutes on prod, way longer than the 2 min it took on staging. Probably the index on orders.created_at.",
+    "kind": "slack-message",
+    "expect": "not",
+    "app": "slack"
+  },
+  {
+    "text": "who owns the #infra-alerts channel? it's been spamming about disk usage on db-replica-3 all night",
+    "kind": "slack-message",
+    "expect": "not",
+    "app": "slack"
+  },
+  {
+    "text": "brb grabbing coffee ☕",
+    "kind": "slack-message",
+    "expect": "not",
+    "app": "slack"
+  },
+  {
+    "text": "Sorry, I was wrong earlier - it's not a race condition, the timeout is just set to 500ms and the API takes ~700ms under load.",
+    "kind": "slack-message",
+    "expect": "not",
+    "app": "slack"
+  },
+  {
+    "text": "if we're doing a retro tomorrow can someone add \"flaky e2e tests\" to the board",
+    "kind": "slack-message",
+    "expect": "not",
+    "app": "slack"
+  },
+  {
+    "text": "LGTM, one nit: the function name processData is pretty vague, maybe parseInvoiceRows?",
+    "kind": "slack-message",
+    "expect": "not",
+    "app": "slack"
+  },
+  {
+    "text": "we should probably return a 404 instead of a 500 when the user doesn't exist",
+    "kind": "slack-message",
+    "expect": "not",
+    "app": "slack"
+  },
+  {
+    "text": "For context, the old flow was: user clicks Export, we queue a job, the worker writes a CSV to S3, then we email a signed link. Now we're skipping the email.",
+    "kind": "slack-message",
+    "expect": "not",
+    "app": "slack"
+  },
+  {
+    "text": "Do NOT force push to main. I'm begging you.",
+    "kind": "slack-message",
+    "expect": "not",
+    "app": "slack"
+  },
+  {
+    "text": "TIL you can press Cmd+K Cmd+0 in VS Code to fold everything",
+    "kind": "slack-message",
+    "expect": "not",
+    "app": "slack"
+  },
+  {
+    "text": "status: blocked on design review\neta: wed\nowner: me",
+    "kind": "slack-message",
+    "expect": "not",
+    "app": "slack"
+  },
+  {
+    "text": "Updated the runbook. tl;dr restart the worker, then clear the queue, then page on-call if it's still stuck.",
+    "kind": "slack-message",
+    "expect": "not",
+    "app": "slack"
+  },
+  {
+    "text": "Morning! Plan for today:\n- finish the onboarding emails\n- review Sam's PR\n- 1:1 with Jordan at 3",
+    "kind": "slack-message",
+    "expect": "not",
+    "app": "slack"
+  },
+  {
+    "text": "Hotfix 2.13.1 is out. It reverts the change to the date picker that broke Safari 16.",
+    "kind": "slack-message",
+    "expect": "not",
+    "app": "slack"
+  },
+  {
+    "text": "The error says TypeError: Cannot read properties of undefined, but only in prod. Can't repro locally at all.",
+    "kind": "slack-message",
+    "expect": "not",
+    "app": "slack"
+  },
+  {
+    "text": "yeah main is red, looking",
+    "kind": "slack-message",
+    "expect": "not",
+    "app": "slack"
+  },
+  {
+    "text": "Can we bump the rate limit for the Acme account to 500 req/min? They're hitting 429s during their nightly sync.",
+    "kind": "slack-message",
+    "expect": "not",
+    "app": "slack"
+  },
+  {
+    "text": "I'll pair with you on the Redis thing after 2. bring snacks",
+    "kind": "slack-message",
+    "expect": "not",
+    "app": "slack"
+  },
+  {
+    "text": "Heads up: the `--legacy-peer-deps` flag is no longer needed after the upgrade, so please remove it from your local scripts.",
+    "kind": "slack-message",
+    "expect": "not",
+    "app": "slack"
+  },
+  {
+    "text": "does anyone remember why we pinned lodash to 4.17.20? git blame just says \"pin deps\"",
+    "kind": "slack-message",
+    "expect": "not",
+    "app": "slack"
+  },
+  {
+    "text": "anyone know a good tutorial for learning rust? coming from python and the borrow checker is melting my brain",
+    "kind": "discord-message",
+    "expect": "not",
+    "app": "discord"
+  },
+  {
+    "text": "gg everyone, that raid was clean. same time next week?",
+    "kind": "discord-message",
+    "expect": "not",
+    "app": "discord"
+  },
+  {
+    "text": "the bot is down again, someone ping @modbot-admin",
+    "kind": "discord-message",
+    "expect": "not",
+    "app": "discord"
+  },
+  {
+    "text": "rule 4: no self promo outside #showcase. first warning is a mute, second is a ban",
+    "kind": "discord-message",
+    "expect": "not",
+    "app": "discord"
+  },
+  {
+    "text": "I get \"Module not found\" when I try to import the package, I'm on node 18 if that matters",
+    "kind": "discord-message",
+    "expect": "not",
+    "app": "discord"
+  },
+  {
+    "text": "just pushed 0.9.2 to crates.io, changelog is in the pinned message",
+    "kind": "discord-message",
+    "expect": "not",
+    "app": "discord"
+  },
+  {
+    "text": "what's the difference between let and const? sorry if dumb question",
+    "kind": "discord-message",
+    "expect": "not",
+    "app": "discord"
+  },
+  {
+    "text": ":wave: welcome @newbie42! check out #rules and #intro",
+    "kind": "discord-message",
+    "expect": "not",
+    "app": "discord"
+  },
+  {
+    "text": "is the async/await chapter in the book worth reading or should I just watch the video",
+    "kind": "discord-message",
+    "expect": "not",
+    "app": "discord"
+  },
+  {
+    "text": "omg it finally compiles. 3 hours for a missing semicolon 💀",
+    "kind": "discord-message",
+    "expect": "not",
+    "app": "discord"
+  },
+  {
+    "text": "Hi Marcus,\n\nThanks for sending over the proposal. I've had a chance to review it with the team and we have a few questions about the timeline in section 3. Are you free Tuesday at 2:00 pm ET for a quick call?\n\nBest,\nElena Park\nDirector of Operations\nNorthwind Traders\n(415) 555-0142",
+    "kind": "email",
+    "expect": "not",
+    "app": "mail"
+  },
+  {
+    "text": "Sounds good, see you then.\n\nOn Mon, Nov 23, 2026 at 9:14 AM Jordan Lee <jordan@example.com> wrote:\n> Can we move the sync to Thursday?\n> I have a conflict on Wednesday afternoon.\n>\n> Thanks,\n> J",
+    "kind": "email-quoted-reply",
+    "expect": "not",
+    "app": "mail"
+  },
+  {
+    "text": "Your order #112-4839201-5573 has shipped! Track it with UPS: 1Z999AA10123456784. Estimated delivery: Wednesday, December 2.",
+    "kind": "email",
+    "expect": "not",
+    "app": "mail"
+  },
+  {
+    "text": "Dear Hiring Committee,\n\nI am writing to express my interest in the Senior Backend Engineer position. Over the past six years I have built and maintained distributed systems in Go and Python, most recently leading the migration of a monolith to services at Brightline Health.\n\nSincerely,\nAmara Okafor",
+    "kind": "email",
+    "expect": "not",
+    "app": "mail"
+  },
+  {
+    "text": "Hi all - the office will be closed on Friday, December 25. If you need building access, email facilities@example.com by Wednesday.",
+    "kind": "email",
+    "expect": "not",
+    "app": "mail"
+  },
+  {
+    "text": "Unsubscribe | Manage preferences | 123 Market St, Suite 400, San Francisco, CA 94105",
+    "kind": "email-footer",
+    "expect": "not",
+    "app": "mail"
+  },
+  {
+    "text": "Hey,\n\nQuick reminder that your invoice INV-2026-0417 for $1,250.00 is due on 12/01. You can pay online or reply to this email with any questions.\n\nCheers,\nBilling Team",
+    "kind": "email",
+    "expect": "not",
+    "app": "mail"
+  },
+  {
+    "text": "Meeting: Q4 Planning\nWhen: Thursday, Dec 3, 10:00 – 11:30 AM (PST)\nWhere: Conference Room B / Zoom\nAgenda: roadmap review, hiring, budget",
+    "kind": "email-invite",
+    "expect": "not",
+    "app": "mail"
+  },
+  {
+    "text": "Please find attached the signed NDA. Let me know if you need anything else from our side.\n\nRegards,\nTomás",
+    "kind": "email",
+    "expect": "not",
+    "app": "mail"
+  },
+  {
+    "text": "Hi Dr. Patel, I wanted to follow up on my appointment from last week. The pharmacy said the prescription was never sent over. Could you check? My date of birth is 04/17/1988. Thank you!",
+    "kind": "email",
+    "expect": "not",
+    "app": "mail"
+  },
+  {
+    "text": "> We'd like to get the API keys rotated before launch.\n\nAgreed. I'll handle the rotation Monday morning and send everyone the new values through the vault, not over email.",
+    "kind": "email-quoted-reply",
+    "expect": "not",
+    "app": "mail"
+  },
+  {
+    "text": "--\nSent from my iPhone",
+    "kind": "email-signature",
+    "expect": "not",
+    "app": "mail"
+  },
+  {
+    "text": "Thank you for contacting support. Your ticket number is 58213. A member of our team will respond within 24 hours.",
+    "kind": "email",
+    "expect": "not",
+    "app": "mail"
+  },
+  {
+    "text": "Hi Sam,\n\nThe deploy last night went fine, but the reporting dashboard is showing zero signups since 11pm. I suspect the analytics script isn't loading on the new checkout page. Can you take a look before the 9am review?\n\nThanks,\nRiya",
+    "kind": "email",
+    "expect": "not",
+    "app": "mail"
+  },
+  {
+    "text": "Kind regards,\n\nHenrik Larsen | Senior Account Manager\nT: +45 33 12 34 56 | M: +45 20 98 76 54\nhenrik.larsen@example.com | www.example.com",
+    "kind": "email-signature",
+    "expect": "not",
+    "app": "mail"
+  },
+  {
+    "text": "FYI: the password reset emails were going to spam for Outlook users. We updated our SPF and DKIM records yesterday and it looks resolved.",
+    "kind": "email",
+    "expect": "not",
+    "app": "mail"
+  },
+  {
+    "text": "Congratulations! You've been accepted to the Spring 2027 cohort. Orientation is on January 12 at 9:00 AM in Hall C, Room 214.",
+    "kind": "email",
+    "expect": "not",
+    "app": "mail"
+  },
+  {
+    "text": "Works for me!\n\n> On Nov 20, 2026, at 4:02 PM, Chris Wong <chris@example.com> wrote:\n>\n> Lunch Friday? 12:30 at the usual place.",
+    "kind": "email-quoted-reply",
+    "expect": "not",
+    "app": "mail"
+  },
+  {
+    "text": "Hello team,\n\nAs of today, all expense reports must be submitted through the new portal. Receipts older than 60 days will not be reimbursed. Questions? Contact finance@example.com or ext. 4410.\n\nThanks,\nGwen",
+    "kind": "email",
+    "expect": "not",
+    "app": "mail"
+  },
+  {
+    "text": "Groceries\n- eggs\n- milk (oat)\n- 2 lb chicken thighs\n- spinach\n- coffee beans\n- dish soap",
+    "kind": "notes-list",
+    "expect": "not",
+    "app": "notes"
+  },
+  {
+    "text": "- [x] book flights\n- [x] renew passport\n- [ ] get travel insurance\n- [ ] ask Mom to water plants\n- [ ] exchange €200",
+    "kind": "notes-todo",
+    "expect": "not",
+    "app": "notes"
+  },
+  {
+    "text": "[ ] call dentist\n[ ] pay rent\n[x] return library books",
+    "kind": "notes-todo",
+    "expect": "not",
+    "app": "notes"
+  },
+  {
+    "text": "# Weekly sync 11/24\n\nAttendees: Ana, Raj, Mei, Chris\n\n## Decisions\n- ship onboarding v2 behind a flag\n- postpone the pricing page redesign to January\n\n## Action items\n- Raj: write the rollout plan\n- Mei: talk to support about the FAQ",
+    "kind": "meeting-notes",
+    "expect": "not",
+    "app": "notes"
+  },
+  {
+    "text": "Banana bread\n\n3 ripe bananas\n1/3 cup melted butter\n3/4 cup sugar\n1 egg, beaten\n1 tsp vanilla\n1 tsp baking soda\npinch of salt\n1 1/2 cups flour\n\nBake at 350F for 60 min.",
+    "kind": "recipe",
+    "expect": "not",
+    "app": "notes"
+  },
+  {
+    "text": "1. Preheat oven to 425°F.\n2. Toss potatoes with olive oil, salt, and rosemary.\n3. Roast for 35–40 minutes, flipping halfway.\n4. Serve hot.",
+    "kind": "notes-steps",
+    "expect": "not",
+    "app": "notes"
+  },
+  {
+    "text": "Name: Jordan Alvarez\nRole: Product Designer\nStart date: Jan 6, 2027\nManager: Priya S.\nStatus: Offer accepted",
+    "kind": "notes-keyvalue",
+    "expect": "not",
+    "app": "notes"
+  },
+  {
+    "text": "Mon 7:00 gym\nTue 18:30 piano\nWed 7:00 gym\nThu 19:00 book club\nFri 17:00 pickup kids\nSat 9:00 farmers market",
+    "kind": "timetable",
+    "expect": "not",
+    "app": "notes"
+  },
+  {
+    "text": "Gift ideas\nMom - scarf, that cookbook\nDad - golf balls?\nLeo - lego set (under $60)\nAunt Ruth - candle",
+    "kind": "notes-list",
+    "expect": "not",
+    "app": "notes"
+  },
+  {
+    "text": "Car maintenance\nOil change: 3/14/2026 at 42,310 mi\nTires rotated: 6/2/2026\nNext service due: 47,000 mi",
+    "kind": "notes-keyvalue",
+    "expect": "not",
+    "app": "notes"
+  },
+  {
+    "text": "Squat 5x5 @ 185\nBench 5x5 @ 135\nRow 5x5 @ 115\nPlank 3 x 60s",
+    "kind": "notes-list",
+    "expect": "not",
+    "app": "notes"
+  },
+  {
+    "text": "Books to read\n* The Left Hand of Darkness\n* Thinking, Fast and Slow\n* Project Hail Mary\n* Piranesi",
+    "kind": "notes-list",
+    "expect": "not",
+    "app": "notes"
+  },
+  {
+    "text": "Ideas for the talk:\n- why most dashboards lie\n- the 3 metrics that actually predict churn\n- story about the outage in March",
+    "kind": "notes-list",
+    "expect": "not",
+    "app": "notes"
+  },
+  {
+    "text": "Packing: charger, adapters (type G), passport, meds, 3 shirts, rain jacket",
+    "kind": "notes-list",
+    "expect": "not",
+    "app": "notes"
+  },
+  {
+    "text": "Garden plan\nBed A: tomatoes, basil\nBed B: lettuce, radish (succession every 2 wks)\nBed C: squash\nWater 6am drip, 20 min",
+    "kind": "notes-keyvalue",
+    "expect": "not",
+    "app": "notes"
+  },
+  {
+    "text": "Budget Dec\nRent 1850\nUtilities 140\nGroceries 600\nTransport 120\nFun 200\nSavings 800",
+    "kind": "notes-budget",
+    "expect": "not",
+    "app": "notes"
+  },
+  {
+    "text": "Kids' sizes\nMaya: shoe 2Y, shirt 8\nEli: shoe 11C, shirt 5T",
+    "kind": "notes-keyvalue",
+    "expect": "not",
+    "app": "notes"
+  },
+  {
+    "text": "Q: why did the Q3 churn spike?\nA: mostly the price change for annual plans + the broken cancellation flow (fixed Sept 9)",
+    "kind": "notes-qa",
+    "expect": "not",
+    "app": "notes"
+  },
+  {
+    "text": "Interview notes - candidate #3. Strong on systems design, talked through sharding tradeoffs clearly. Weaker on testing; couldn't explain how they'd test the retry logic. Lean hire.",
+    "kind": "interview-notes",
+    "expect": "not",
+    "app": "notes"
+  },
+  {
+    "text": "Thanksgiving\n12:00 turkey in\n2:30 baste\n3:45 out, rest 30 min\n4:00 rolls in\n4:30 eat",
+    "kind": "timetable",
+    "expect": "not",
+    "app": "notes"
+  },
+  {
+    "text": "TODO: call the landlord about the leak under the sink",
+    "kind": "notes-todo",
+    "expect": "not",
+    "app": "notes"
+  },
+  {
+    "text": "Pizza dough: 500g flour, 325g water (65%), 10g salt, 2g yeast. Mix, rest 1 hr, fold, cold ferment 48 hrs. Bake at 550F on a steel, 6-7 min.",
+    "kind": "recipe",
+    "expect": "not",
+    "app": "notes"
+  },
+  {
+    "text": "Wi-Fi: CoffeeHouse_Guest\nPassword: on the receipt\nHours: 7am–7pm",
+    "kind": "notes-keyvalue",
+    "expect": "not",
+    "app": "notes"
+  },
+  {
+    "text": "Project Phoenix — kickoff\nGoal: replace the legacy billing UI by end of Q1\nOwner: Dana\nRisks: data migration, customer comms, timeline slip if design is late\nNext step: Dana to share the draft plan Friday",
+    "kind": "meeting-notes",
+    "expect": "not",
+    "app": "notion"
+  },
+  {
+    "text": "☐ Draft blog post\n☑ Record demo video\n☐ Send to legal for review\n☐ Schedule launch tweet",
+    "kind": "notes-todo",
+    "expect": "not",
+    "app": "notion"
+  },
+  {
+    "text": "Onboarding checklist for new hires\n1. Laptop setup with IT (day 1)\n2. Read the engineering handbook\n3. Shadow on-call for one week\n4. Ship a small fix to production by end of week 2",
+    "kind": "notes-list",
+    "expect": "not",
+    "app": "notion"
+  },
+  {
+    "text": "In this step, you'll create a function called fetchUsers that takes a page number and returns a promise. Inside the function, call the API with the page as a query parameter, then return the parsed JSON.",
+    "kind": "tutorial-prose",
+    "expect": "not",
+    "app": "chrome"
+  },
+  {
+    "text": "React components re-render whenever their state or props change. If a parent re-renders, its children re-render too, unless you wrap them in memo and their props are unchanged.",
+    "kind": "tutorial-prose",
+    "expect": "not",
+    "app": "chrome"
+  },
+  {
+    "text": "What's new in 4.2\n\n- Dark mode now follows your system setting.\n- Fixed a crash when opening very large PDFs.\n- Search is up to 3x faster on older devices.\n- Removed support for macOS 11.",
+    "kind": "release-notes",
+    "expect": "not",
+    "app": "chrome"
+  },
+  {
+    "text": "## [1.8.0] - 2026-10-14\n### Added\n- Support for custom headers in webhook requests.\n### Fixed\n- Retries no longer double-count against the rate limit.\n### Deprecated\n- The legacy v1 export endpoint will be removed in 2.0.",
+    "kind": "changelog",
+    "expect": "not",
+    "app": "chrome"
+  },
+  {
+    "text": "Lumen is a lightweight static site generator for people who just want to write. Drop your Markdown files into a folder, run one command, and get a fast website with no JavaScript framework required.",
+    "kind": "readme-prose",
+    "expect": "not",
+    "app": "chrome"
+  },
+  {
+    "text": "Returns a list of invoices for the specified customer. Results are sorted by creation date, with the most recent invoices appearing first. If the customer has no invoices, an empty list is returned.",
+    "kind": "api-docs-prose",
+    "expect": "not",
+    "app": "safari"
+  },
+  {
+    "text": "limit — optional. A limit on the number of objects to be returned, between 1 and 100. Defaults to 10.",
+    "kind": "api-docs-prose",
+    "expect": "not",
+    "app": "chrome"
+  },
+  {
+    "text": "I'm trying to parse a date string in Python but it keeps throwing a ValueError saying the format doesn't match. The string looks like 2026-11-28T14:03:00Z and I'm passing what I think is the right format. What am I missing?",
+    "kind": "so-question",
+    "expect": "not",
+    "app": "chrome"
+  },
+  {
+    "text": "Why does my useEffect run twice in development? I've read that it's because of StrictMode, but I don't understand why React would do that on purpose.",
+    "kind": "so-question",
+    "expect": "not",
+    "app": "chrome"
+  },
+  {
+    "text": "A hash map stores key-value pairs and offers average constant-time lookups. Collisions are handled by chaining or open addressing, and the table is resized when the load factor crosses a threshold, usually 0.75.",
+    "kind": "article",
+    "expect": "not",
+    "app": "safari"
+  },
+  {
+    "text": "To install the CLI, download the installer for your platform from the releases page and run it. On macOS you may need to allow it in System Settings > Privacy & Security.",
+    "kind": "tutorial-prose",
+    "expect": "not",
+    "app": "chrome"
+  },
+  {
+    "text": "Note: This method is deprecated and will be removed in a future release. Use the asynchronous version instead.",
+    "kind": "api-docs-prose",
+    "expect": "not",
+    "app": "chrome"
+  },
+  {
+    "text": "Big-O notation describes how the running time of an algorithm grows as the input size grows. An O(n log n) sort will outperform an O(n^2) sort on large inputs, even if it is slower on tiny ones.",
+    "kind": "article",
+    "expect": "not",
+    "app": "safari"
+  },
+  {
+    "text": "The first rule of incident response is to stop the bleeding. Roll back if you can, communicate early, and save the root-cause hunt for after customers are no longer affected.",
+    "kind": "article",
+    "expect": "not",
+    "app": "chrome"
+  },
+  {
+    "text": "Environment variables let you configure an application without changing its code. Common examples include the database URL, the port to listen on, and feature flags.",
+    "kind": "tutorial-prose",
+    "expect": "not",
+    "app": "chrome"
+  },
+  {
+    "text": "Breaking changes: The `timeout` option is now specified in milliseconds instead of seconds. Update your configuration accordingly.",
+    "kind": "release-notes",
+    "expect": "not",
+    "app": "chrome"
+  },
+  {
+    "text": "Git is a distributed version control system. Every clone contains the full history of the project, so you can commit, branch, and inspect the log without a network connection.",
+    "kind": "article",
+    "expect": "not",
+    "app": "safari"
+  },
+  {
+    "text": "In SQL, a LEFT JOIN returns every row from the left table and the matching rows from the right table. When there is no match, the columns from the right table are filled with NULL.",
+    "kind": "tutorial-prose",
+    "expect": "not",
+    "app": "chrome"
+  },
+  {
+    "text": "Kubernetes groups containers into pods, schedules pods onto nodes, and restarts them when they fail. A Deployment describes the desired state, and the controller works continuously to make reality match it.",
+    "kind": "article",
+    "expect": "not",
+    "app": "chrome"
+  },
+  {
+    "text": "Ada Lovelace (10 December 1815 – 27 November 1852) was an English mathematician and writer, chiefly known for her work on Charles Babbage's proposed mechanical general-purpose computer, the Analytical Engine.",
+    "kind": "article",
+    "expect": "not",
+    "app": "safari"
+  },
+  {
+    "text": "Step 3: Click Settings, then Integrations, then choose Slack from the list. You'll be asked to sign in and approve the requested permissions.",
+    "kind": "help-article",
+    "expect": "not",
+    "app": "chrome"
+  },
+  {
+    "text": "Known issues\n• Exporting to PDF may cut off the last row of a table.\n• Some keyboard shortcuts don't work with non-US layouts.\n• Sync can be delayed by up to 5 minutes.",
+    "kind": "release-notes",
+    "expect": "not",
+    "app": "chrome"
+  },
+  {
+    "text": "Pro tip: you can press Cmd+Shift+P to open the command palette and type any command by name.",
+    "kind": "help-article",
+    "expect": "not",
+    "app": "chrome"
+  },
+  {
+    "text": "We cut our cloud bill by 38% last quarter. Most of the savings came from three boring changes: right-sizing instances, deleting orphaned volumes, and moving cold logs to cheaper storage.",
+    "kind": "article",
+    "expect": "not",
+    "app": "chrome"
+  },
+  {
+    "text": "Each request must include an Authorization header with a bearer token. Tokens expire after one hour; request a new one using your refresh token.",
+    "kind": "api-docs-prose",
+    "expect": "not",
+    "app": "chrome"
+  },
+  {
+    "text": "Python's list comprehensions are a compact way to build a new list by applying an expression to each item in an iterable, optionally filtering items with a condition.",
+    "kind": "tutorial-prose",
+    "expect": "not",
+    "app": "chrome"
+  },
+  {
+    "text": "The function should accept two arguments, a string and an integer, and return the string repeated that many times. If the integer is zero or negative, return an empty string.",
+    "kind": "exercise-prose",
+    "expect": "not",
+    "app": "chrome"
+  },
+  {
+    "text": "How do I undo the most recent local commits in Git?",
+    "kind": "so-title",
+    "expect": "not",
+    "app": "chrome"
+  },
+  {
+    "text": "What is the difference between a process and a thread?",
+    "kind": "so-title",
+    "expect": "not",
+    "app": "chrome"
+  },
+  {
+    "text": "Rate limits: 100 requests per minute per API key. Exceeding the limit returns HTTP 429 with a Retry-After header.",
+    "kind": "api-docs-prose",
+    "expect": "not",
+    "app": "chrome"
+  },
+  {
+    "text": "Before you open a pull request, rebase your branch on the latest main, make sure the test suite passes locally, and fill in the PR template, including screenshots for any UI change.",
+    "kind": "tutorial-prose",
+    "expect": "not",
+    "app": "notion"
+  },
+  {
+    "text": "To get started, clone the repository and install the dependencies. The project uses pnpm workspaces, so make sure you have pnpm 9 or later installed globally before you begin. If you see warnings about peer dependencies during installation you can safely ignore them; they come from an upstream package and do not affect the build. Once everything is installed, start the development server:\n\npnpm dev\n\nThe app will open on port 5173 and reload automatically whenever you save a file. If the port is already in use, Vite will pick the next free one and print it in the terminal.",
+    "kind": "mixed-prose-short-code",
+    "expect": "not",
+    "app": "chrome"
+  },
+  {
+    "text": "Semantic versioning uses three numbers: major, minor, and patch. Bump the major version for breaking changes, the minor version for new backwards-compatible features, and the patch version for bug fixes.",
+    "kind": "article",
+    "expect": "not",
+    "app": "safari"
+  },
+  {
+    "text": "1.1 Definitions. In this Agreement, unless the context otherwise requires, the following words and expressions shall have the meanings set out below.\n1.2 Headings are for convenience only and shall not affect the interpretation of this Agreement.",
+    "kind": "legal-clause",
+    "expect": "not",
+    "app": "word"
+  },
+  {
+    "text": "THIS AGREEMENT is made on 1 December 2026 BETWEEN: (1) Acme Holdings Ltd, a company incorporated in England and Wales (company number 01234567) (the \"Supplier\"); and (2) Beta Retail Inc. (the \"Customer\").",
+    "kind": "contract",
+    "expect": "not",
+    "app": "word"
+  },
+  {
+    "text": "4. Confidentiality\n4.1 Each party shall keep the other party's Confidential Information secret and shall not disclose it to any third party without prior written consent.\n4.2 Clause 4.1 shall not apply to information that is or becomes publicly available other than through breach of this Agreement.",
+    "kind": "legal-clause",
+    "expect": "not",
+    "app": "word"
+  },
+  {
+    "text": "IN WITNESS WHEREOF, the parties have executed this Agreement as of the date first written above.",
+    "kind": "contract",
+    "expect": "not",
+    "app": "word"
+  },
+  {
+    "text": "The Licensee shall not (a) copy, modify, or create derivative works of the Software; (b) reverse engineer, decompile, or disassemble the Software; or (c) sublicense, rent, or lease the Software to any third party.",
+    "kind": "contract",
+    "expect": "not",
+    "app": "word"
+  },
+  {
+    "text": "The Industrial Revolution did not simply change how goods were made; it changed how time itself was understood. Workers who had once followed the sun now followed the factory whistle, and the clock became an instrument of discipline.",
+    "kind": "essay",
+    "expect": "not",
+    "app": "word"
+  },
+  {
+    "text": "Smith, J., & Nguyen, T. (2021). Measuring developer productivity: A review. Journal of Software Engineering, 14(3), 201–219. https://doi.org/10.1234/jse.2021.0143",
+    "kind": "citation",
+    "expect": "not",
+    "app": "word"
+  },
+  {
+    "text": "Knuth, Donald E. The Art of Computer Programming, Vol. 1: Fundamental Algorithms. 3rd ed. Reading, MA: Addison-Wesley, 1997.\nKernighan, Brian W., and Dennis M. Ritchie. The C Programming Language. 2nd ed. Englewood Cliffs, NJ: Prentice Hall, 1988.",
+    "kind": "bibliography",
+    "expect": "not",
+    "app": "word"
+  },
+  {
+    "text": "Section 230(c)(1) provides that no provider or user of an interactive computer service shall be treated as the publisher or speaker of any information provided by another information content provider.",
+    "kind": "legal-clause",
+    "expect": "not",
+    "app": "word"
+  },
+  {
+    "text": "Table of Contents\n1. Introduction ........ 1\n2. Background ........ 4\n3. Methodology ........ 9\n4. Results ........ 15\n5. Discussion ........ 22",
+    "kind": "table-of-contents",
+    "expect": "not",
+    "app": "word"
+  },
+  {
+    "text": "Article 17 – Right to erasure\n1. The data subject shall have the right to obtain from the controller the erasure of personal data concerning him or her without undue delay.\n2. The controller shall have the obligation to erase personal data without undue delay where one of the following grounds applies.",
+    "kind": "legal-clause",
+    "expect": "not",
+    "app": "word"
+  },
+  {
+    "text": "Payment Terms: Net 30. Late payments shall accrue interest at the rate of 1.5% per month or the maximum rate permitted by law, whichever is less.",
+    "kind": "contract",
+    "expect": "not",
+    "app": "word"
+  },
+  {
+    "text": "Figure 3. Mean response time (ms) by condition. Error bars represent ±1 SD. n = 48 participants.",
+    "kind": "figure-caption",
+    "expect": "not",
+    "app": "word"
+  },
+  {
+    "text": "Minutes of the Board Meeting held on 14 November 2026\nPresent: R. Chen (Chair), L. Moreau, P. Adeyemi, K. Singh\nApologies: D. Walsh\n1. The minutes of the previous meeting were approved.\n2. The Treasurer presented the Q3 accounts.",
+    "kind": "minutes",
+    "expect": "not",
+    "app": "word"
+  },
+  {
+    "text": "If either party materially breaches this Agreement and fails to cure such breach within thirty (30) days after receiving written notice, the non-breaching party may terminate this Agreement immediately.",
+    "kind": "contract",
+    "expect": "not",
+    "app": "word"
+  },
+  {
+    "text": "Chapter 7\n\nThe rain had not stopped for three days. Mara stood at the window, counting the cars that passed, and wondered whether he would call.",
+    "kind": "fiction",
+    "expect": "not",
+    "app": "word"
+  },
+  {
+    "text": "Critics of the policy argue that it rewards short-term thinking. Supporters counter that, without it, smaller firms could not compete at all. Both positions, I will argue, misunderstand what the policy was designed to do.",
+    "kind": "essay",
+    "expect": "not",
+    "app": "word"
+  },
+  {
+    "text": "EXPERIENCE\nSenior Software Engineer, Brightline Health — Boston, MA (2022–present)\n• Led migration of billing system to event-driven architecture, cutting invoice errors by 60%\n• Mentored 4 junior engineers; ran weekly design reviews",
+    "kind": "resume",
+    "expect": "not",
+    "app": "word"
+  },
+  {
+    "text": "(i) the Customer shall pay all Fees within fourteen (14) days of the invoice date; and (ii) where any Fees remain unpaid, the Supplier may suspend the Services upon seven (7) days' notice.",
+    "kind": "legal-clause",
+    "expect": "not",
+    "app": "word"
+  },
+  {
+    "text": "getUserById",
+    "kind": "short-identifier",
+    "expect": "not",
+    "app": "vscode"
+  },
+  {
+    "text": "useState",
+    "kind": "short-identifier",
+    "expect": "not",
+    "app": "chrome"
+  },
+  {
+    "text": "return",
+    "kind": "short-keyword",
+    "expect": "not",
+    "app": "vscode"
+  },
+  {
+    "text": "async",
+    "kind": "short-keyword",
+    "expect": "not",
+    "app": "chrome"
+  },
+  {
+    "text": "null",
+    "kind": "short-keyword",
+    "expect": "not",
+    "app": "vscode"
+  },
+  {
+    "text": "Hello",
+    "kind": "short-word",
+    "expect": "not",
+    "app": "slack"
+  },
+  {
+    "text": "Thanks so much!",
+    "kind": "short-phrase",
+    "expect": "not",
+    "app": "slack"
+  },
+  {
+    "text": "Elena Park",
+    "kind": "name",
+    "expect": "not",
+    "app": "mail"
+  },
+  {
+    "text": "Quarterly Business Review",
+    "kind": "heading",
+    "expect": "not",
+    "app": "word"
+  },
+  {
+    "text": "Q3 Roadmap",
+    "kind": "heading",
+    "expect": "not",
+    "app": "notion"
+  },
+  {
+    "text": "Introduction",
+    "kind": "heading",
+    "expect": "not",
+    "app": "word"
+  },
+  {
+    "text": "December 3, 2026 at 4:15 PM",
+    "kind": "datetime",
+    "expect": "not",
+    "app": "mail"
+  },
+  {
+    "text": "2026-11-28",
+    "kind": "datetime",
+    "expect": "not",
+    "app": "notes"
+  },
+  {
+    "text": "14:30",
+    "kind": "datetime",
+    "expect": "not",
+    "app": "notes"
+  },
+  {
+    "text": "$1,299.99",
+    "kind": "price",
+    "expect": "not",
+    "app": "chrome"
+  },
+  {
+    "text": "€45,00",
+    "kind": "price",
+    "expect": "not",
+    "app": "safari"
+  },
+  {
+    "text": "(415) 555-0199",
+    "kind": "phone",
+    "expect": "not",
+    "app": "mail"
+  },
+  {
+    "text": "+44 20 7946 0958",
+    "kind": "phone",
+    "expect": "not",
+    "app": "mail"
+  },
+  {
+    "text": "1600 Amphitheatre Parkway, Mountain View, CA 94043",
+    "kind": "address",
+    "expect": "not",
+    "app": "chrome"
+  },
+  {
+    "text": "🎉🎉🎉",
+    "kind": "emoji",
+    "expect": "not",
+    "app": "slack"
+  },
+  {
+    "text": "#ThrowbackThursday",
+    "kind": "hashtag",
+    "expect": "not",
+    "app": "chrome"
+  },
+  {
+    "text": "https://example.com/docs/getting-started?ref=nav",
+    "kind": "url",
+    "expect": "not",
+    "app": "chrome"
+  },
+  {
+    "text": "jordan.lee@example.com",
+    "kind": "email-address",
+    "expect": "not",
+    "app": "mail"
+  },
+  {
+    "text": "/Users/preston/Documents/taxes-2025.pdf",
+    "kind": "file-path",
+    "expect": "not",
+    "app": "terminal"
+  },
+  {
+    "text": "C:\\Program Files\\Example\\app.exe",
+    "kind": "file-path",
+    "expect": "not",
+    "app": "chrome"
+  },
+  {
+    "text": "~/.config/nvim/init.lua",
+    "kind": "file-path",
+    "expect": "not",
+    "app": "vscode"
+  },
+  {
+    "text": "v2.3.1",
+    "kind": "version",
+    "expect": "not",
+    "app": "chrome"
+  },
+  {
+    "text": "ENG-1234",
+    "kind": "ticket-id",
+    "expect": "not",
+    "app": "slack"
+  },
+  {
+    "text": "The brand color is #FF5733 on the header and #1A1A2E for the footer.",
+    "kind": "color-sentence",
+    "expect": "not",
+    "app": "word"
+  },
+  {
+    "text": "If x = 3 and y = 2x + 1, then y is 7.",
+    "kind": "math-sentence",
+    "expect": "not",
+    "app": "notes"
+  },
+  {
+    "text": "Revenue grew 23.5% year over year.",
+    "kind": "percentage",
+    "expect": "not",
+    "app": "word"
+  },
+  {
+    "text": "1Z999AA10123456784",
+    "kind": "tracking-number",
+    "expect": "not",
+    "app": "mail"
+  },
+  {
+    "text": "package.json",
+    "kind": "filename",
+    "expect": "not",
+    "app": "vscode"
+  },
+  {
+    "text": "README.md",
+    "kind": "filename",
+    "expect": "not",
+    "app": "chrome"
+  },
+  {
+    "text": "node_modules",
+    "kind": "short-word",
+    "expect": "not",
+    "app": "terminal"
+  },
+  {
+    "text": "OK",
+    "kind": "short-word",
+    "expect": "not",
+    "app": "slack"
+  },
+  {
+    "text": "localhost:3000",
+    "kind": "url",
+    "expect": "not",
+    "app": "chrome"
+  },
+  {
+    "text": "192.168.1.1",
+    "kind": "ip-address",
+    "expect": "not",
+    "app": "terminal"
+  },
+  {
+    "text": "npm",
+    "kind": "short-word",
+    "expect": "not",
+    "app": "terminal"
+  },
+  {
+    "text": "Cmd+Shift+P",
+    "kind": "shortcut",
+    "expect": "not",
+    "app": "chrome"
+  },
+  {
+    "text": "Ctrl+Alt+Del",
+    "kind": "shortcut",
+    "expect": "not",
+    "app": "word"
+  },
+  {
+    "text": "Pending approval",
+    "kind": "short-phrase",
+    "expect": "not",
+    "app": "notion"
+  },
+  {
+    "text": "Total: $84.20",
+    "kind": "price",
+    "expect": "not",
+    "app": "chrome"
+  },
+  {
+    "text": "ISBN 978-0-13-468599-1",
+    "kind": "isbn",
+    "expect": "not",
+    "app": "chrome"
+  },
+  {
+    "text": "SKU: TSH-BLK-M-0042",
+    "kind": "sku",
+    "expect": "not",
+    "app": "chrome"
+  },
+  {
+    "text": "Flight UA 837 departs 11:45 from Gate F12",
+    "kind": "flight-info",
+    "expect": "not",
+    "app": "mail"
+  },
+  {
+    "text": "Page not found (404)",
+    "kind": "short-phrase",
+    "expect": "not",
+    "app": "chrome"
+  },
+  {
+    "text": "camelCase vs snake_case",
+    "kind": "short-phrase",
+    "expect": "not",
+    "app": "slack"
+  },
+  {
+    "text": "10/10 would recommend",
+    "kind": "short-phrase",
+    "expect": "not",
+    "app": "discord"
+  },
+  {
+    "text": "MAX_RETRY_COUNT",
+    "kind": "short-identifier",
+    "expect": "not",
+    "app": "vscode"
+  },
+  {
+    "text": "Array.prototype.map",
+    "kind": "short-identifier",
+    "expect": "not",
+    "app": "chrome"
+  },
+  {
+    "text": "see PR #4410",
+    "kind": "short-phrase",
+    "expect": "not",
+    "app": "slack"
+  },
+  {
+    "text": "main",
+    "kind": "short-phrase",
+    "expect": "not",
+    "app": "terminal"
+  },
+  {
+    "text": "a1b2c3d",
+    "kind": "git-sha",
+    "expect": "not",
+    "app": "chrome"
+  },
+  {
+    "text": "Python 3.12.4",
+    "kind": "version",
+    "expect": "not",
+    "app": "chrome"
+  },
+  {
+    "text": "Tue, 1 Dec 2026 09:00:00 +0000",
+    "kind": "datetime",
+    "expect": "not",
+    "app": "mail"
+  },
+  {
+    "text": "github.com/example/repo/pull/812",
+    "kind": "url",
+    "expect": "not",
+    "app": "chrome"
+  },
+  {
+    "text": "Return the form by Friday.",
+    "kind": "keyword-sentence",
+    "expect": "not",
+    "app": "mail"
+  },
+  {
+    "text": "Import duties apply to orders shipped outside the EU.",
+    "kind": "keyword-sentence",
+    "expect": "not",
+    "app": "chrome"
+  },
+  {
+    "text": "Select all that apply:",
+    "kind": "keyword-sentence",
+    "expect": "not",
+    "app": "word"
+  },
+  {
+    "text": "Class starts at 9.",
+    "kind": "keyword-sentence",
+    "expect": "not",
+    "app": "notes"
+  },
+  {
+    "text": "For each student, record the score.",
+    "kind": "keyword-sentence",
+    "expect": "not",
+    "app": "word"
+  },
+  {
+    "text": "While you wait, read this.",
+    "kind": "keyword-sentence",
+    "expect": "not",
+    "app": "notes"
+  },
+  {
+    "text": "Print your boarding pass at home.",
+    "kind": "keyword-sentence",
+    "expect": "not",
+    "app": "mail"
+  },
+  {
+    "text": "Let me know if that works.",
+    "kind": "keyword-sentence",
+    "expect": "not",
+    "app": "slack"
+  },
+  {
+    "text": "Function follows form.",
+    "kind": "keyword-sentence",
+    "expect": "not",
+    "app": "word"
+  },
+  {
+    "text": "Default settings will be restored.",
+    "kind": "keyword-sentence",
+    "expect": "not",
+    "app": "chrome"
+  },
+  {
+    "text": "Try again later.",
+    "kind": "keyword-sentence",
+    "expect": "not",
+    "app": "chrome"
+  },
+  {
+    "text": "If you have questions, call us. Else, see you Monday.",
+    "kind": "keyword-sentence",
+    "expect": "not",
+    "app": "mail"
+  },
+  {
+    "text": "Switch to the left lane before the exit.",
+    "kind": "keyword-sentence",
+    "expect": "not",
+    "app": "notes"
+  },
+  {
+    "text": "Break the eggs into a bowl, then whisk.",
+    "kind": "keyword-sentence",
+    "expect": "not",
+    "app": "notes"
+  },
+  {
+    "text": "Continue to checkout",
+    "kind": "keyword-sentence",
+    "expect": "not",
+    "app": "chrome"
+  },
+  {
+    "text": "Case closed.",
+    "kind": "keyword-sentence",
+    "expect": "not",
+    "app": "word"
+  },
+  {
+    "text": "Public notice: the library will be closed on Monday.",
+    "kind": "keyword-sentence",
+    "expect": "not",
+    "app": "word"
+  },
+  {
+    "text": "Static electricity can damage components; ground yourself first.",
+    "kind": "keyword-sentence",
+    "expect": "not",
+    "app": "notes"
+  },
+  {
+    "text": "Delete this email after reading.",
+    "kind": "keyword-sentence",
+    "expect": "not",
+    "app": "mail"
+  },
+  {
+    "text": "New: free returns on all orders.",
+    "kind": "keyword-sentence",
+    "expect": "not",
+    "app": "chrome"
+  },
+  {
+    "text": "Do not use this product while driving. Throw away any unused portion.",
+    "kind": "keyword-sentence",
+    "expect": "not",
+    "app": "word"
+  },
+  {
+    "text": "Final answer: true",
+    "kind": "keyword-sentence",
+    "expect": "not",
+    "app": "notes"
+  },
+  {
+    "text": "Private and confidential. Not for distribution.",
+    "kind": "keyword-sentence",
+    "expect": "not",
+    "app": "word"
+  },
+  {
+    "text": "Name, Age, City\nAlice, 34, Denver\nBob, 29, Austin\nCarmen, 41, Miami",
+    "kind": "csv-prose",
+    "expect": "not",
+    "app": "notes"
+  },
+  {
+    "text": "1250\n980\n1430\n1100\n875\n1610",
+    "kind": "number-column",
+    "expect": "not",
+    "app": "word"
+  },
+  {
+    "text": "1. e4 e5 2. Nf3 Nc6 3. Bb5 a6 4. Ba4 Nf6 5. O-O Be7",
+    "kind": "chess-notation",
+    "expect": "not",
+    "app": "chrome"
+  },
+  {
+    "text": "G        D          Em      C\nThe river runs down to the sea\nG         D           C\nAnd carries the morning with me",
+    "kind": "chords",
+    "expect": "not",
+    "app": "chrome"
+  },
+  {
+    "text": "Lakers 112, Celtics 108 (OT)\nWarriors 99, Suns 104\nBucks 121, Heat 115",
+    "kind": "sports-scores",
+    "expect": "not",
+    "app": "safari"
+  },
+  {
+    "text": "Press 1 for sales. Press 2 for support. Press 0 to speak with an operator. Press # to repeat this menu.",
+    "kind": "phone-menu",
+    "expect": "not",
+    "app": "word"
+  },
+  {
+    "text": "SKU-10442-BLU\nSKU-10442-RED\nSKU-10443-BLK",
+    "kind": "sku-list",
+    "expect": "not",
+    "app": "notes"
+  },
+  {
+    "text": "Cmd+C copy\nCmd+V paste\nCmd+Z undo\nCmd+Shift+Z redo\nCmd+Option+Esc force quit",
+    "kind": "shortcut-list",
+    "expect": "not",
+    "app": "notes"
+  },
+  {
+    "text": "Area = length × width, so a 12 ft by 10 ft room is 120 square feet.",
+    "kind": "formula-prose",
+    "expect": "not",
+    "app": "notes"
+  },
+  {
+    "text": "BMI = weight (kg) / height (m)^2",
+    "kind": "formula-prose",
+    "expect": "not",
+    "app": "notes"
+  },
+  {
+    "text": "| Day | Speaker | Topic |\n|-----|---------|-------|\n| Mon | Ana | Onboarding |\n| Tue | Raj | Security basics |\n| Wed | Mei | Q&A |",
+    "kind": "markdown-table-prose",
+    "expect": "not",
+    "app": "notion"
+  },
+  {
+    "text": "Pros: cheaper, faster setup\nCons: no SSO, limited support\nVerdict: fine for the pilot",
+    "kind": "colon-bullets",
+    "expect": "not",
+    "app": "notes"
+  },
+  {
+    "text": "¯\\_(ツ)_/¯",
+    "kind": "ascii-art",
+    "expect": "not",
+    "app": "slack"
+  },
+  {
+    "text": ":) :( :D ;) <3 xD",
+    "kind": "emoticons",
+    "expect": "not",
+    "app": "discord"
+  },
+  {
+    "text": " /\\_/\\\n( o.o )\n > ^ <",
+    "kind": "ascii-art",
+    "expect": "not",
+    "app": "discord"
+  },
+  {
+    "text": "the(small)rain;falls\n—on everything—\n{quietly}\nand then: stops.",
+    "kind": "poetry",
+    "expect": "not",
+    "app": "notes"
+  },
+  {
+    "text": "and the moon — (yes, that one) — / leans in; / listens: / says nothing.",
+    "kind": "poetry",
+    "expect": "not",
+    "app": "word"
+  },
+  {
+    "text": "McDonald, O'Brien, van der Berg, DeShawn, MacKenzie-Smith, d'Arcy",
+    "kind": "names-list",
+    "expect": "not",
+    "app": "word"
+  },
+  {
+    "text": "@jsmith_dev, @mary.k, @tom_99 and @ops-bot all have access",
+    "kind": "usernames",
+    "expect": "not",
+    "app": "slack"
+  },
+  {
+    "text": "The probability is p = 0.05, so we reject the null hypothesis at the 5% level.",
+    "kind": "math-sentence",
+    "expect": "not",
+    "app": "word"
+  },
+  {
+    "text": "Grades: Math A-, English B+, Science A, History B",
+    "kind": "grades",
+    "expect": "not",
+    "app": "notes"
+  },
+  {
+    "text": "Mon–Fri 9am–5pm; Sat 10am–2pm; Sun closed",
+    "kind": "business-hours",
+    "expect": "not",
+    "app": "chrome"
+  },
+  {
+    "text": "7 Across: Opposite of west (4)",
+    "kind": "crossword-clue",
+    "expect": "not",
+    "app": "word"
+  },
+  {
+    "text": "X | O | X\n---------\nO | X | O\n---------\nO | X | X",
+    "kind": "tic-tac-toe",
+    "expect": "not",
+    "app": "notes"
+  },
+  {
+    "text": "An old silent pond...\nA frog jumps into the pond—\nsplash! Silence again.",
+    "kind": "poetry",
+    "expect": "not",
+    "app": "notes"
+  },
+  {
+    "text": "Solve for x: 2x + 5 = 17. Subtract 5 from both sides to get 2x = 12, then divide by 2, so x = 6.",
+    "kind": "math-sentence",
+    "expect": "not",
+    "app": "word"
+  },
+  {
+    "text": "Flight: 8:05 AM\nHotel: The Marlow, confirmation 88213\nCar: Hertz, pickup at 11\nDinner: 7:30 with the client",
+    "kind": "colon-bullets",
+    "expect": "not",
+    "app": "notes"
+  },
+  {
+    "text": "Display: 14.2\" (3024 x 1964) | Memory: 16GB | Storage: 512GB SSD | Weight: 3.5 lb",
+    "kind": "spec-list",
+    "expect": "not",
+    "app": "chrome"
+  },
+  {
+    "text": "I. Introduction\n   A. Background\n   B. Thesis\nII. Argument\n   A. Evidence from 1990–2005\n   B. Counterarguments",
+    "kind": "outline",
+    "expect": "not",
+    "app": "word"
+  },
+  {
+    "text": "Game night: Ana 42, Raj 37, Mei 51 (winner!), Chris 29",
+    "kind": "scores-tally",
+    "expect": "not",
+    "app": "notes"
+  },
+  {
+    "text": "design -> eng -> QA -> ship. that's the order, no skipping steps",
+    "kind": "arrow-prose",
+    "expect": "not",
+    "app": "slack"
+  },
+  {
+    "text": "Living room 14' x 18'; bedroom 12' x 12'; closet 3' x 6' — need 2 rugs (8x10, 5x8)",
+    "kind": "dimension-list",
+    "expect": "not",
+    "app": "notes"
+  },
+  {
+    "text": "The witness stated that [she] \"never saw the defendant [that night]\" (Tr. 45:12–18).",
+    "kind": "bracketed-prose",
+    "expect": "not",
+    "app": "word"
+  },
+  {
+    "text": "Run the installer again and choose the custom option, then restart your shell.",
+    "kind": "terminal-prose",
+    "expect": "not",
+    "app": "terminal"
+  },
+  {
+    "text": "The ls utility lists the contents of directories. For each operand that names a file of a type other than directory, ls displays its name as well as any requested, associated information.",
+    "kind": "man-page-prose",
+    "expect": "not",
+    "app": "terminal"
+  },
+  {
+    "text": "This command creates a new project in the current directory. It asks a few questions about your preferences and then generates the files you need to get started. Nothing is uploaded.",
+    "kind": "cli-help-prose",
+    "expect": "not",
+    "app": "terminal"
+  },
+  {
+    "text": "Press any key to continue...",
+    "kind": "terminal-prose",
+    "expect": "not",
+    "app": "terminal"
+  },
+  {
+    "text": "Are you sure you want to delete these 3 files? This cannot be undone.",
+    "kind": "terminal-prose",
+    "expect": "not",
+    "app": "terminal"
+  },
+  {
+    "text": "Thanks for installing! Restart your terminal to finish setup, then open the docs to learn the basics.",
+    "kind": "terminal-prose",
+    "expect": "not",
+    "app": "terminal"
+  },
+  {
+    "text": "grep searches for patterns in each file. A pattern is typically a regular expression; grep prints each line that matches a pattern.",
+    "kind": "man-page-prose",
+    "expect": "not",
+    "app": "terminal"
+  },
+  {
+    "text": "Note that this option is ignored when the output is not a terminal.",
+    "kind": "man-page-prose",
+    "expect": "not",
+    "app": "terminal"
+  },
+  {
+    "text": "Last login: Fri Nov 27 09:12:44 on ttys002",
+    "kind": "terminal-motd",
+    "expect": "not",
+    "app": "terminal"
+  },
+  {
+    "text": "Logs you in to your account using a browser. If a browser cannot be opened, a one-time code is printed instead; paste it into the page shown to finish signing in.",
+    "kind": "cli-help-prose",
+    "expect": "not",
+    "app": "terminal"
+  },
+  {
+    "text": "Your session will expire in 5 minutes due to inactivity.",
+    "kind": "terminal-prose",
+    "expect": "not",
+    "app": "terminal"
+  },
+  {
+    "text": "const total = items.reduce((sum, item) => sum + item.price * item.qty, 0);",
+    "kind": "javascript",
+    "expect": "code",
+    "app": "chrome"
+  },
+  {
+    "text": "async function loadUsers(page = 1) {\n  const res = await fetch(`/api/users?page=${page}`);\n  if (!res.ok) throw new Error(`HTTP ${res.status}`);\n  return res.json();\n}",
+    "kind": "javascript",
+    "expect": "code",
+    "app": "vscode"
+  },
+  {
+    "text": "document.querySelectorAll('.tab').forEach(tab => {\n  tab.addEventListener('click', () => {\n    document.querySelector('.tab.active')?.classList.remove('active');\n    tab.classList.add('active');\n  });\n});",
+    "kind": "javascript",
+    "expect": "code",
+    "app": "chrome"
+  },
+  {
+    "text": "```\nmodule.exports = {\n  testEnvironment: 'jsdom',\n  setupFilesAfterEach: ['<rootDir>/jest.setup.js'],\n  moduleNameMapper: { '^@/(.*)$': '<rootDir>/src/$1' },\n};\n```",
+    "kind": "javascript",
+    "expect": "code",
+    "app": "slack"
+  },
+  {
+    "text": "function debounce(fn, wait) {\nlet timer;\nreturn function (...args) {\nclearTimeout(timer);\ntimer = setTimeout(() => fn.apply(this, args), wait);\n};\n}",
+    "kind": "javascript-flattened",
+    "expect": "code",
+    "app": "chrome"
+  },
+  {
+    "text": "interface User {\n  id: string;\n  email: string;\n  roles: Array<'admin' | 'editor' | 'viewer'>;\n  createdAt: Date;\n}\n\nexport function isAdmin(user: User): boolean {\n  return user.roles.includes('admin');\n}",
+    "kind": "typescript",
+    "expect": "code",
+    "app": "vscode"
+  },
+  {
+    "text": "export function groupBy<T, K extends PropertyKey>(arr: T[], key: (item: T) => K): Record<K, T[]> {",
+    "kind": "typescript",
+    "expect": "code",
+    "app": "chrome"
+  },
+  {
+    "text": "import express, { Request, Response } from 'express';\n\nconst app = express();\napp.use(express.json());\n\napp.get('/health', (_req: Request, res: Response) => {\n  res.json({ ok: true, uptime: process.uptime() });\n});\n\napp.post('/orders', async (req: Request, res: Response) => {\n  const { sku, qty } = req.body as { sku: string; qty: number };\n  if (!sku || qty <= 0) {\n    return res.status(400).json({ error: 'invalid order' });\n  }\n  const order = await db.orders.create({ sku, qty });\n  res.status(201).json(order);\n});\n\napp.listen(3000, () => console.log('listening on :3000'));",
+    "kind": "typescript",
+    "expect": "code",
+    "app": "vscode"
+  },
+  {
+    "text": "type DeepPartial<T> = { [K in keyof T]?: T[K] extends object ? DeepPartial<T[K]> : T[K] };",
+    "kind": "typescript",
+    "expect": "code",
+    "app": "chrome"
+  },
+  {
+    "text": "export default function TodoList({ todos, onToggle }) {\n  return (\n    <ul className=\"todo-list\">\n      {todos.map(t => (\n        <li key={t.id} onClick={() => onToggle(t.id)} className={t.done ? 'done' : ''}>\n          {t.title}\n        </li>\n      ))}\n    </ul>\n  );\n}",
+    "kind": "jsx",
+    "expect": "code",
+    "app": "chrome"
+  },
+  {
+    "text": "const [count, setCount] = useState(0);",
+    "kind": "jsx",
+    "expect": "not",
+    "app": "vscode"
+  },
+  {
+    "text": "<template>\n  <button :disabled=\"loading\" @click=\"save\">\n    {{ loading ? 'Saving…' : 'Save' }}\n  </button>\n</template>\n\n<script setup>\nimport { ref } from 'vue'\nconst loading = ref(false)\nasync function save() {\n  loading.value = true\n  await api.save()\n  loading.value = false\n}\n</script>",
+    "kind": "vue",
+    "expect": "code",
+    "app": "vscode"
+  },
+  {
+    "text": "squares = [n * n for n in range(10) if n % 2 == 0]",
+    "kind": "python",
+    "expect": "code",
+    "app": "chrome"
+  },
+  {
+    "text": "def chunked(iterable, size):\n    \"\"\"Yield successive chunks of `size` items.\"\"\"\n    buf = []\n    for item in iterable:\n        buf.append(item)\n        if len(buf) == size:\n            yield buf\n            buf = []\n    if buf:\n        yield buf",
+    "kind": "python",
+    "expect": "code",
+    "app": "vscode"
+  },
+  {
+    "text": "from dataclasses import dataclass, field\nfrom datetime import datetime\n\n\n@dataclass\nclass Invoice:\n    number: str\n    amount_cents: int\n    issued_at: datetime = field(default_factory=datetime.utcnow)\n    paid: bool = False\n\n    def mark_paid(self) -> None:\n        if self.paid:\n            raise ValueError(f\"invoice {self.number} already paid\")\n        self.paid = True\n\n    @property\n    def amount(self) -> float:\n        return self.amount_cents / 100",
+    "kind": "python",
+    "expect": "code",
+    "app": "vscode"
+  },
+  {
+    "text": "import requests\ndef get_weather(city):\nresp = requests.get(\"https://api.example.com/weather\", params={\"q\": city}, timeout=5)\nresp.raise_for_status()\ndata = resp.json()\nreturn data[\"main\"][\"temp\"]",
+    "kind": "python-flattened",
+    "expect": "code",
+    "app": "chrome"
+  },
+  {
+    "text": "1  import csv\n2\n3  with open(\"sales.csv\", newline=\"\") as f:\n4      reader = csv.DictReader(f)\n5      total = sum(float(row[\"amount\"]) for row in reader)\n6\n7  print(f\"Total: {total:.2f}\")",
+    "kind": "python-line-numbers",
+    "expect": "code",
+    "app": "safari"
+  },
+  {
+    "text": "df = df[df[\"status\"] == \"active\"].groupby(\"region\")[\"revenue\"].sum().sort_values(ascending=False)",
+    "kind": "python",
+    "expect": "code",
+    "app": "chrome"
+  },
+  {
+    "text": ">>> import json\n>>> json.dumps({\"a\": 1, \"b\": [1, 2]})\n'{\"a\": 1, \"b\": [1, 2]}'\n>>> json.loads('{\"x\": null}')\n{'x': None}",
+    "kind": "python-repl",
+    "expect": "code",
+    "app": "terminal"
+  },
+  {
+    "text": "@app.route(\"/login\", methods=[\"POST\"])\ndef login():\n    user = User.query.filter_by(email=request.form[\"email\"]).first()\n    if user is None or not user.check_password(request.form[\"password\"]):\n        flash(\"Invalid credentials\")\n        return redirect(url_for(\"login\"))\n    login_user(user)\n    return redirect(url_for(\"dashboard\"))",
+    "kind": "python",
+    "expect": "code",
+    "app": "notion"
+  },
+  {
+    "text": "func handler(w http.ResponseWriter, r *http.Request) {\n\tname := r.URL.Query().Get(\"name\")\n\tif name == \"\" {\n\t\thttp.Error(w, \"missing name\", http.StatusBadRequest)\n\t\treturn\n\t}\n\tfmt.Fprintf(w, \"Hello, %s!\", name)\n}",
+    "kind": "go",
+    "expect": "code",
+    "app": "vscode"
+  },
+  {
+    "text": "var wg sync.WaitGroup\nfor _, url := range urls {\n\twg.Add(1)\n\tgo func(u string) {\n\t\tdefer wg.Done()\n\t\tresp, err := http.Get(u)\n\t\tif err != nil {\n\t\t\tlog.Printf(\"fetch %s: %v\", u, err)\n\t\t\treturn\n\t\t}\n\t\tresp.Body.Close()\n\t}(url)\n}\nwg.Wait()",
+    "kind": "go",
+    "expect": "code",
+    "app": "chrome"
+  },
+  {
+    "text": "if err != nil { return fmt.Errorf(\"open config: %w\", err) }",
+    "kind": "go",
+    "expect": "code",
+    "app": "chrome"
+  },
+  {
+    "text": "#[derive(Debug, Clone)]\npub struct Point {\n    x: f64,\n    y: f64,\n}\n\nimpl Point {\n    pub fn distance(&self, other: &Point) -> f64 {\n        ((self.x - other.x).powi(2) + (self.y - other.y).powi(2)).sqrt()\n    }\n}",
+    "kind": "rust",
+    "expect": "code",
+    "app": "vscode"
+  },
+  {
+    "text": "match cmd.as_str() {\n    \"start\" => server.start()?,\n    \"stop\" => server.stop()?,\n    other => eprintln!(\"unknown command: {other}\"),\n}",
+    "kind": "rust",
+    "expect": "code",
+    "app": "chrome"
+  },
+  {
+    "text": "let words: Vec<&str> = line.split_whitespace().filter(|w| !w.is_empty()).collect();",
+    "kind": "rust",
+    "expect": "code",
+    "app": "chrome"
+  },
+  {
+    "text": "public class Main {\n    public static void main(String[] args) {\n        List<String> names = List.of(\"Ana\", \"Raj\", \"Mei\");\n        names.stream()\n             .filter(n -> n.length() > 2)\n             .map(String::toUpperCase)\n             .forEach(System.out::println);\n    }\n}",
+    "kind": "java",
+    "expect": "code",
+    "app": "vscode"
+  },
+  {
+    "text": "@RestController\n@RequestMapping(\"/api/books\")\npublic class BookController {\n    private final BookRepository repo;\n\n    public BookController(BookRepository repo) { this.repo = repo; }\n\n    @GetMapping(\"/{id}\")\n    public ResponseEntity<Book> get(@PathVariable Long id) {\n        return repo.findById(id)\n                   .map(ResponseEntity::ok)\n                   .orElse(ResponseEntity.notFound().build());\n    }\n}",
+    "kind": "java",
+    "expect": "code",
+    "app": "chrome"
+  },
+  {
+    "text": "public async Task<IEnumerable<Order>> GetRecentOrdersAsync(int customerId)\n{\n    return await _db.Orders\n        .Where(o => o.CustomerId == customerId && o.CreatedAt > DateTime.UtcNow.AddDays(-30))\n        .OrderByDescending(o => o.CreatedAt)\n        .ToListAsync();\n}",
+    "kind": "csharp",
+    "expect": "code",
+    "app": "vscode"
+  },
+  {
+    "text": "var config = builder.Configuration.GetSection(\"Smtp\").Get<SmtpOptions>() ?? throw new InvalidOperationException(\"Smtp missing\");",
+    "kind": "csharp",
+    "expect": "code",
+    "app": "chrome"
+  },
+  {
+    "text": "data class Todo(val id: Int, val title: String, val done: Boolean = false)\n\nfun List<Todo>.pending() = filter { !it.done }\n\nsuspend fun refresh(repo: TodoRepo) = withContext(Dispatchers.IO) {\n    repo.fetchAll().pending()\n}",
+    "kind": "kotlin",
+    "expect": "code",
+    "app": "vscode"
+  },
+  {
+    "text": "sealed trait Shape\ncase class Circle(r: Double) extends Shape\ncase class Rect(w: Double, h: Double) extends Shape\n\ndef area(s: Shape): Double = s match {\n  case Circle(r)  => math.Pi * r * r\n  case Rect(w, h) => w * h\n}",
+    "kind": "scala",
+    "expect": "code",
+    "app": "chrome"
+  },
+  {
+    "text": "#include <stdio.h>\n\nint main(void) {\n    int nums[] = {4, 8, 15, 16, 23, 42};\n    int sum = 0;\n    for (size_t i = 0; i < sizeof nums / sizeof nums[0]; i++) {\n        sum += nums[i];\n    }\n    printf(\"sum = %d\\n\", sum);\n    return 0;\n}",
+    "kind": "c",
+    "expect": "code",
+    "app": "vscode"
+  },
+  {
+    "text": "while (*dst++ = *src++);",
+    "kind": "c",
+    "expect": "not",
+    "app": "chrome"
+  },
+  {
+    "text": "template <typename T>\nT clamp(const T& v, const T& lo, const T& hi) {\n    return std::max(lo, std::min(v, hi));\n}\n\nint main() {\n    std::vector<int> v{5, 1, 9, 3};\n    std::sort(v.begin(), v.end());\n    for (auto x : v) std::cout << clamp(x, 2, 8) << ' ';\n}",
+    "kind": "cpp",
+    "expect": "code",
+    "app": "vscode"
+  },
+  {
+    "text": "auto it = std::find_if(users.begin(), users.end(), [&](const User& u) { return u.id == target; });",
+    "kind": "cpp",
+    "expect": "code",
+    "app": "chrome"
+  },
+  {
+    "text": "class Order < ApplicationRecord\n  belongs_to :customer\n  has_many :line_items, dependent: :destroy\n\n  scope :recent, -> { where(\"created_at > ?\", 30.days.ago) }\n\n  def total\n    line_items.sum { |li| li.price * li.quantity }\n  end\nend",
+    "kind": "ruby",
+    "expect": "code",
+    "app": "chrome"
+  },
+  {
+    "text": "%w[apple banana cherry].each_with_index { |fruit, i| puts \"#{i + 1}. #{fruit}\" }",
+    "kind": "ruby",
+    "expect": "code",
+    "app": "chrome"
+  },
+  {
+    "text": "<?php\n$stmt = $pdo->prepare('SELECT id, name FROM users WHERE email = :email');\n$stmt->execute(['email' => $email]);\n$user = $stmt->fetch(PDO::FETCH_ASSOC);\nif (!$user) {\n    http_response_code(404);\n    exit;\n}",
+    "kind": "php",
+    "expect": "code",
+    "app": "vscode"
+  },
+  {
+    "text": "struct ContentView: View {\n    @State private var name = \"\"\n\n    var body: some View {\n        VStack(spacing: 12) {\n            TextField(\"Name\", text: $name)\n                .textFieldStyle(.roundedBorder)\n            Text(\"Hello, \\(name.isEmpty ? \"stranger\" : name)!\")\n        }\n        .padding()\n    }\n}",
+    "kind": "swift",
+    "expect": "code",
+    "app": "vscode"
+  },
+  {
+    "text": "\"hello world from elixir\"\n|> String.split()\n|> Enum.map(&String.capitalize/1)\n|> Enum.join(\" \")",
+    "kind": "elixir",
+    "expect": "code",
+    "app": "chrome"
+  },
+  {
+    "text": "quicksort :: Ord a => [a] -> [a]\nquicksort [] = []\nquicksort (p:xs) = quicksort [x | x <- xs, x < p] ++ [p] ++ quicksort [x | x <- xs, x >= p]",
+    "kind": "haskell",
+    "expect": "code",
+    "app": "chrome"
+  },
+  {
+    "text": "local function map(tbl, fn)\n  local out = {}\n  for i, v in ipairs(tbl) do\n    out[i] = fn(v)\n  end\n  return out\nend",
+    "kind": "lua",
+    "expect": "code",
+    "app": "vscode"
+  },
+  {
+    "text": "library(dplyr)\nmtcars %>%\n  group_by(cyl) %>%\n  summarise(avg_mpg = mean(mpg), n = n()) %>%\n  arrange(desc(avg_mpg))",
+    "kind": "r",
+    "expect": "code",
+    "app": "chrome"
+  },
+  {
+    "text": "class Counter extends StatelessWidget {\n  final int value;\n  final VoidCallback onTap;\n  const Counter({super.key, required this.value, required this.onTap});\n\n  @override\n  Widget build(BuildContext context) {\n    return ElevatedButton(onPressed: onTap, child: Text('Count: $value'));\n  }\n}",
+    "kind": "dart",
+    "expect": "code",
+    "app": "vscode"
+  },
+  {
+    "text": "$ docker run -d -p 8080:80 --name web nginx:latest",
+    "kind": "shell-command",
+    "expect": "code",
+    "app": "terminal"
+  },
+  {
+    "text": "git rebase -i HEAD~3",
+    "kind": "shell-command",
+    "expect": "not",
+    "app": "chrome"
+  },
+  {
+    "text": "kubectl get pods -n prod -o wide",
+    "kind": "shell-command",
+    "expect": "not",
+    "app": "terminal"
+  },
+  {
+    "text": "curl -X POST https://api.example.com/v1/charges -H \"Authorization: Bearer sk_test_example\" -d amount=2000 -d currency=usd",
+    "kind": "shell-command",
+    "expect": "code",
+    "app": "chrome"
+  },
+  {
+    "text": "find . -name \"*.log\" -mtime +7 -delete",
+    "kind": "shell-command",
+    "expect": "not",
+    "app": "terminal"
+  },
+  {
+    "text": "awk -F, '{sum += $3} END {print sum}' sales.csv",
+    "kind": "shell-command",
+    "expect": "code",
+    "app": "chrome"
+  },
+  {
+    "text": "ssh -i ~/.ssh/id_ed25519 deploy@203.0.113.10",
+    "kind": "shell-command",
+    "expect": "code",
+    "app": "slack"
+  },
+  {
+    "text": "chmod +x deploy.sh && ./deploy.sh --env staging",
+    "kind": "shell-command",
+    "expect": "code",
+    "app": "terminal"
+  },
+  {
+    "text": "tar -czvf backup-$(date +%F).tar.gz ./data",
+    "kind": "shell-command",
+    "expect": "code",
+    "app": "chrome"
+  },
+  {
+    "text": "ps aux | grep node | awk '{print $2}' | xargs kill -9",
+    "kind": "shell-command",
+    "expect": "code",
+    "app": "slack"
+  },
+  {
+    "text": "$ python -m venv .venv\n$ source .venv/bin/activate\n$ pip install -r requirements.txt",
+    "kind": "shell-command",
+    "expect": "code",
+    "app": "chrome"
+  },
+  {
+    "text": "#!/usr/bin/env bash\nset -euo pipefail\n\nfor f in ./images/*.png; do\n  out=\"${f%.png}.webp\"\n  if [[ ! -f \"$out\" ]]; then\n    cwebp -q 80 \"$f\" -o \"$out\"\n  fi\ndone",
+    "kind": "bash",
+    "expect": "code",
+    "app": "vscode"
+  },
+  {
+    "text": "if [ -z \"$DATABASE_URL\" ]; then\n  echo \"DATABASE_URL is not set\" >&2\n  exit 1\nfi",
+    "kind": "bash",
+    "expect": "code",
+    "app": "chrome"
+  },
+  {
+    "text": "PS C:\\> Get-ChildItem -Path C:\\Logs -Filter *.log | Where-Object { $_.LastWriteTime -lt (Get-Date).AddDays(-30) } | Remove-Item",
+    "kind": "powershell",
+    "expect": "code",
+    "app": "chrome"
+  },
+  {
+    "text": "$services = Get-Service | Where-Object Status -eq 'Running'\nforeach ($s in $services) {\n    Write-Host \"$($s.Name) is running\"\n}",
+    "kind": "powershell",
+    "expect": "code",
+    "app": "vscode"
+  },
+  {
+    "text": "^[\\w.+-]+@[\\w-]+\\.[\\w.-]+$",
+    "kind": "regex",
+    "expect": "not",
+    "app": "chrome"
+  },
+  {
+    "text": "/(\\d{4})-(\\d{2})-(\\d{2})T(\\d{2}):(\\d{2})/g",
+    "kind": "regex",
+    "expect": "not",
+    "app": "vscode"
+  },
+  {
+    "text": "SELECT c.name, COUNT(o.id) AS orders, SUM(o.total) AS revenue\nFROM customers c\nLEFT JOIN orders o ON o.customer_id = c.id\nWHERE o.created_at >= '2026-01-01'\nGROUP BY c.name\nHAVING COUNT(o.id) > 5\nORDER BY revenue DESC;",
+    "kind": "sql",
+    "expect": "code",
+    "app": "chrome"
+  },
+  {
+    "text": "CREATE TABLE users (\n  id BIGSERIAL PRIMARY KEY,\n  email TEXT NOT NULL UNIQUE,\n  created_at TIMESTAMPTZ NOT NULL DEFAULT now()\n);\nCREATE INDEX idx_users_created_at ON users (created_at);",
+    "kind": "sql",
+    "expect": "code",
+    "app": "vscode"
+  },
+  {
+    "text": "UPDATE accounts SET plan = 'pro' WHERE id IN (1042, 1043) AND plan = 'trial';",
+    "kind": "sql",
+    "expect": "code",
+    "app": "slack"
+  },
+  {
+    "text": "<form action=\"/subscribe\" method=\"post\">\n  <label for=\"email\">Email</label>\n  <input type=\"email\" id=\"email\" name=\"email\" required>\n  <button type=\"submit\">Subscribe</button>\n</form>",
+    "kind": "html",
+    "expect": "code",
+    "app": "chrome"
+  },
+  {
+    "text": ".card {\n  display: grid;\n  grid-template-columns: repeat(auto-fill, minmax(240px, 1fr));\n  gap: 1rem;\n  padding: 1.5rem;\n  border-radius: 12px;\n}",
+    "kind": "css",
+    "expect": "code",
+    "app": "chrome"
+  },
+  {
+    "text": "$brand: #3b82f6;\n\n.btn {\n  background: $brand;\n  &:hover { background: darken($brand, 10%); }\n  &--ghost {\n    background: transparent;\n    border: 1px solid $brand;\n  }\n}",
+    "kind": "scss",
+    "expect": "code",
+    "app": "vscode"
+  },
+  {
+    "text": "@media (prefers-reduced-motion: reduce) { * { animation: none !important; transition: none !important; } }",
+    "kind": "css",
+    "expect": "code",
+    "app": "chrome"
+  },
+  {
+    "text": "query GetRepo($owner: String!, $name: String!) {\n  repository(owner: $owner, name: $name) {\n    stargazerCount\n    issues(first: 5, states: OPEN) {\n      nodes { title number }\n    }\n  }\n}",
+    "kind": "graphql",
+    "expect": "code",
+    "app": "chrome"
+  },
+  {
+    "text": "resource \"aws_s3_bucket\" \"assets\" {\n  bucket = \"example-assets-prod\"\n\n  tags = {\n    Environment = \"prod\"\n    Team        = \"web\"\n  }\n}",
+    "kind": "terraform",
+    "expect": "code",
+    "app": "vscode"
+  },
+  {
+    "text": "server {\n    listen 80;\n    server_name example.com;\n\n    location / {\n        proxy_pass http://127.0.0.1:3000;\n        proxy_set_header Host $host;\n        proxy_set_header X-Real-IP $remote_addr;\n    }\n}",
+    "kind": "nginx",
+    "expect": "code",
+    "app": "chrome"
+  },
+  {
+    "text": "FROM node:20-alpine\nWORKDIR /app\nCOPY package*.json ./\nRUN npm ci --omit=dev\nCOPY . .\nEXPOSE 3000\nCMD [\"node\", \"server.js\"]",
+    "kind": "dockerfile",
+    "expect": "code",
+    "app": "vscode"
+  },
+  {
+    "text": "services:\n  db:\n    image: postgres:16\n    environment:\n      POSTGRES_PASSWORD: example\n    volumes:\n      - pgdata:/var/lib/postgresql/data\n  web:\n    build: .\n    ports:\n      - \"3000:3000\"\n    depends_on:\n      - db\nvolumes:\n  pgdata:",
+    "kind": "docker-compose",
+    "expect": "code",
+    "app": "vscode"
+  },
+  {
+    "text": "apiVersion: apps/v1\nkind: Deployment\nmetadata:\n  name: api\nspec:\n  replicas: 3\n  selector:\n    matchLabels:\n      app: api\n  template:\n    metadata:\n      labels:\n        app: api\n    spec:\n      containers:\n        - name: api\n          image: example/api:1.4.2\n          ports:\n            - containerPort: 8080\n          resources:\n            limits:\n              memory: \"256Mi\"\n              cpu: \"500m\"",
+    "kind": "kubernetes-yaml",
+    "expect": "code",
+    "app": "chrome"
+  },
+  {
+    "text": "name: CI\non:\n  push:\n    branches: [main]\n  pull_request:\njobs:\n  test:\n    runs-on: ubuntu-latest\n    steps:\n      - uses: actions/checkout@v4\n      - uses: actions/setup-node@v4\n        with:\n          node-version: 20\n      - run: npm ci\n      - run: npm test",
+    "kind": "github-actions",
+    "expect": "code",
+    "app": "vscode"
+  },
+  {
+    "text": ".PHONY: build test clean\n\nbuild:\n\tgo build -o bin/app ./cmd/app\n\ntest:\n\tgo test ./... -race\n\nclean:\n\trm -rf bin/",
+    "kind": "makefile",
+    "expect": "code",
+    "app": "vscode"
+  },
+  {
+    "text": "{\n  \"name\": \"my-app\",\n  \"version\": \"1.0.0\",\n  \"scripts\": {\n    \"dev\": \"vite\",\n    \"build\": \"tsc && vite build\",\n    \"test\": \"vitest\"\n  },\n  \"dependencies\": {\n    \"react\": \"^18.3.1\"\n  }\n}",
+    "kind": "json",
+    "expect": "code",
+    "app": "vscode"
+  },
+  {
+    "text": "{\"id\": 42, \"status\": \"shipped\", \"items\": [{\"sku\": \"A-1\", \"qty\": 2}], \"total\": 39.98}",
+    "kind": "json",
+    "expect": "code",
+    "app": "chrome"
+  },
+  {
+    "text": "[package]\nname = \"ripper\"\nversion = \"0.3.0\"\nedition = \"2021\"\n\n[dependencies]\nserde = { version = \"1\", features = [\"derive\"] }\ntokio = { version = \"1\", features = [\"full\"] }",
+    "kind": "toml",
+    "expect": "code",
+    "app": "vscode"
+  },
+  {
+    "text": "[database]\nhost = localhost\nport = 5432\nname = app_dev\n\n[logging]\nlevel = debug",
+    "kind": "ini",
+    "expect": "code",
+    "app": "vscode"
+  },
+  {
+    "text": "DATABASE_URL=postgres://app:example@localhost:5432/app_dev\nSTRIPE_SECRET_KEY=sk_test_example\nNODE_ENV=development\nPORT=3000",
+    "kind": "dotenv",
+    "expect": "code",
+    "app": "vscode"
+  },
+  {
+    "text": "version: 2\nupdates:\n  - package-ecosystem: \"npm\"\n    directory: \"/\"\n    schedule:\n      interval: \"weekly\"",
+    "kind": "yaml-config",
+    "expect": "code",
+    "app": "chrome"
+  },
+  {
+    "text": "Traceback (most recent call last):\n  File \"/app/main.py\", line 42, in <module>\n    run()\n  File \"/app/main.py\", line 37, in run\n    total = compute(items)\n  File \"/app/billing.py\", line 18, in compute\n    return sum(i[\"price\"] for i in items) / len(items)\nZeroDivisionError: division by zero",
+    "kind": "stacktrace-python",
+    "expect": "code",
+    "app": "terminal"
+  },
+  {
+    "text": "Exception in thread \"main\" java.lang.NullPointerException: Cannot invoke \"String.length()\" because \"name\" is null\n\tat com.example.app.Greeter.greet(Greeter.java:14)\n\tat com.example.app.Main.main(Main.java:8)",
+    "kind": "stacktrace-java",
+    "expect": "code",
+    "app": "terminal"
+  },
+  {
+    "text": "/Users/dev/app/src/server.js:23\n    const port = config.server.port;\n                               ^\n\nTypeError: Cannot read properties of undefined (reading 'port')\n    at Object.<anonymous> (/Users/dev/app/src/server.js:23:32)\n    at Module._compile (node:internal/modules/cjs/loader:1256:14)\n    at node:internal/main/run_main_module:23:47\n\nNode.js v20.11.1",
+    "kind": "stacktrace-node",
+    "expect": "code",
+    "app": "terminal"
+  },
+  {
+    "text": "thread 'main' panicked at src/main.rs:12:31:\ncalled `Option::unwrap()` on a `None` value\nnote: run with `RUST_BACKTRACE=1` environment variable to display a backtrace",
+    "kind": "stacktrace-rust",
+    "expect": "code",
+    "app": "terminal"
+  },
+  {
+    "text": "panic: runtime error: index out of range [5] with length 3\n\ngoroutine 1 [running]:\nmain.process(...)\n\t/home/dev/app/main.go:21\nmain.main()\n\t/home/dev/app/main.go:9 +0x1d\nexit status 2",
+    "kind": "stacktrace-go",
+    "expect": "code",
+    "app": "terminal"
+  },
+  {
+    "text": "Uncaught (in promise) TypeError: Failed to fetch\n    at loadData (app.js:88:21)\n    at HTMLButtonElement.<anonymous> (app.js:120:5)",
+    "kind": "stacktrace-browser",
+    "expect": "code",
+    "app": "chrome"
+  },
+  {
+    "text": "src/components/Cart.tsx(27,15): error TS2339: Property 'quantity' does not exist on type 'CartItem'.",
+    "kind": "compiler-error-ts",
+    "expect": "code",
+    "app": "terminal"
+  },
+  {
+    "text": "error[E0382]: borrow of moved value: `v`\n --> src/main.rs:5:20\n  |\n3 |     let v = vec![1, 2, 3];\n  |         - move occurs because `v` has type `Vec<i32>`, which does not implement the `Copy` trait\n4 |     let w = v;\n  |             - value moved here\n5 |     println!(\"{:?}\", v);\n  |                      ^ value borrowed here after move",
+    "kind": "compiler-error-rust",
+    "expect": "code",
+    "app": "terminal"
+  },
+  {
+    "text": "main.c: In function 'main':\nmain.c:7:5: error: 'count' undeclared (first use in this function)\n    7 |     count++;\n      |     ^~~~~",
+    "kind": "compiler-error-c",
+    "expect": "code",
+    "app": "terminal"
+  },
+  {
+    "text": "FAIL  src/utils/format.test.ts\n  ● formatPrice › rounds to two decimals\n\n    expect(received).toBe(expected) // Object.is equality\n\n    Expected: \"$10.99\"\n    Received: \"$10.989\"\n\n      12 |   it('rounds to two decimals', () => {\n    > 13 |     expect(formatPrice(10.989)).toBe('$10.99');\n         |                                 ^\n      14 |   });",
+    "kind": "test-failure-jest",
+    "expect": "code",
+    "app": "terminal"
+  },
+  {
+    "text": "______________________ test_parse_date ______________________\n\n    def test_parse_date():\n>       assert parse_date(\"2026-11-28\") == date(2026, 11, 29)\nE       AssertionError: assert datetime.date(2026, 11, 28) == datetime.date(2026, 11, 29)\n\ntests/test_dates.py:9: AssertionError\n=========== 1 failed, 23 passed in 0.84s ===========",
+    "kind": "test-failure-pytest",
+    "expect": "code",
+    "app": "terminal"
+  },
+  {
+    "text": "On branch feature/checkout\nYour branch is ahead of 'origin/feature/checkout' by 2 commits.\n\nChanges not staged for commit:\n  (use \"git add <file>...\" to update what will be committed)\n\tmodified:   src/cart.ts\n\tmodified:   src/checkout.tsx\n\nUntracked files:\n\tsrc/payment.ts",
+    "kind": "git-status",
+    "expect": "code",
+    "app": "terminal"
+  },
+  {
+    "text": "9f2c1ab (HEAD -> main, origin/main) Fix rounding in invoice totals\n4e7d0c2 Add retry to webhook sender\nb81a3f9 Bump vite to 5.4.2\n02cd5e1 Merge pull request #812 from example/date-picker",
+    "kind": "git-log",
+    "expect": "code",
+    "app": "terminal"
+  },
+  {
+    "text": "npm ERR! code ERESOLVE\nnpm ERR! ERESOLVE unable to resolve dependency tree\nnpm ERR!\nnpm ERR! While resolving: my-app@1.0.0\nnpm ERR! Found: react@18.3.1\nnpm ERR! Could not resolve dependency:\nnpm ERR! peer react@\"^17.0.0\" from some-widget@2.1.0",
+    "kind": "npm-error",
+    "expect": "code",
+    "app": "terminal"
+  },
+  {
+    "text": "ERROR: Could not find a version that satisfies the requirement torch==2.9.9 (from versions: 2.3.0, 2.3.1, 2.4.0)\nERROR: No matching distribution found for torch==2.9.9",
+    "kind": "pip-error",
+    "expect": "code",
+    "app": "terminal"
+  },
+  {
+    "text": "<<<<<<< HEAD\nconst timeout = 5000;\n=======\nconst timeout = 10000;\n>>>>>>> feature/slow-network",
+    "kind": "git-conflict",
+    "expect": "code",
+    "app": "terminal"
+  },
+  {
+    "text": "diff --git a/src/config.js b/src/config.js\nindex 3b18e51..a1c2f4d 100644\n--- a/src/config.js\n+++ b/src/config.js\n@@ -1,4 +1,4 @@\n module.exports = {\n-  retries: 3,\n+  retries: 5,\n   timeout: 5000,\n };",
+    "kind": "git-diff",
+    "expect": "code",
+    "app": "terminal"
+  },
+  {
+    "text": "./main.go:14:2: undefined: parseConfig",
+    "kind": "build-error-go",
+    "expect": "not",
+    "app": "terminal"
+  },
+  {
+    "text": "1 const express = require('express');\n2 const app = express();\n3\n4 app.get('/', (req, res) => res.send('ok'));\n5 app.listen(8080);",
+    "kind": "javascript-line-numbers",
+    "expect": "code",
+    "app": "chrome"
+  },
+  {
+    "text": "```\nfor user in users:\n    if user.last_login < cutoff:\n        user.deactivate()\n```",
+    "kind": "python",
+    "expect": "code",
+    "app": "slack"
+  },
+  {
+    "text": "game.Players.PlayerAdded:Connect(function(player) print(player.Name .. \" joined\") end)",
+    "kind": "lua",
+    "expect": "code",
+    "app": "discord"
+  },
+  {
+    "text": "SELECT * FROM events WHERE user_id = 42 ORDER BY created_at DESC LIMIT 20;",
+    "kind": "sql",
+    "expect": "code",
+    "app": "notion"
+  },
+  {
+    "text": "class LRUCache:\n    def __init__(self, capacity: int):\n        self.capacity = capacity\n        self.cache = OrderedDict()\n\n    def get(self, key: int) -> int:\n        if key not in self.cache:\n            return -1\n        self.cache.move_to_end(key)\n        return self.cache[key]\n\n    def put(self, key: int, value: int) -> None:\n        self.cache[key] = value\n        self.cache.move_to_end(key)\n        if len(self.cache) > self.capacity:\n            self.cache.popitem(last=False)",
+    "kind": "python",
+    "expect": "code",
+    "app": "chrome"
+  },
+  {
+    "text": "type Store interface {\n\tGet(ctx context.Context, key string) ([]byte, error)\n\tPut(ctx context.Context, key string, val []byte) error\n}",
+    "kind": "go",
+    "expect": "code",
+    "app": "chrome"
+  },
+  {
+    "text": "#[tokio::main]\nasync fn main() -> Result<(), Box<dyn std::error::Error>> {\n    let body = reqwest::get(\"https://example.com/api\").await?.text().await?;\n    println!(\"{body}\");\n    Ok(())\n}",
+    "kind": "rust",
+    "expect": "code",
+    "app": "chrome"
+  },
+  {
+    "text": "public class Program\n{\npublic static void Main()\n{\nvar nums = new[] { 1, 2, 3, 4 };\nConsole.WriteLine(nums.Where(n => n % 2 == 0).Sum());\n}\n}",
+    "kind": "csharp-flattened",
+    "expect": "code",
+    "app": "chrome"
+  },
+  {
+    "text": "Map<String, Long> counts = words.stream().collect(Collectors.groupingBy(w -> w, Collectors.counting()));",
+    "kind": "java",
+    "expect": "code",
+    "app": "chrome"
+  },
+  {
+    "text": "Route::get('/users/{id}', [UserController::class, 'show'])->middleware('auth');",
+    "kind": "php",
+    "expect": "code",
+    "app": "chrome"
+  },
+  {
+    "text": "val adults = people.filter { it.age >= 18 }.sortedBy { it.lastName }",
+    "kind": "kotlin",
+    "expect": "code",
+    "app": "chrome"
+  },
+  {
+    "text": "guard let url = URL(string: urlString) else { return nil }",
+    "kind": "swift",
+    "expect": "code",
+    "app": "chrome"
+  },
+  {
+    "text": "export const useDebounce = <T,>(value: T, delay = 300): T => {\n  const [debounced, setDebounced] = useState(value);\n  useEffect(() => {\n    const id = setTimeout(() => setDebounced(value), delay);\n    return () => clearTimeout(id);\n  }, [value, delay]);\n  return debounced;\n};",
+    "kind": "typescript",
+    "expect": "code",
+    "app": "vscode"
+  },
+  {
+    "text": "<link rel=\"stylesheet\" href=\"/css/main.css\"><script src=\"/js/app.js\" defer></script>",
+    "kind": "html",
+    "expect": "code",
+    "app": "chrome"
+  },
+  {
+    "text": "sudo systemctl restart nginx && sudo journalctl -u nginx -n 50 --no-pager",
+    "kind": "shell-command",
+    "expect": "code",
+    "app": "chrome"
+  },
+  {
+    "text": "git push --force-with-lease origin feature/checkout",
+    "kind": "shell-command",
+    "expect": "code",
+    "app": "terminal"
+  },
+  {
+    "text": "npx create-next-app@latest my-app --typescript --tailwind --eslint",
+    "kind": "shell-command",
+    "expect": "code",
+    "app": "chrome"
+  },
+  {
+    "text": "Add this to your config:\n\nmodule.exports = {\n  content: [\"./src/**/*.{js,ts,jsx,tsx}\"],\n  theme: {\n    extend: {\n      colors: { brand: \"#0ea5e9\" },\n    },\n  },\n  plugins: [],\n};",
+    "kind": "mixed-prose-code",
+    "expect": "code",
+    "app": "chrome"
+  },
+  {
+    "text": "this is what I'm running, any idea why it hangs?\n\n```\nconst results = await Promise.all(ids.map(id => fetchOne(id)));\nfor (const r of results) {\n  await save(r);\n}\nconsole.log(\"done\");\n```",
+    "kind": "mixed-prose-code",
+    "expect": "code",
+    "app": "slack"
+  },
+  {
+    "text": "Example:\n\n>>> from collections import Counter\n>>> Counter(\"mississippi\").most_common(2)\n[('i', 4), ('s', 4)]",
+    "kind": "mixed-prose-code",
+    "expect": "code",
+    "app": "chrome"
+  },
+  {
+    "text": "class Shape {\npublic:\n    virtual ~Shape() = default;\n    virtual double area() const = 0;\n};",
+    "kind": "cpp",
+    "expect": "code",
+    "app": "vscode"
+  },
+  {
+    "text": "WITH ranked AS (\n  SELECT *, ROW_NUMBER() OVER (PARTITION BY user_id ORDER BY created_at DESC) AS rn\n  FROM sessions\n)\nSELECT * FROM ranked WHERE rn = 1;",
+    "kind": "sql",
+    "expect": "code",
+    "app": "chrome"
+  },
+  {
+    "text": "Traceback (most recent call last):\n  File \"<stdin>\", line 1, in <module>\nKeyError: 'email'",
+    "kind": "stacktrace-python",
+    "expect": "code",
+    "app": "terminal"
+  },
+  {
+    "text": "Main.java:5: error: incompatible types: String cannot be converted to int\n        int count = \"five\";\n                    ^\n1 error",
+    "kind": "compiler-error-java",
+    "expect": "code",
+    "app": "terminal"
+  },
+  {
+    "text": "app/models/user.rb:12:in `full_name': undefined method `upcase' for nil:NilClass (NoMethodError)\n\tfrom app/controllers/users_controller.rb:8:in `show'",
+    "kind": "ruby-error",
+    "expect": "code",
+    "app": "terminal"
+  },
+  {
+    "text": "Error response from daemon: driver failed programming external connectivity on endpoint web (3c9a): Bind for 0.0.0.0:8080 failed: port is already allocated",
+    "kind": "docker-error",
+    "expect": "code",
+    "app": "terminal"
+  },
+  {
+    "text": "Rails.application.routes.draw do\n  resources :articles do\n    resources :comments, only: [:create, :destroy]\n  end\n  root \"articles#index\"\nend",
+    "kind": "ruby",
+    "expect": "code",
+    "app": "chrome"
+  },
+  {
+    "text": "defmodule Greeter do\n  def hello(name) when is_binary(name), do: \"Hello, #{name}!\"\n  def hello(_), do: {:error, :invalid_name}\nend",
+    "kind": "elixir",
+    "expect": "code",
+    "app": "vscode"
+  },
+  {
+    "text": "main = mapM_ (putStrLn . show) (take 10 fibs) where fibs = 0 : 1 : zipWith (+) fibs (tail fibs)",
+    "kind": "haskell",
+    "expect": "code",
+    "app": "chrome"
+  },
+  {
+    "text": "variable \"region\" {\n  type    = string\n  default = \"us-east-1\"\n}\n\nprovider \"aws\" {\n  region = var.region\n}",
+    "kind": "terraform",
+    "expect": "code",
+    "app": "chrome"
+  },
+  {
+    "text": "function Greeting({ name }) {\nreturn (\n<div className=\"greeting\">\n<h1>Hello, {name}</h1>\n<p>Welcome back.</p>\n</div>\n);\n}",
+    "kind": "jsx-flattened",
+    "expect": "code",
+    "app": "chrome"
+  },
+  {
+    "text": "typedef struct Node {\n    int value;\n    struct Node *next;\n} Node;\n\nNode *push(Node *head, int value) {\n    Node *n = malloc(sizeof *n);\n    n->value = value;\n    n->next = head;\n    return n;\n}",
+    "kind": "c",
+    "expect": "code",
+    "app": "vscode"
+  },
+  {
+    "text": "final names = users.where((u) => u.active).map((u) => u.name).toList();",
+    "kind": "dart",
+    "expect": "code",
+    "app": "chrome"
+  },
+  {
+    "text": "model <- lm(mpg ~ wt + hp, data = mtcars); summary(model)",
+    "kind": "r",
+    "expect": "code",
+    "app": "chrome"
+  },
+  {
+    "text": ".nav {\n  ul { list-style: none; margin: 0; }\n  li { display: inline-block; }\n  a { text-decoration: none; &:hover { color: red; } }\n}",
+    "kind": "scss",
+    "expect": "code",
+    "app": "chrome"
+  },
+  {
+    "text": "PS C:\\Users\\dev> npm run build -- --mode production",
+    "kind": "shell-command",
+    "expect": "code",
+    "app": "terminal"
+  },
+  {
+    "text": "docker compose up -d --build",
+    "kind": "shell-command",
+    "expect": "not",
+    "app": "terminal"
+  },
+  {
+    "text": "if __name__ == \"__main__\": main()",
+    "kind": "python",
+    "expect": "not",
+    "app": "chrome"
+  },
+  {
+    "text": "const fs = require('fs/promises');\n\n(async () => {\n  const raw = await fs.readFile('data.json', 'utf8');\n  const data = JSON.parse(raw);\n  console.log(Object.keys(data).length);\n})();",
+    "kind": "javascript",
+    "expect": "code",
+    "app": "chrome"
+  }
+]

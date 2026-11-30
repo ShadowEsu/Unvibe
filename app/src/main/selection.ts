@@ -10,6 +10,7 @@
 import { clipboard } from 'electron';
 import { execFile } from 'node:child_process';
 import { autoRead, type AutoNativeOutput, type AutoReadResult } from '../core/autoRead';
+import { AX_MAX_CHARS, parseAxLine, type AxReadResult } from '../core/axRead';
 import { clipboardHolder } from '../core/clipboardHold';
 
 const delay = (ms: number) => new Promise((r) => setTimeout(r, ms));
@@ -177,8 +178,10 @@ const PS_FOREGROUND =
   '$name = (Get-Process -Id $procId -ErrorAction SilentlyContinue).ProcessName; ' +
   // UIPI: a normal-integrity app's synthetic keystrokes never reach an elevated window, and SendKeys reports success
   // anyway. The foreground process's token says whether it is elevated (TokenElevation = 20); a process we may not
-  // even query (OpenProcess / OpenProcessToken refused) is treated the same. $elevated is "1" or "0".
-  '$elevated = "0"; $p = [Fg]::OpenProcess(0x1000, $false, $procId); if ($p -eq [IntPtr]::Zero) { $elevated = "1" } else { [IntPtr]$t = [IntPtr]::Zero; if (-not [Fg]::OpenProcessToken($p, 0x8, [ref]$t)) { $elevated = "1" } else { [uint32]$e = 0; [uint32]$r = 0; if ([Fg]::GetTokenInformation($t, 20, [ref]$e, 4, [ref]$r) -and $e -ne 0) { $elevated = "1" }; [void][Fg]::CloseHandle($t) }; [void][Fg]::CloseHandle($p) }; ' +
+  // even query (OpenProcess / OpenProcessToken refused) is treated the same. $elevated is "1" or "0". The token
+  // temporaries have names no later script uses: a typed variable ([uint32]) keeps its type for the rest of the
+  // script, so a later `$r = "text …"` in a script that starts with this one failed to convert and kept 4 (QA, #402).
+  '$elevated = "0"; $p = [Fg]::OpenProcess(0x1000, $false, $procId); if ($p -eq [IntPtr]::Zero) { $elevated = "1" } else { [IntPtr]$tokH = [IntPtr]::Zero; if (-not [Fg]::OpenProcessToken($p, 0x8, [ref]$tokH)) { $elevated = "1" } else { [uint32]$tokElev = 0; [uint32]$tokLen = 0; if ([Fg]::GetTokenInformation($tokH, 20, [ref]$tokElev, 4, [ref]$tokLen) -and $tokElev -ne 0) { $elevated = "1" }; [void][Fg]::CloseHandle($tokH) }; [void][Fg]::CloseHandle($p) }; ' +
   '$me = [IntPtr]::Zero; [uint32]$mine = 0; [uint32]$mr = 0; if ([Fg]::OpenProcessToken([System.Diagnostics.Process]::GetCurrentProcess().Handle, 0x8, [ref]$me) -and [Fg]::GetTokenInformation($me, 20, [ref]$mine, 4, [ref]$mr) -and $mine -ne 0) { $elevated = "0" }';
 
 /** Ctrl+Insert copies in editors, browsers and consoles without sending SIGINT like Ctrl+C. */
@@ -395,6 +398,108 @@ const PS_AUTO_READ =
 const PS_AUTO_INPUT = `${PS_AUTO_CLASS}[UvAuto]::LastInput()`;
 
 /**
+ * Select anywhere (ledger 655, core/axRead.ts): outside code editors the selection is read through the Mac's
+ * accessibility interface, with no keystroke and nothing on the clipboard. The same app and idle checks as
+ * MAC_AUTO_READ come first (the selection's app is still in front; no input since the settle began, none in the last
+ * 500 ms, no modifier key held). Then the focused element's `AXSelectedText`, or for web content its
+ * `AXSelectedTextMarkerRange` read back with `AXStringForTextMarkerRange`, walking up through at most 8 parents. A
+ * password field (`AXSecureTextField`) on the way stops it. The text goes out as base64 on one line, with the app's name.
+ * Chromium and Electron build their accessibility tree only when an assistive app asks: Chrome when its `AXRole` is
+ * read, Electron when `AXManualAccessibility` is set, each about 2 s later (ax-coverage.md). So the app's role is
+ * always read, the flag is set only when it isn't already on (each set restarts Electron's 2 s), and a first read that
+ * finds nothing waits 2.3 s and tries once more, after the same front-app and no-input checks.
+ */
+export const MAC_AX_READ = [
+  "ObjC.import('AppKit');",
+  MAC_AUTO_HID,
+  "ObjC.bindFunction('AXUIElementCreateApplication', ['id', ['int']]);",
+  "ObjC.bindFunction('AXUIElementCopyAttributeValue', ['int', ['id', 'id', 'id*']]);",
+  "ObjC.bindFunction('AXUIElementCopyParameterizedAttributeValue', ['int', ['id', 'id', 'id', 'id*']]);",
+  "ObjC.bindFunction('AXUIElementSetAttributeValue', ['int', ['id', 'id', 'id']]);",
+  "function emit(line) { $.NSFileHandle.fileHandleWithStandardOutput.writeData($(line + '\\n').dataUsingEncoding($.NSUTF8StringEncoding)); }",
+  'function attr(el, name) { var r = Ref(); return $.AXUIElementCopyAttributeValue(el, $(name), r) === 0 && r[0] ? r[0] : null; }',
+  "function str(v) { try { var s = ObjC.unwrap(v); return typeof s === 'string' ? s : ''; } catch (e) { return ''; } }",
+  'function selected(el) {',
+  "  var s = str(attr(el, 'AXSelectedText'));",
+  '  if (s) return s;',
+  "  var range = attr(el, 'AXSelectedTextMarkerRange');",
+  "  if (!range) return '';",
+  '  var r = Ref();',
+  "  return $.AXUIElementCopyParameterizedAttributeValue(el, $('AXStringForTextMarkerRange'), range, r) === 0 ? str(r[0]) : '';",
+  '}',
+  'function walk(app) {',
+  "  var el = attr(app, 'AXFocusedUIElement');",
+  '  for (var depth = 0; el && depth < 8; depth++) {',
+  "    if (str(attr(el, 'AXSubrole')) === 'AXSecureTextField') return { skip: 'secure' };",
+  '    var text = selected(el);',
+  '    if (text) return { text: text };',
+  "    el = attr(el, 'AXParent');",
+  '  }',
+  '  return null;',
+  '}',
+  'function settled(argv) {',
+  '  var front = $.NSWorkspace.sharedWorkspace.frontmostApplication;',
+  "  if (!front || str(front.bundleIdentifier).toLowerCase() !== String(argv[0]).toLowerCase()) return 'skip app';",
+  '  var since = Date.now() - Number(argv[1]);',
+  "  if (hid()[2] < Math.max(0.5, since / 1000) || ($.NSEvent.modifierFlags & 0x1E0000)) return 'skip busy';",
+  '  return front;',
+  '}',
+  'function run(argv) {',
+  '  var front = settled(argv);',
+  "  if (typeof front === 'string') { emit(front); return ''; }",
+  '  var name = str(front.localizedName);',
+  '  var app = $.AXUIElementCreateApplication(front.processIdentifier);',
+  "  attr(app, 'AXRole');",
+  "  var manual = attr(app, 'AXManualAccessibility');",
+  '  var fresh = !(manual && ObjC.unwrap(manual) === true);',
+  "  if (fresh) $.AXUIElementSetAttributeValue(app, $('AXManualAccessibility'), $.NSNumber.numberWithBool(true));",
+  '  var found = walk(app);',
+  '  if (!found && fresh) {',
+  '    delay(2.3);',
+  '    var again = settled(argv);',
+  "    if (typeof again === 'string') { emit(again); return ''; }",
+  '    found = walk(app);',
+  '  }',
+  "  if (!found) { emit('none'); return ''; }",
+  "  if (found.skip) { emit('skip ' + found.skip); return ''; }",
+  `  if (found.text.length > ${AX_MAX_CHARS}) { emit('skip big'); return ''; }`,
+  "  emit('text ' + str($(found.text).dataUsingEncoding($.NSUTF8StringEncoding).base64EncodedStringWithOptions(0)) + ' ' + name);",
+  "  return '';",
+  '}',
+].join('\n');
+
+/**
+ * Windows, the same through UI Automation: the focused element (or one of up to 8 parents) with a TextPattern gives its
+ * selection; an element marked IsPassword on the way stops it. No keystroke, no clipboard. The app and settle time come
+ * in environment variables, as for PS_AUTO_READ. Chromium turns UI Automation on when a client first asks, so a read
+ * that finds nothing waits 2.3 s and tries once more, after the same foreground and no-input checks.
+ */
+export const PS_AX_READ =
+  `${PS_FOREGROUND}; Add-Type -AssemblyName System.Windows.Forms; Add-Type -AssemblyName UIAutomationClient; Add-Type -AssemblyName UIAutomationTypes; ${PS_AUTO_CLASS}` +
+  'if (-not ([bool]$name -and ("$name.exe" -ieq $env:UNVIBE_AUTO_APP) -and $elevated -eq "0")) { [Console]::Out.WriteLine("skip app $name"); exit }; ' +
+  'function UvBusy { $need = [Math]::Max([int64]500, [DateTimeOffset]::UtcNow.ToUnixTimeMilliseconds() - [int64]$env:UNVIBE_AUTO_SINCE); ' +
+  "return ([UvAuto]::IdleMs() -lt $need -or [System.Windows.Forms.Control]::ModifierKeys -ne 'None') }; " +
+  'if (UvBusy) { [Console]::Out.WriteLine("skip busy $name"); exit }; ' +
+  'function UvWalk { $el = $null; try { $el = [System.Windows.Automation.AutomationElement]::FocusedElement } catch { $el = $null }; ' +
+  '$walker = [System.Windows.Automation.TreeWalker]::ControlViewWalker; ' +
+  'for ($i = 0; $el -ne $null -and $i -lt 8; $i++) { ' +
+  'if ($el.Current.IsPassword) { return "skip secure" }; ' +
+  '$p = $null; ' +
+  'if ($el.TryGetCurrentPattern([System.Windows.Automation.TextPattern]::Pattern, [ref]$p)) { ' +
+  `$t = (@($p.GetSelection()) | ForEach-Object { $_.GetText(${AX_MAX_CHARS + 1}) }) -join "\`r\`n"; ` +
+  `if ($t) { if ($t.Length -gt ${AX_MAX_CHARS}) { return "skip big" }; ` +
+  'return "text " + [Convert]::ToBase64String([Text.Encoding]::UTF8.GetBytes($t)) } }; ' +
+  'try { $el = $walker.GetParent($el) } catch { $el = $null } }; ' +
+  'return $null }; ' +
+  '$ax = UvWalk; ' +
+  'if (-not $ax) { Start-Sleep -Milliseconds 2300; ' +
+  'if ([Fg]::GetForegroundWindow() -ne $h) { [Console]::Out.WriteLine("skip app $name"); exit }; ' +
+  'if (UvBusy) { [Console]::Out.WriteLine("skip busy $name"); exit }; ' +
+  '$ax = UvWalk }; ' +
+  'if (-not $ax) { $ax = "none" }; ' +
+  '[Console]::Out.WriteLine("$ax $name")';
+
+/**
  * Runs a helper and streams its output: `first` resolves with the first line the moment it's printed, not when the
  * process exits, and `next` with the second. A line the helper never printed resolves '' if it exited cleanly, and
  * rejects if it failed; `next` never counts as an unhandled rejection when nobody waits for it.
@@ -464,6 +569,31 @@ export async function captureForAuto(app: string, settleStartedAt: number): Prom
   } catch {
     return { code: null, error: 'failed' };
   }
+}
+
+/**
+ * Select anywhere's read (ledger 655): the accessibility read above, never the clipboard. Linux (the laptop harness only)
+ * reads PRIMARY in its place.
+ */
+export async function readSelectionAnywhere(app: string, settleStartedAt: number): Promise<AxReadResult> {
+  if (isLinux) {
+    const primary = readLinuxPrimary();
+    return primary.code ? parseAxLine(`text ${Buffer.from(primary.code, 'utf8').toString('base64')}`) : { text: null, skipped: 'none' };
+  }
+  try {
+    if (isWindows) {
+      const { first } = streamLines('powershell.exe', ['-NoProfile', '-NoLogo', '-STA', '-NonInteractive', '-ExecutionPolicy', 'Bypass', '-WindowStyle', 'Hidden', '-Command', PS_AX_READ], {
+        timeout: 8000,
+        env: { ...process.env, UNVIBE_AUTO_APP: app, UNVIBE_AUTO_SINCE: String(settleStartedAt) },
+      });
+      return parseAxLine(await first);
+    }
+    // 8 s: the read may wait 2.3 s once for a Chromium or Electron app's accessibility tree (MAC_AX_READ).
+    if (isMac) return parseAxLine(await streamLines('osascript', ['-l', 'JavaScript', '-e', MAC_AX_READ, app, String(settleStartedAt)], { timeout: 8000 }).first);
+  } catch {
+    /* failed below */
+  }
+  return { text: null, skipped: 'failed' };
 }
 
 /** The synthetic copy itself; holdClipboard has saved the person's clipboard and puts it back after. */
