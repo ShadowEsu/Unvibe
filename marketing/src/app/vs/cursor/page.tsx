@@ -25,13 +25,14 @@ const PATH = "/vs/cursor";
  * about another product comes from its own public page, with an "as of" date).
  * Evidence: agents/unvibe-content/vs-cursor/competitor-facts.md (quotes, URLs, the date).
  */
-const CHECKED = "28 Nov 2026";
+const CHECKED = "29 Nov 2026";
 /** CHECKED as a date, for the Article data's dateModified: change the two together. */
-const CHECKED_ISO = "2026-11-28";
+const CHECKED_ISO = "2026-11-29";
 
 /** Cursor's own pages: every sentence here about Cursor rests on one of these. */
 const SOURCES = [
   { label: "docs", href: "https://cursor.com/docs" },
+  { label: "VS Code migration", href: "https://cursor.com/docs/configuration/migrations/vscode" },
   { label: "download", href: "https://cursor.com/download" },
   { label: "install", href: "https://cursor.com/help/getting-started/install" },
   { label: "Ask mode", href: "https://cursor.com/help/ai-features/ask-mode" },
@@ -168,7 +169,8 @@ export default async function VsCursorPage() {
             <>
               A desktop app for macOS, Windows and Linux; Cursor&apos;s install guide asks for a Cursor account. Cursor also lists a CLI
               that runs agents in a terminal with the same modes as the editor, its agent in JetBrains IDEs and in Xcode
-              projects on a paid plan, cloud agents you start from a browser, and an iOS app that controls agents.
+              projects on a paid plan, cloud agents you start from a browser on Premium and above, and an iOS app that
+              controls agents.
             </>
           }
           unvibe={
@@ -221,7 +223,7 @@ export default async function VsCursorPage() {
           cursor={
             <>
               As deep as you ask in your question. A setting for explanation depth is not listed on Cursor&apos;s Ask
-              mode or Agent pages.
+              mode or Agent pages; Code Tours on Origin pull requests let you set a tour&apos;s depth.
             </>
           }
           unvibe={
