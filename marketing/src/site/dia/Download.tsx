@@ -4,7 +4,7 @@ import Link from "next/link";
 import { useSearchParams } from "next/navigation";
 import { Suspense, useEffect, useId, useState, type CSSProperties } from "react";
 import { EmailMeLink } from "@/components/paper/EmailMeLink";
-import { INSTALL_COPY, InstallBox, InstallCommand } from "@/components/paper/InstallBox";
+import { FirstOpenWhy, INSTALL_COPY, InstallBox, InstallCommand } from "@/components/paper/InstallBox";
 import { ReminderInline } from "@/components/paper/ReminderToast";
 import { AI_MAINTENANCE } from "@/lib/aiMaintenance";
 import { track } from "@/lib/analytics";
@@ -17,10 +17,12 @@ import { startDownload, takeQueuedDownload } from "./DownloadCta";
 
 /**
  * The thank-you state (Preston, 6 Nov): after a one-click download, /beta?dl=<file> opens on the file that started.
- * On a Mac it leads with the Terminal line and what it does (Design 11 Nov), then the .dmg's first-open steps; on
- * Windows, the .exe's. The steps are InstallBox's live steps word for word (the .dmg isn't notarized, the .exe isn't
- * signed), with the other files one click away ("Intel Mac? / Windows? Download here") and the file again if it didn't
- * start.
+ * Since BOSS 662 (people download and then never open Unvibe) it is "Opening Unvibe for the first time": why macOS or
+ * Windows asks, then the file's three first-open steps, each with a real screen (InstallBox's live steps word for
+ * word), then the full help page for when a button is missing. On a Mac the Terminal line follows as the way to skip
+ * the warning. The other files stay one click away ("Intel Mac? / Windows? Download here"), with the file again if it
+ * didn't start. The help link is a plain <a> with utm_source=thanks: a full page load, so the consent-free page
+ * counter (siteLoads.ts) sees it as growth's "saw install help" step (requests/unvibe-site/20261129-0316-…).
  */
 function Thanks() {
   const params = useSearchParams();
@@ -53,18 +55,7 @@ function Thanks() {
       <div className="dt__in">
         <p className="d-label d-mono d-left">{D_THANKS.file(file.label)}</p>
         <h2 id="dt-h" className="dt__h d-serif">{D_THANKS.h1}</h2>
-        {file.os === "mac" ? (
-          <>
-            {/* the Terminal line first (Design 11 Nov), the steps after it for anyone who opens the download */}
-            <div className="ninst dt__fast">
-              <h3 id={fastId} className="dt__k">{D_THANKS.fastest}</h3>
-              <InstallCommand os="mac" surface="beta" labelledBy={fastId} line={<p className="ninst__line">{D_THANKS.fastLine}</p>} />
-            </div>
-            <h3 className="dt__k dt__or">{D_THANKS.orFile}</h3>
-          </>
-        ) : (
-          <p className="dt__lede">{D_THANKS.ledeWindows}</p>
-        )}
+        <FirstOpenWhy os={file.os} className="dt__lede" />
         <ol className="dt__steps">
           {copy.steps.map((step, i) => {
             const shot = copy.stepShots[i];
@@ -90,6 +81,17 @@ function Thanks() {
             );
           })}
         </ol>
+        <p className="dt__help">
+          <a href={`${D_THANKS.helpHref[file.os]}?utm_source=thanks`}>{D_THANKS.help[file.os]} <span aria-hidden="true">→</span></a>
+        </p>
+        {file.os === "mac" ? (
+          // the way round the warning for anyone who hasn't opened the .dmg yet (Design 11 Nov had it first; 662 puts the
+          // steps for the file that just downloaded first)
+          <div className="ninst dt__fast">
+            <h3 id={fastId} className="dt__k">{D_THANKS.fastest}</h3>
+            <InstallCommand os="mac" surface="beta" labelledBy={fastId} line={<p className="ninst__line">{D_THANKS.fastLine}</p>} />
+          </div>
+        ) : null}
         <p className="dt__more">
           <a href={file.url} onClick={get(key)}>{D_THANKS.again}</a>
           {others.map((k) => (

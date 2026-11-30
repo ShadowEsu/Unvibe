@@ -115,6 +115,50 @@ export function explainCard(page: ExplainPage): OgCard {
 }
 
 /**
+ * Cards for pages that would otherwise share the home or /explain card: each says that page's own title on the home
+ * card's bubble background, everything inside the centre 600x600 so square crops keep it whole (unvibe-marketing
+ * batch 01 round 2, Design's ledger-570 template, 28 Nov; sources and checks in boss-handoff
+ * agents/sol/sol-images/og.noindex). pageMetadata picks a page's card here by its path unless the page passes its own.
+ */
+export const PAGE_CARDS: Readonly<Record<string, OgCard>> = {
+  "/use-cases": { file: "/og/og-use-cases-4174dd91.png", alt: "Read the code you did not write. Unvibe, free for Mac and Windows." },
+  "/use-cases/review-ai-code": { file: "/og/og-use-cases-review-ai-code-e394c301.png", alt: "Review AI code before you accept it. Unvibe, free for Mac and Windows." },
+  "/use-cases/learn-to-code-with-ai": { file: "/og/og-use-cases-learn-to-code-with-ai-f04f1472.png", alt: "Learn from the code AI writes. Unvibe, free for Mac and Windows." },
+  "/use-cases/inherited-code": { file: "/og/og-use-cases-inherited-code-5ac72d68.png", alt: "Understand unfamiliar code. Unvibe, free for Mac and Windows." },
+  "/use-cases/explain-cursor-code": { file: "/og/og-use-cases-explain-cursor-code-4940a1e2.png", alt: "Explain the code Cursor wrote. Unvibe, free for Mac and Windows." },
+  "/use-cases/explain-copilot-code": { file: "/og/og-use-cases-explain-copilot-code-3d94ef01.png", alt: "Explain the code Copilot wrote. Unvibe, free for Mac and Windows." },
+  "/use-cases/explain-chatgpt-code": { file: "/og/og-use-cases-explain-chatgpt-code-2512a779.png", alt: "Explain the code ChatGPT wrote. Unvibe, free for Mac and Windows." },
+  "/vs/ask-your-ai": { file: "/og/og-vs-ask-your-ai-30a188ea.png", alt: "Unvibe vs. asking your AI. Unvibe, free for Mac and Windows." },
+  "/faq": { file: "/og/og-faq-a52154d4.png", alt: "Questions about Unvibe. Unvibe, free for Mac and Windows." },
+  "/resources": { file: "/og/og-resources-46d8937d.png", alt: "The Unvibe guide. Unvibe, free for Mac and Windows." },
+  "/build": { file: "/og/og-build-27011af8.png", alt: "How Unvibe is being built. Unvibe, free for Mac and Windows." },
+  "/releases": { file: "/og/og-releases-7346aaf1.png", alt: "What shipped in Unvibe. Unvibe, free for Mac and Windows." },
+  "/install-help": { file: "/og/og-install-help-30a9c113.png", alt: "Opening Unvibe the first time. Unvibe, free for Mac and Windows." },
+  "/help": { file: "/og/og-help-f3e1b830.png", alt: "Stuck with Unvibe? Unvibe, free for Mac and Windows." },
+  "/help/shortcut": { file: "/og/og-help-shortcut-178635fe.png", alt: "Control+U does nothing? Unvibe, free for Mac and Windows." },
+  "/help/accessibility": { file: "/og/og-help-accessibility-6327695e.png", alt: "Unvibe and Mac Accessibility. Unvibe, free for Mac and Windows." },
+  "/help/apple-could-not-verify": { file: "/og/og-help-apple-could-not-verify-5e9ad7e2.png", alt: "“Apple could not verify ‘Unvibe.’” Unvibe, free for Mac and Windows." },
+  "/help/windows-protected-your-pc": { file: "/og/og-help-windows-protected-your-pc-3dd0a51a.png", alt: "“Windows protected your PC.” Unvibe, free for Mac and Windows." },
+  "/investors": { file: "/og/og-investors-4d0cb6ac.png", alt: "Unvibe, on one page. Unvibe, free for Mac and Windows." },
+  "/about": { file: "/og/og-about-13208ee2.png", alt: "Why Unvibe exists. Unvibe, free for Mac and Windows." },
+  "/why": { file: "/og/og-why-609ca0f9.png", alt: "Nobody read the code. Unvibe, free for Mac and Windows." },
+  "/privacy": { file: "/og/og-privacy-5f507161.png", alt: "Unvibe privacy. Unvibe, free for Mac and Windows." },
+  "/terms": { file: "/og/og-terms-c49db1f6.png", alt: "Unvibe terms of use. Unvibe, free for Mac and Windows." },
+  "/refund": { file: "/og/og-refund-d6149623.png", alt: "Unvibe refund policy. Unvibe, free for Mac and Windows." },
+  "/data-controls": { file: "/og/og-data-controls-0c74fc2f.png", alt: "Your data controls. Unvibe, free for Mac and Windows." },
+  "/account-deletion": { file: "/og/og-account-deletion-79da11b1.png", alt: "Deleting your Unvibe account. Unvibe, free for Mac and Windows." },
+  "/listed-on": { file: "/og/og-listed-on-f738c664.png", alt: "Where Unvibe is listed. Unvibe, free for Mac and Windows." },
+  "/spot-the-problem": { file: "/og/og-spot-the-problem-8be4fd4b.png", alt: "Spot the problem in this AI code. Unvibe, free for Mac and Windows." },
+  "/spot-the-problem/1": { file: "/og/og-spot-the-problem-1-06e7b864.png", alt: "What goes wrong with totalOrders? Unvibe, free for Mac and Windows." },
+  "/spot-the-problem/2": { file: "/og/og-spot-the-problem-2-b03ba1f3.png", alt: "What goes wrong with dueDateLabel? Unvibe, free for Mac and Windows." },
+  "/spot-the-problem/3": { file: "/og/og-spot-the-problem-3-a8dbbfce.png", alt: "What goes wrong with new_cart? Unvibe, free for Mac and Windows." },
+  "/spot-the-problem/4": { file: "/og/og-spot-the-problem-4-b99d603a.png", alt: "What goes wrong with this SQL query? Unvibe, free for Mac and Windows." },
+  "/spot-the-problem/5": { file: "/og/og-spot-the-problem-5-bd6a066e.png", alt: "What goes wrong with this backup script? Unvibe, free for Mac and Windows." },
+  "/spot-the-problem/6": { file: "/og/og-spot-the-problem-6-ad99a92f.png", alt: "What goes wrong with topScores? Unvibe, free for Mac and Windows." },
+  "/spot-the-problem/7": { file: "/og/og-spot-the-problem-7-09031ce0.png", alt: "What goes wrong with make_batches? Unvibe, free for Mac and Windows." },
+};
+
+/**
  * A page's search and link-preview tags from one place: canonical, og:url, og:image and the
  * Twitter/X large card always agree, and all of them are paths on metadataBase (SITE_URL, a
  * build-time constant), never anything taken from the request.
@@ -127,7 +171,7 @@ export function pageMetadata({
   title,
   absolute = false,
   description,
-  card = OG_CARDS.home,
+  card = PAGE_CARDS[path] ?? OG_CARDS.home,
 }: {
   path: string;
   title: string;

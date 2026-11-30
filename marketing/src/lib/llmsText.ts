@@ -41,6 +41,7 @@ function pages(): string[] {
     `- [Use cases](${url(USE_CASES_INDEX.path)}): ${USE_CASES_INDEX.description}`,
     ...useCases.map((useCase) => `- [${useCase.title}](${url(pathForUseCase(useCase))}): ${useCase.description}`),
     `- [Unvibe vs. asking your AI](${url("/vs/ask-your-ai")}): what Cursor, GitHub Copilot, ChatGPT and Claude do when you ask them to explain code, and what Unvibe adds`,
+    `- [AI code explainers compared](${url("/alternatives/ai-code-explainers")}): CodeConvert, Contral, GitHub Copilot Chat, Cursor's Ask mode, ChatGPT and Unvibe, from their own pages: where each works, levels, quizzes, free plans and what happens to your code`,
     `- [Explain code in your browser](${url("/explain")}): paste code and get a real explanation online, no download`,
     `- [Help](${url("/help")}): install, shortcut, Accessibility and sign-in fixes`,
     `- [Install help](${url("/install-help")})`,
