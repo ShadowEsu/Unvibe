@@ -170,7 +170,7 @@ export function DepthControl({ level, plan, disabled, onPick }: {
         className="ob-level__pill"
         aria-haspopup="menu"
         aria-expanded={open}
-        aria-controls={menuId}
+        aria-controls={open ? menuId : undefined}
         aria-label={`Level: ${label}`}
         disabled={disabled}
         onClick={() => (open ? close(false) : show(current))}
