@@ -1045,12 +1045,6 @@ html[data-r2] {
 /* §3 row 8: menus and the palette open from the trigger's corner over --m-fast; closing is the owner's unmount. */
 :root[data-ui="v3"][data-v7] .acct-menu { transform-origin: top left; animation: mPop var(--m-fast) var(--m-ease-smooth) both; }
 :root[data-ui="v3"][data-v7] .search-palette { transform-origin: top center; animation: mPop var(--m-instant) linear both; }
-/* §3 row 9: the segmented thumb (Library filters, Briefs scopes) is one element sliding with translateX. */
-:root[data-ui="v3"][data-v7] .layout :is(.learn-filters, .briefings__scopes) { position: relative; }
-:root[data-ui="v3"][data-v7] .layout .seg-thumb { position: absolute; top: 3px; left: 0; height: calc(100% - 6px); width: var(--thumb-w, 0px); border-radius: 999px; background: var(--u-solid); box-shadow: 0 0 0 1px var(--u-hair), var(--u-shadow-sm); pointer-events: none; transform: translateX(var(--thumb-x, 0px)); transition: transform var(--m-fast) var(--m-ease-smooth), width var(--m-fast) var(--m-ease-smooth); }
-:root[data-ui="v3"][data-v7][data-theme="dark"] .layout .seg-thumb { background: rgb(184 166 255 / 0.18); }
-:root[data-ui="v3"][data-v7] .layout :is(.learn-filters, .briefings__scopes) button { position: relative; z-index: 1; }
-:root[data-ui="v3"][data-v7] .layout :is(.learn-filters, .briefings__scopes):has(.seg-thumb) button:is(.on, [aria-pressed="true"], [aria-selected="true"]) { background: transparent; box-shadow: none; }
 /* §3 row 15: toasts in from the bottom over --m-normal; out over --m-exit. */
 :root[data-ui="v3"][data-v7] .toast { animation: mArriveMd var(--m-normal) var(--m-ease-smooth) both; }
 :root[data-ui="v3"][data-v7] .toast.is-leaving { animation: mToastOut var(--m-exit) var(--m-ease-sharp) forwards; }
@@ -1119,6 +1113,6 @@ html[data-r2] {
 @media (prefers-reduced-motion: reduce) {
   :root[data-ui="v3"][data-v7] :is(.layout .fade-in, .layout .fade-in *, .layout--arrive *, .sharks-intro__lockup, .m-burst i, .acct-menu, .search-palette, .toast, .layout .quiz-options button, .layout :is(.side-usage__bar i, .plan-usage-row > i > em)) { animation-duration: 1ms !important; animation-delay: 0ms !important; }
   .sharks-intro--out { animation-duration: 200ms; }
-  :root[data-ui="v3"][data-v7] .layout :is(.nav-pill, .seg-thumb, .nav button, .home-cta, .history-continue, .agent-review__checks input, .agent-review__checks input::after) { transition: none; }
+  :root[data-ui="v3"][data-v7] .layout :is(.nav-pill, .nav button, .home-cta, .history-continue, .agent-review__checks input, .agent-review__checks input::after) { transition: none; }
   :root[data-ui="v3"][data-v7] .layout :is(.home-cta, .history-continue):hover { transform: none; }
 }

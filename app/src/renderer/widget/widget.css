@@ -159,33 +159,7 @@ button:disabled, [aria-disabled="true"] { cursor: default; }
 .ob-tab.is-on { background: var(--u-mist); color: var(--u-accent-text); font-weight: 700; }
 .ob-tab[aria-disabled="true"] { opacity: 0.45; }
 
-/* ── Depth: one 26 pt segmented control; the current depth an accent pill; Expert keeps its Pro marker ── */
-.ob-depth {
-  display: flex;
-  align-self: flex-start;
-  max-width: 100%;
-  height: 26px;
-  padding: 2px;
-  border: 1px solid var(--u-line);
-  border-radius: var(--u-radius-chip);
-  background: var(--u-chip);
-}
-.ob-depth__item {
-  display: inline-flex;
-  align-items: center;
-  gap: 4px;
-  padding: 0 7px;
-  border: 0;
-  border-radius: var(--u-radius-chip);
-  background: transparent;
-  color: var(--u-ink-2);
-  font-size: var(--u-text-xs);
-  font-weight: var(--u-w-label);
-  white-space: nowrap;
-}
-.ob-depth__item:hover:not(:disabled):not(.is-on) { color: var(--u-ink); }
-.ob-depth__item.is-on { background: var(--u-accent); color: var(--u-accent-on); font-weight: 620; }
-.ob-depth__item:disabled:not(.is-on) { opacity: 0.7; }
+/* Expert's "Pro" marker (the level menu, levelChip.tsx). */
 .ob-pro {
   display: inline-flex;
   align-items: center;
@@ -198,7 +172,6 @@ button:disabled, [aria-disabled="true"] { cursor: default; }
   line-height: 12px;
   font-weight: 620;
 }
-.ob-depth__item.is-on .ob-pro { background: var(--u-accent-on); color: var(--u-accent); }
 
 /* ── The code row: one 32 pt line, the lime tick, "Show code"; open, the whole selection pushes content down ── */
 /* The selected-code card: the code well, the lime band on the selected line (the only lime), "Show code". */
@@ -557,16 +530,12 @@ html[data-r2] .ob.is-leaving { animation: obOut var(--m-exit) var(--m-ease-sharp
 @keyframes obIn { from { opacity: 0; transform: translateY(var(--m-dist-sm)) scale(var(--m-scale-card)); } }
 @keyframes obOut { to { opacity: 0; } }
 html[data-r2] .ob-body { animation-duration: var(--m-fast); animation-timing-function: var(--m-ease-smooth); }
-/* Row 9: the tabs' and the depth control's selected thumb is one element sliding with translateX. */
-html[data-r2] .ob-tabs, html[data-r2] .ob-depth { position: relative; }
-html[data-r2] .seg-thumb { position: absolute; top: 6px; left: 0; height: 42px; width: var(--thumb-w, 0px); border-radius: var(--u-radius-field); background: var(--u-mist); pointer-events: none; transform: translateX(var(--thumb-x, 0px)); transition: transform var(--m-fast) var(--m-ease-smooth), width var(--m-fast) var(--m-ease-smooth); }
-html[data-r2] .ob-depth .seg-thumb { top: 2px; height: 20px; border-radius: var(--u-radius-chip); background: var(--u-accent); }
-html[data-r2] .seg-thumb[hidden] { display: block; opacity: 0; }
-html[data-r2] .ob-tab, html[data-r2] .ob-depth__item { position: relative; z-index: 1; transition: color var(--m-instant) linear, transform var(--m-fast) var(--m-ease-sharp); }
-html[data-r2] .ob-depth:has(.seg-thumb) .ob-depth__item.is-on { background: transparent; }
+/* Row 9: the tabs sit over their own underline. */
+html[data-r2] .ob-tabs { position: relative; }
+html[data-r2] .ob-tab { position: relative; z-index: 1; transition: color var(--m-instant) linear, transform var(--m-fast) var(--m-ease-sharp); }
 /* Row 5: press to .95 in --m-instant, back over --m-fast. */
-html[data-r2] :is(.ob-chip, .ob-btn, .pmf-card .btn, .ob-tab, .ob-depth__item, .ob-link, .ob-ask__send) { transition-duration: var(--m-fast); transition-timing-function: var(--m-ease-sharp); }
-html[data-r2] :is(.ob-chip, .ob-btn, .pmf-card .btn, .ob-tab, .ob-depth__item, .ob-ask__send):active:not(:disabled) { transform: scale(var(--m-scale-press)); transition-duration: var(--m-instant); }
+html[data-r2] :is(.ob-chip, .ob-btn, .pmf-card .btn, .ob-tab, .ob-link, .ob-ask__send) { transition-duration: var(--m-fast); transition-timing-function: var(--m-ease-sharp); }
+html[data-r2] :is(.ob-chip, .ob-btn, .pmf-card .btn, .ob-tab, .ob-ask__send):active:not(:disabled) { transform: scale(var(--m-scale-press)); transition-duration: var(--m-instant); }
 /* Rows 12 and 13: a right answer fills over --m-fast and its check pops once; a wrong one shakes once over
    --m-normal while its outline fades in over --m-fast. */
 html[data-r2] .ob-opt { transition: border-color var(--m-fast) var(--m-ease-sharp), background var(--m-fast) var(--m-ease-sharp); }
@@ -589,5 +558,5 @@ html[data-r2] .ob-toast.is-leaving { animation: obToastOut var(--m-exit) var(--m
 @keyframes obFade { from { opacity: 0; } }
 @media (prefers-reduced-motion: reduce) {
   html[data-r2] :is(.ob, .ob.is-leaving, .ob-opt.is-right, .ob-opt.is-wrong, .ob-opt__mark--right svg, .ob-toast, .ob-toast.is-leaving, .ob-skeleton, .ob-skeleton i::after) { animation: none; }
-  html[data-r2] :is(.seg-thumb, .ob-tab, .ob-depth__item, .ob-opt) { transition: none; }
+  html[data-r2] :is(.ob-tab, .ob-opt) { transition: none; }
 }
