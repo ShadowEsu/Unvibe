@@ -80,6 +80,16 @@ export const useCases: readonly UseCase[] = [
     summary: "You asked ChatGPT for a script and pasted it in. How to find out what it does, and where it breaks, before you rely on it.",
     explainId: "javascript",
   },
+  {
+    slug: "understand-ai-code",
+    name: "Understand code your AI wrote",
+    title: "How to understand code your AI wrote",
+    description:
+      "Say what it should do, run it once, trace one input, then try what real users send. Six steps on a Python function, every output from a real run.",
+    summary: "Your AI wrote it and it seems to work. Six steps to understand what it does, each tried on a real function.",
+    explainId: "python",
+    pillLabel: "Understand AI code",
+  },
 ];
 
 export const pathForUseCase = (useCase: UseCase): string => `${USE_CASES_INDEX.path}/${useCase.slug}`;
