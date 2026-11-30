@@ -319,7 +319,7 @@ function Bar() {
             </div>
           </header>
           <div className="island__metrics" role="group" aria-label="Learning metrics">
-            <span><b>{value(snapshot?.explanations)}</b> reviews</span>
+            <span><b>{value(snapshot?.explanations)}</b> {snapshot?.explanations === 1 ? 'review' : 'reviews'}</span>
             <span><b>{value(snapshot?.understood)}</b> understood</span>
             <span><b>{value(snapshot?.linesUnderstood)}</b> lines</span>
             <span><b>{usagePct === undefined ? '–' : `${usagePct}%`}</b> AI used</span>
