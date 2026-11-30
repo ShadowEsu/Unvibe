@@ -20,7 +20,7 @@ test('closed, the control is one "Level: <current>" pill that says it opens a me
   assert.match(html, /^<div class="ob-level"><button/);
   assert.match(button, /aria-haspopup="menu"/);
   assert.match(button, /aria-expanded="false"/);
-  assert.match(button, /aria-controls="[^"]+"/);
+  assert.doesNotMatch(button, /aria-controls/, 'no idref to a menu that is not in the page');
   assert.match(button, /aria-label="Level: Intermediate"/);
   assert.match(html, />Level:<span class="ob-level__value">Intermediate<\/span><span class="ob-level__chev" aria-hidden="true"><\/span><\/button>/);
   assert.ok(!html.includes('role="menu"'), 'no menu until it is opened');
