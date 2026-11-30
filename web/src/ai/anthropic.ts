@@ -13,6 +13,12 @@ export const SHORT_MAX_TOKENS = 400;
  */
 export const SHORT_FIXES_MAX_TOKENS = 800;
 /**
+ * Output budget for a short answer as dot points (ledger 655), with or without Suggested fixes. Output tokens include the
+ * model's hidden reasoning: in the 10-call measurement (29 Nov) points answers ran to 340 tokens and more, and a 400
+ * ceiling cut off 2 of 5 of them. It is a ceiling, so a normal answer costs the same.
+ */
+export const SHORT_POINTS_MAX_TOKENS = 800;
+/**
  * Output budget for full-depth answers at the advanced and expert levels. These ran past 2048 tokens on 28-30-line
  * snippets (BUGS F-20). The prompt asks every full answer for about 750 words: about 2.8 tokens a word on average and
  * 3.2 on code-heavy answers (F-20 eval, 11 Nov) puts that at about 2,100-2,400 tokens, so 2560 is the margin.

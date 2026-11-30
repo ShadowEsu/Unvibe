@@ -1,5 +1,5 @@
-import { selectProvider, buildSystemPrompt, buildUserPrompt, isMoreDetail, isShortExplanation, wantsSuggestedFixes } from '@/ai';
-import { DEEP_MAX_TOKENS, SHORT_FIXES_MAX_TOKENS, SHORT_MAX_TOKENS } from '@/ai/anthropic';
+import { selectProvider, buildSystemPrompt, buildUserPrompt, isMoreDetail, isShortExplanation, wantsPoints, wantsSuggestedFixes } from '@/ai';
+import { DEEP_MAX_TOKENS, SHORT_FIXES_MAX_TOKENS, SHORT_MAX_TOKENS, SHORT_POINTS_MAX_TOKENS } from '@/ai/anthropic';
 import type { ReviewRequestPayload, StreamEvent } from '@/ai/protocol';
 import { unauthorized, userFromRequest } from '@/lib/auth';
 import { aiRequestRequiresSession } from '@/lib/aiAccess';
@@ -27,10 +27,10 @@ export async function POST(req: Request): Promise<Response> {
   const trialInstall = trialInstallFromRequest(req);
   const userId = trialInstall ? null : await userFromRequest(req);
   const account = userId ? spendAccount('user', userId) : trialInstall ? spendAccount('install', trialInstall) : undefined;
-  // Output budget, which the meter holds in full before the call: short answers 400 (800 with Suggested fixes),
-  // advanced/expert full answers 2560 (F-20), everything else the provider's 2048.
+  // Output budget, which the meter holds in full before the call: short answers 400 (800 with Suggested fixes, and 800
+  // as dot points), advanced/expert full answers 2560 (F-20), everything else the provider's 2048.
   const deep = payload.level === 'advanced' || payload.level === 'expert';
-  const shortBudget = wantsSuggestedFixes(payload) ? SHORT_FIXES_MAX_TOKENS : SHORT_MAX_TOKENS;
+  const shortBudget = wantsPoints(payload) ? SHORT_POINTS_MAX_TOKENS : wantsSuggestedFixes(payload) ? SHORT_FIXES_MAX_TOKENS : SHORT_MAX_TOKENS;
   const provider = selectProvider(account, isShortExplanation(payload) ? shortBudget : deep ? DEEP_MAX_TOKENS : undefined);
   if (!provider) return Response.json({ error: 'The AI service is unavailable. Try again later.' }, { status: 503 });
   if (aiRequestRequiresSession(provider.mock) && !userId && !trialInstall) {

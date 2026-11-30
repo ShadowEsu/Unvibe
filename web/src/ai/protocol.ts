@@ -44,6 +44,11 @@ export interface ReviewRequestPayload {
   quizMode?: QuizMode;
   /** Auto mode in the app (ledger 646): end a short selection explanation with a "Suggested fixes" section. Only `true` turns it on. */
   suggestFixes?: boolean;
+  /**
+   * Select anywhere and auto mode in the app (ledger 655): a short selection explanation as 3 to 5 "- " points. With
+   * "More detail" (the points sent back as `shortAnswer`) the full answer opens with 2 to 4 sentences. Only `true` turns it on.
+   */
+  points?: boolean;
   /** Optional OpenRouter free-chat model id. Ignored unless the backend key is OpenRouter. */
   model?: string;
 }
