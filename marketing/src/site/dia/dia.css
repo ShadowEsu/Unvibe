@@ -353,8 +353,9 @@ html:has(.d-page), html:has(.d-page) body { background: var(--d-paper) !importan
 .dd .ninst__file-links .ninst__k { flex-basis: 100%; }
 .dd .ninst__file-links > .paper-text-link { display: inline-flex; align-items: center; height: 48px; padding: 0 22px; border-radius: calc(12px * var(--squircle-k, 1)); corner-shape: squircle; background: #fff; box-shadow: inset 0 0 0 1.5px var(--d-violet); font: 600 16px/1 var(--d-sans); color: var(--d-violet); text-decoration: none; }
 .dd .ninst__file-links > .paper-text-link:hover { background: var(--d-tint); }
-.dd .paper-text-link { color: var(--d-violet); }
+:is(.dd, .dt) .paper-text-link { color: var(--d-violet); }
 .dd .ninst__steps summary { font-size: 16px; font-weight: 600; color: var(--d-ink); }
+.dd .ninst__why { font-size: 15px; color: var(--d-ink-2); }
 .dd .ninst__steps ol { gap: 8px; padding-left: 1.4em; list-style: decimal; font-size: 15px; color: var(--d-ink-2); }
 .dd .ninst__steps li::marker { color: var(--d-violet); font-size: 13px; }
 .dd .ninst__shot figcaption, .dd .ninst__help { color: var(--d-ink-3); }
@@ -371,13 +372,20 @@ html:has(.d-page), html:has(.d-page) body { background: var(--d-paper) !importan
 .dt { padding: 96px 16px 0; outline: none; }
 .dt__in { max-width: 1120px; margin: 0 auto; padding: 40px 44px 36px; border-radius: 24px; background: #fff; box-shadow: 0 0 0 1px var(--d-line), 0 30px 70px -40px rgb(30 10 80 / 0.4); }
 .dt__h { font-size: 48px; line-height: 1.08; letter-spacing: -0.02em; }
-.dt__lede { margin-top: 12px; max-width: 640px; font-size: 18px; color: var(--d-ink-2); }
-.dt .dt__fast { max-width: 640px; margin-top: 22px; gap: 10px; }
+.dt__lede { margin-top: 12px; max-width: 720px; font-size: 18px; color: var(--d-ink-2); }
+.dt .dt__fast { max-width: 640px; margin-top: 30px; padding-top: 24px; border-top: 1px solid var(--d-line); gap: 10px; }
 .dt__k { margin: 0; font: 600 17px/1.4 var(--d-sans); color: var(--d-ink); }
-.dt__or { margin-top: 30px; }
-/* start: each card takes its own height, so the short step 1 isn't a tall empty box next to step 2's picture (Design 11 Nov) */
-.dt__steps { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); align-items: start; gap: 18px; margin-top: 28px; }
-.dt__or + .dt__steps { margin-top: 14px; }
+/* one step per row (662): the step's text on the left and its real screen beside it at native size, so the dialog text
+   stays readable (three columns shrank the 476 px Privacy & Security crop to about 260 px); stacked below 880 px */
+.dt__steps { display: grid; grid-template-columns: minmax(0, 1fr); gap: 14px; margin-top: 28px; }
+@media (min-width: 880px) {
+  .dt__steps li > div { flex: 1; display: grid; grid-template-columns: minmax(0, 340px) minmax(0, 1fr); gap: 32px; align-items: start; }
+  .dt__steps li > div > p { margin: 0; }
+  .dt__steps .dt__shot { margin-top: 0; }
+}
+.dt__help { margin: 18px 0 0; font: 500 15px/1.4 var(--d-sans); }
+.dt__help a { color: var(--d-violet); }
+.dt__help a:hover { text-decoration: underline; text-underline-offset: 3px; }
 .dt__steps li { display: flex; gap: 12px; padding: 18px; border-radius: calc(16px * var(--squircle-k, 1)); corner-shape: squircle; background: var(--d-tint); font-size: 15.5px; line-height: 1.5; animation: dRiseFade 600ms var(--d-ease-out, cubic-bezier(0.19, 1, 0.22, 1)) both; animation-delay: calc(var(--i, 0) * 150ms); --d-rise: 14px; }
 .dt__n { flex: none; display: inline-grid; place-items: center; width: 26px; height: 26px; border-radius: 50%; background: var(--d-violet); color: #fff; font: 600 13px/1 var(--d-sans); }
 .dt__shot { margin-top: 12px; }
@@ -461,7 +469,6 @@ html:has(.d-page), html:has(.d-page) body { background: var(--d-paper) !importan
   .dt { padding-top: 80px; }
   .dt__in { padding: 26px 20px; }
   .dt__h { font-size: 34px; }
-  .dt__steps { grid-template-columns: minmax(0, 1fr); }
 }
 @media (prefers-reduced-motion: reduce) {
   .d *, .d *::before, .d *::after { transition-duration: 0s !important; animation: none !important; }

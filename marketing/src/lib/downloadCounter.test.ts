@@ -84,9 +84,9 @@ describe("which download requests count", () => {
     assert.equal(isCountedDownload(req()), true);
   });
 
-  it("doesn't count HEAD, link previews, crawlers, scripts, prefetches or our own ?notrack=1 visits", () => {
+  it("doesn't count HEAD, link previews, crawlers, scripts, stale browser versions, prefetches or our own ?notrack=1 visits", () => {
     assert.equal(isCountedDownload(req({ method: "HEAD" })), false);
-    for (const ua of ["Googlebot/2.1", "Slackbot-LinkExpanding 1.0", "facebookexternalhit/1.1", "curl/8.7.1", "Wget/1.21", "python-requests/2.32", "Mozilla/5.0 HeadlessChrome/141.0", ""]) {
+    for (const ua of ["Googlebot/2.1", "Slackbot-LinkExpanding 1.0", "facebookexternalhit/1.1", "curl/8.7.1", "Wget/1.21", "python-requests/2.32", "Mozilla/5.0 HeadlessChrome/141.0", "Mozilla/5.0 (Windows NT 10.0) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/117.0.0.0 Safari/537.36", ""]) {
       assert.equal(isCountedDownload(req({ headers: { "user-agent": ua } })), false, ua);
     }
     assert.equal(isCountedDownload(req({ headers: { purpose: "prefetch" } })), false);

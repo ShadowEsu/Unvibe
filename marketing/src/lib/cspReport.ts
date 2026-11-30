@@ -37,7 +37,7 @@ function blockedOrigin(raw: unknown): string {
  * keeps this equal to the folders, so a new page is logged by name and nothing else is.
  */
 export const SITE_ROUTES: ReadonlySet<string> = new Set([
-  "about", "account-deletion", "activate", "beta", "build", "code-explainer-mac", "licenses",
+  "about", "account-deletion", "activate", "alternatives", "beta", "build", "code-explainer-mac", "licenses",
   "code-explainer-windows", "console", "data-controls", "explain", "faq", "help", "install-help", "investors", "kit",
   "listed-on",
   "pricing", "privacy", "redeem", "refund", "releases", "resources", "rewards", "s", "spot-the-problem", "survey", "terms", "use-cases",

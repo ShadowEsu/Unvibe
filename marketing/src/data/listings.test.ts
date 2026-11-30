@@ -20,7 +20,6 @@ const ALLOWED_LISTING_ORIGINS = [
   "https://www.uneed.best",
   "https://vibecoding.app",
   "https://strategic-flow-audit.replit.app",
-  "https://agentwork.tools",
   "https://www.comingup.io",
   "https://aitoolscapital.com",
   "https://aisotools.com",
@@ -36,6 +35,7 @@ const ALLOWED_LISTING_ORIGINS = [
   "https://devhunt.org",
   "https://startupfa.me",
   "https://dang.ai",
+  "https://foundertools.ai",
 ];
 
 const BADGE_DIR = path.resolve("public/badges");
@@ -47,6 +47,12 @@ describe("footer listings", () => {
       const url = new URL(href);
       assert.equal(url.protocol, "https:", name);
       assert.ok(ALLOWED_LISTING_ORIGINS.includes(url.origin), `${name}: ${url.origin} is not in the allowlist`);
+    }
+  });
+
+  it("links neither a hidden listing nor its badge, anywhere (UM, 29 Nov audit)", () => {
+    for (const { site, href } of LISTINGS.filter(({ hidden }) => hidden)) {
+      assert.ok(![...listingLinks, ...listingBadges, ...submittedTo].some((link) => link.href === href || link.name.startsWith(site)), site);
     }
   });
 

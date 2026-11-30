@@ -66,6 +66,9 @@ function ReminderForm({ code, inline, surface, onSent }: { code: string; inline?
         <p className="remind__text"><b>A friend invited you.</b> Sign in to the Unvibe app and enter <b>{giftCode}</b> on the Share page. You each get <b>a month of Pro</b>. Want the download link by email?</p>
       ) : invited && !inline ? (
         <p className="remind__text"><b>A friend invited you.</b> Want the download link and setup guide by email?</p>
+      ) : inline ? (
+        // the thank-you panel above it already shows how to approve the first open (Design SHOULD-418a)
+        <p className="remind__text"><b>Downloading!</b> Want the setup guide by email?</p>
       ) : (
         <p className="remind__text"><b>Downloading!</b> First time opening it? <a href="/install-help">See how to approve it</a>. Want the setup guide by email?</p>
       )}

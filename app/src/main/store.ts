@@ -68,6 +68,8 @@ interface Data {
   heardFrom?: string;
   /** The first main window was visible for 3 s (progress.ts `window_shown`); kept so the marker can retry next launch. */
   windowShown?: true;
+  /** The first main window was revealed (progress.ts `window_revealed`); kept so the marker can retry next launch. */
+  windowRevealed?: true;
   /** The launch-at-login question was shown (either answer), so it is never asked again. */
   loginPromptAsked?: true;
   /** The PMF survey card (FE-09): sent or closed for good, and the unsent answers. Local only. */
@@ -403,6 +405,16 @@ class Store {
   markWindowShown(): void {
     if (this.data.windowShown) return;
     this.data.windowShown = true;
+    this.save();
+  }
+
+  windowRevealed(): boolean {
+    return this.data.windowRevealed === true;
+  }
+
+  markWindowRevealed(): void {
+    if (this.data.windowRevealed) return;
+    this.data.windowRevealed = true;
     this.save();
   }
 
