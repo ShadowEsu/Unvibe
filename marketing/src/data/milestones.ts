@@ -23,6 +23,52 @@ export const milestones: Milestone[] = [
   {
     date: "28 NOV 2026",
     category: "PRODUCT",
+    title: "Unvibe vs. asking your AI",
+    summary: "A new page compares Unvibe with asking Cursor, GitHub Copilot, ChatGPT or Claude to explain your code. It starts by saying all 4 explain code, then sets Unvibe and asking your AI side by side: explaining code, where each works, your level, checking that you understood, keeping the answer and what each costs. It also says when asking your AI is the better choice and how to use both. Every detail about the other tools comes from their own pages, checked 28 Nov 2026 and listed under Sources. The FAQ answer to \"Why not ask my AI to explain the code?\" links to it, and so do the Cursor, GitHub Copilot and ChatGPT use-case pages; the FAQ answer and the Cursor and Copilot pages no longer say a chat answer vanishes or scrolls away.",
+    links: [
+      { href: "/vs/ask-your-ai", label: "Unvibe vs. asking your AI" },
+      { href: "/faq", label: "FAQ" },
+      { href: "/use-cases/explain-cursor-code", label: "Explain the code Cursor wrote" },
+      { href: "/use-cases/explain-copilot-code", label: "Explain the code GitHub Copilot wrote" },
+      { href: "/use-cases/explain-chatgpt-code", label: "Explain the code ChatGPT wrote" },
+      { href: "https://github.com/ShadowEsu/Unvibe/pull/394", label: "PR #394" },
+    ],
+  },
+  {
+    date: "28 NOV 2026",
+    category: "PRODUCT",
+    title: "Spot the problem in this AI code",
+    summary: "7 short puzzles, such as a function meant to return the top 3 players by score, each a piece of JavaScript, TypeScript, Python, SQL or Bash with one mistake left in on purpose. Pick 1 of 4 answers and the page marks it and shows what goes wrong and the fix. Checking your pick sends nothing; the Try it box under each puzzle sends the snippet for an explanation only when you press Explain it. The snippets were written with an AI tool for the page, and we ran every snippet and every fix to check them.",
+    links: [
+      { href: "/spot-the-problem", label: "Spot the problem" },
+      { href: "https://github.com/ShadowEsu/Unvibe/pull/392", label: "PR #392" },
+    ],
+  },
+  {
+    date: "28 NOV 2026",
+    category: "PRODUCT",
+    title: "Explain JavaScript TypeErrors, pip install errors and Java stack traces",
+    summary: "3 new explain pages: a Node.js script that stops with \"Cannot read properties of undefined\" when an order has no shipping object; a pip install that fails to build psycopg2 from source because pg_config is missing; and a Java stack trace where one exception wraps another under \"Caused by\" and \"... 2 more\". Each has its own sample in a Try it box and notes on what that sample did when run with Node.js 25.7.0, pip 26.2.1 and Python 3.14.7, and OpenJDK 21.0.13.1. The Java stack trace page links to the TypeError page in its Related row.",
+    links: [
+      { href: "/explain/js-typeerror", label: "Explain JavaScript TypeErrors" },
+      { href: "/explain/pip-error", label: "Explain pip install errors" },
+      { href: "/explain/java-stack-trace", label: "Explain Java stack traces" },
+      { href: "https://github.com/ShadowEsu/Unvibe/pull/397", label: "PR #397" },
+    ],
+  },
+  {
+    date: "28 NOV 2026",
+    category: "DISTRIBUTION",
+    title: "DodoDirectory and SumoDir come off the listings",
+    summary: "The footer and the Listed on page no longer show DodoDirectory's or SumoDir's badge. On 28 Nov neither site had an Unvibe listing: each site's Unvibe page was gone, and a search for Unvibe on each found nothing.",
+    links: [
+      { href: "/listed-on", label: "Listed on" },
+      { href: "https://github.com/ShadowEsu/Unvibe/pull/390", label: "PR #390" },
+    ],
+  },
+  {
+    date: "28 NOV 2026",
+    category: "PRODUCT",
     title: "Page loads counted by page, with nothing that identifies you",
     summary: "The daily page load totals now also say which page was loaded, so we can see which pages people actually read. Only the site's own public pages are counted by name; any other address counts as \"other\". Each total is still a day, a page, a campaign label and a number, with no ID, IP address, cookie or time. The privacy page says so.",
     links: [{ href: "/privacy", label: "Privacy" }],
