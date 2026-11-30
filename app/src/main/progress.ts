@@ -16,6 +16,11 @@
  * server keeps only the step and its time. It helps tell a person who saw the window apart from a
  * launch-only run (the post-upload link checker, or a window that opened hidden). Security 0656: GO on
  * the design; Preston's show must say it sends with the setting off and no click.
+ * `window_revealed` goes the same way, with the same fields (ledger 662): sent once when the first main window
+ * is revealed at all, before the 3 s. Next to `window_shown` it splits launches into three: no reveal (the
+ * process ended before its first paint), revealed but not shown (closed or minimized within 3 s), and shown.
+ * The reveal can come before the launch usage check has created the server's install row, so it is only
+ * sent once `syncProgress` has run on this launch (which sends it if the reveal came first).
  */
 import { setTimeout as sleep } from 'node:timers/promises';
 import { aiAuthHeaders, postTrialProgress } from './backend';
@@ -32,7 +37,8 @@ export type ProgressStep =
   | 'login_prompt_shown'
   | 'login_prompt_accepted'
   | 'heard_from'
-  | 'window_shown';
+  | 'window_shown'
+  | 'window_revealed';
 
 export interface ProgressDeps {
   /** Sealed trial build and not a founder build. */
@@ -48,6 +54,11 @@ export interface ProgressDeps {
   /** The first main window was visible for 3 s on some launch (local truth for `window_shown`). */
   windowShown: () => boolean;
   markWindowShown: () => void;
+  /** The first main window was revealed on some launch (local truth for `window_revealed`). */
+  windowRevealed: () => boolean;
+  markWindowRevealed: () => void;
+  /** This launch: `synced` once `syncProgress` ran, i.e. after the usage check that creates the install row. */
+  launch: { synced: boolean };
   /** HTTP status, or null when the request never completed. `answer` only for `heard_from`. */
   post: (step: ProgressStep, answer?: string) => Promise<number | null>;
 }
@@ -68,8 +79,8 @@ export function cleanHeardFrom(value: unknown): string {
 
 /** Testable core of `reportProgress`. */
 export async function sendProgress(step: ProgressStep, deps: ProgressDeps): Promise<void> {
-  // The first-run answer is its own opt-in and the window marker carries nothing; every other step needs the setting.
-  const allowed = step === 'heard_from' || step === 'window_shown' ? deps.trialBuild() : deps.enabled();
+  // The first-run answer is its own opt-in and the window markers carry nothing; every other step needs the setting.
+  const allowed = step === 'heard_from' || step === 'window_shown' || step === 'window_revealed' ? deps.trialBuild() : deps.enabled();
   if ((MAC_ONLY[step] && deps.platform !== 'darwin') || !allowed || deps.sent(step) || inFlight.has(step)) return;
   const answer = step === 'heard_from' ? deps.heardFrom() : undefined;
   if (answer === null) return;
@@ -93,6 +104,9 @@ const liveDeps: ProgressDeps = {
   saveHeardFrom: (answer) => store().saveHeardFromAnswer(answer),
   windowShown: () => store().windowShown(),
   markWindowShown: () => store().markWindowShown(),
+  windowRevealed: () => store().windowRevealed(),
+  markWindowRevealed: () => store().markWindowRevealed(),
+  launch: { synced: false },
   // aiAuthHeaders(null): the install ID and the session token never travel together.
   post: (step, answer) => postTrialProgress(step, aiAuthHeaders(null), answer),
 };
@@ -121,6 +135,7 @@ export async function syncProgress(
   local: { onboarded: boolean; accessibilityGranted: boolean; signedIn: boolean },
   deps: ProgressDeps = liveDeps,
 ): Promise<void> {
+  deps.launch.synced = true;
   await Promise.all([
     local.onboarded ? sendProgress('onboarded', deps) : undefined,
     local.accessibilityGranted ? sendProgress('accessibility', deps) : undefined,
@@ -128,6 +143,7 @@ export async function syncProgress(
     // Sends only when a first-run answer is still waiting.
     sendProgress('heard_from', deps),
     deps.windowShown() ? sendProgress('window_shown', deps) : undefined,
+    deps.windowRevealed() ? sendProgress('window_revealed', deps) : undefined,
   ]);
 }
 
@@ -149,4 +165,13 @@ export function noteWindowShown(
     deps.markWindowShown();
     return sendProgress('window_shown', deps);
   });
+}
+
+/**
+ * Called when the first main window is revealed: the local truth is saved at once, and the marker goes now if this
+ * launch's `syncProgress` already ran, or else with it (once ever, like `window_shown`).
+ */
+export function noteWindowRevealed(deps: ProgressDeps = liveDeps): Promise<void> {
+  deps.markWindowRevealed();
+  return deps.launch.synced ? sendProgress('window_revealed', deps) : Promise.resolve();
 }

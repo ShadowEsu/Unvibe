@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
 import { aiAuthHeaders, postTrialProgress, trialAuthHeaders } from '../src/main/backend';
-import { answerHeardFrom, cleanHeardFrom, noteWindowShown, sendProgress, syncProgress, type ProgressDeps, type ProgressStep } from '../src/main/progress';
+import { answerHeardFrom, cleanHeardFrom, noteWindowRevealed, noteWindowShown, sendProgress, syncProgress, type ProgressDeps, type ProgressStep } from '../src/main/progress';
 import { netCalls } from './electronStub';
 
 /**
@@ -12,7 +12,7 @@ function fakeInstall(options: { enabled?: boolean; trialBuild?: boolean; platfor
   const persisted = options.persisted ?? {};
   const posts: ProgressStep[] = [];
   const answers: string[] = [];
-  const local: { heardFrom: string | null; enabled: boolean; trialBuild: boolean; windowShown: boolean } = { heardFrom: null, enabled: options.enabled ?? true, trialBuild: options.trialBuild ?? true, windowShown: false };
+  const local: { heardFrom: string | null; enabled: boolean; trialBuild: boolean; windowShown: boolean; windowRevealed: boolean } = { heardFrom: null, enabled: options.enabled ?? true, trialBuild: options.trialBuild ?? true, windowShown: false, windowRevealed: false };
   let status = options.status === undefined ? 204 : options.status;
   const deps: ProgressDeps = {
     trialBuild: () => local.trialBuild,
@@ -27,6 +27,9 @@ function fakeInstall(options: { enabled?: boolean; trialBuild?: boolean; platfor
     saveHeardFrom: (answer) => { local.heardFrom = answer; },
     windowShown: () => local.windowShown,
     markWindowShown: () => { local.windowShown = true; },
+    windowRevealed: () => local.windowRevealed,
+    markWindowRevealed: () => { local.windowRevealed = true; },
+    launch: { synced: false },
     post: async (step, answer) => {
       posts.push(step);
       if (answer !== undefined) answers.push(answer);
@@ -89,6 +92,48 @@ test('a window_shown the server did not take is retried by the next launch sync'
   await syncProgress({ onboarded: false, accessibilityGranted: false, signedIn: false }, install.deps);
   assert.deepEqual(install.posts, ['window_shown', 'window_shown']);
   assert.equal(install.persisted.window_shown, true);
+});
+
+const noLocal = { onboarded: false, accessibilityGranted: false, signedIn: false };
+
+test('window_revealed waits for the launch sync (the install row), then goes once, setting on or off', async () => {
+  const install = fakeInstall({ enabled: false });
+  await noteWindowRevealed(install.deps);
+  assert.deepEqual(install.posts, [], 'a reveal before the usage check sends nothing yet');
+  assert.equal(install.local.windowRevealed, true);
+  await syncProgress(noLocal, install.deps);
+  assert.deepEqual(install.posts, ['window_revealed']);
+  const late = fakeInstall();
+  await syncProgress(noLocal, late.deps);
+  await noteWindowRevealed(late.deps);
+  await noteWindowRevealed(late.deps);
+  assert.deepEqual(late.posts, ['window_revealed'], 'a reveal after the sync goes at once, and only once');
+  const founder = fakeInstall({ trialBuild: false });
+  await syncProgress(noLocal, founder.deps);
+  await noteWindowRevealed(founder.deps);
+  assert.deepEqual(founder.posts, []);
+});
+
+test('a window_revealed the server could not store yet is retried on the next launch', async () => {
+  const install = fakeInstall({ status: 409 });
+  await syncProgress(noLocal, install.deps);
+  await noteWindowRevealed(install.deps);
+  assert.equal(install.persisted.window_revealed, undefined);
+  const restarted = fakeInstall({ persisted: install.persisted });
+  restarted.local.windowRevealed = install.local.windowRevealed;
+  await syncProgress(noLocal, restarted.deps);
+  assert.deepEqual(restarted.posts, ['window_revealed']);
+  assert.equal(restarted.persisted.window_revealed, true);
+});
+
+test('an older server that rejects window_revealed (400) is not asked again, and window_shown still goes', async () => {
+  const install = fakeInstall({ status: 400 });
+  await syncProgress(noLocal, install.deps);
+  await noteWindowRevealed(install.deps);
+  install.setStatus(204);
+  await noteWindowShown(shown(true), install.deps, now);
+  await syncProgress(noLocal, install.deps);
+  assert.deepEqual(install.posts, ['window_revealed', 'window_shown']);
 });
 
 test('each step is sent once, across repeated calls and a restart', async () => {
