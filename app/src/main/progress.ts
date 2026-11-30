@@ -135,8 +135,8 @@ export async function syncProgress(
 export const WINDOW_SHOWN_AFTER_MS = 3000;
 
 /**
- * Called when a main window is shown: after 3 s, if it is still visible, the local truth is saved and
- * the marker sent (once ever; later launches only retry a send that never got through).
+ * Called on every show and restore of the main window: after 3 s, if it is still visible, the local truth is saved
+ * and the marker sent (once ever; later calls do nothing, and later launches only retry a send that never got through).
  */
 export function noteWindowShown(
   win: { isDestroyed(): boolean; isVisible(): boolean },

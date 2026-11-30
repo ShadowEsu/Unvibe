@@ -71,9 +71,9 @@ Legal drafts in `docs/legal/` still require attorney and founder approval.
   cover the rows above, which come from requests the app makes anyway. Both are described on
   unvibe.site/privacy and in `app/PRIVACY.md`.
 - From 0.1.52, sealed trial builds send one more write-once step on the same route, `window_shown`,
-  with "Send setup progress" on or off: the companion window was revealed and is still visible 3 s
-  later (`noteWindowShown` in `app/src/main/progress.ts`, called from `createCompanion` in
-  `app/src/main/windows.ts`). It carries the step name with the install ID, OS family and app
+  with "Send setup progress" on or off: the companion window was revealed (or later shown or restored)
+  and is still visible 3 s later (`noteWindowShown` in `app/src/main/progress.ts`, called from
+  `createCompanion` in `app/src/main/windows.ts`). It carries the step name with the install ID, OS family and app
   version; the server keeps only the step and its arrival time, in `trial_activation`, whose
   app-reported rows are deleted after 180 days by a monthly manual run (no cron yet;
   `web/supabase/migrations/20261025120000_trial_funnel.sql`). It tells an install a person opened
