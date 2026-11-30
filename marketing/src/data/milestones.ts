@@ -22,6 +22,16 @@ export interface Milestone {
 export const milestones: Milestone[] = [
   {
     date: "29 NOV 2026",
+    category: "DISTRIBUTION",
+    title: "Listed on Dang.ai and FounderTools.ai",
+    summary: "Unvibe's Dang.ai and FounderTools.ai listings are live, so the footer and the Listed on page link them. AgentWork's page about Unvibe is gone, so its link is too. Smol Startup, DevHunt and vibecoding.app are off the list until their pages about Unvibe are up to date.",
+    links: [
+      { href: "/listed-on", label: "Listed on" },
+      { href: "https://dang.ai/tool/unvibe-plain-english-code-explanation-ai", label: "Dang.ai" },
+    ],
+  },
+  {
+    date: "29 NOV 2026",
     category: "PRODUCT",
     title: "After you download: opening Unvibe for the first time, step by step",
     summary: "After a download starts, the page now leads with \"Opening Unvibe for the first time\": why macOS or Windows asks (Unvibe isn't notarized by Apple or signed for Windows yet, and its code is public on GitHub), then three steps, each with a real screen, ending with Unvibe's first window. A link under them opens the full help page for when the Open Anyway or Run anyway button is missing. On a Mac, the one-line Terminal install follows as the way to skip the warning. The install box across the site shows the same three steps and pictures.",
@@ -1492,7 +1502,7 @@ export const milestones: Milestone[] = [
     date: "26 AUG 2026",
     category: "DISTRIBUTION",
     title: "Smol Startup #1 daily",
-    summary: "Unvibe hit #1 on Smol Startup for the day. Public badge lives in the site footer.",
+    summary: "Unvibe hit #1 on Smol Startup for the day. Changed 29 Nov 2026: the badge is off the site footer until Smol Startup's page about Unvibe is up to date.",
     figure: "#1",
     pinned: true,
   },
