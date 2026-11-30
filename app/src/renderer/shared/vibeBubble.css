@@ -13,7 +13,7 @@
 .vibe-bubble__name {
   display: block;
   margin-bottom: 5px;
-  color: var(--u-accent);
+  color: var(--u-accent-tint);
   font: var(--u-w-title) var(--u-text-s)/1 var(--u-font);
 }
 .vibe-bubble--large {
