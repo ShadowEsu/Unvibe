@@ -10,7 +10,7 @@
  *   (their Try it box, as try_it_answer and try_it), seo_mac / seo_windows (the download on
  *   /code-explainer-mac and /code-explainer-windows), use_cases (the download section on /use-cases pages),
  *   spot, spot_answer and spot_try (the /spot-the-problem pages, as explain, explain_answer and explain_try),
- *   compare (the download section on /vs pages) and faq (the download section on /faq), and mobile_bar on the
+ *   compare (the download section on /vs and /alternatives pages) and faq (the download section on /faq), and mobile_bar on the
  *   home page (its persistent download pill).
  * - Opens the download page (/beta) instead: nav, mobile_bar (every other page), pricing, footer, releases, build,
  *   resources. Of these, only the DownloadLink buttons (nav, releases, build, resources) also

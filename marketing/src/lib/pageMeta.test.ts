@@ -4,8 +4,10 @@ import { readFileSync, readdirSync } from "node:fs";
 import path from "node:path";
 import { describe, it } from "node:test";
 import { fileURLToPath } from "node:url";
+import type { Metadata } from "next";
 import { explainPages } from "@/lib/explainPages";
-import { EXPLAIN_CARD_FILES, OG_CARD_SIZE, OG_CARDS, explainCard, pageMetadata } from "@/lib/pageMeta";
+import { EXPLAIN_CARD_FILES, OG_CARD_SIZE, OG_CARDS, PAGE_CARDS, explainCard, pageMetadata } from "@/lib/pageMeta";
+import countedPages from "@/lib/countedPages.json";
 
 const publicDir = fileURLToPath(new URL("../../public", import.meta.url));
 
@@ -18,7 +20,11 @@ function pngSize(file: string): { width: number; height: number } {
 
 describe("link-preview cards", () => {
   it("every language page has its own card, and every card file exists at 1200x630", () => {
-    const files = [...Object.values(OG_CARDS).map(({ file }) => file), ...Object.values(EXPLAIN_CARD_FILES)];
+    const files = [
+      ...Object.values(OG_CARDS).map(({ file }) => file),
+      ...Object.values(EXPLAIN_CARD_FILES),
+      ...Object.values(PAGE_CARDS).map(({ file }) => file),
+    ];
     for (const page of explainPages) {
       assert.ok(EXPLAIN_CARD_FILES[page.id], `/explain/${page.id} has no card of its own`);
     }
@@ -42,6 +48,21 @@ describe("link-preview cards", () => {
   it("a page with its own heading names it in the card alt instead of '{name} code'", () => {
     const lsof = explainPages.find(({ id }) => id === "lsof")!;
     assert.equal(explainCard(lsof).alt, "Explain lsof output in plain English. Free for Mac and Windows.");
+  });
+
+  it("a page with its own card gets it without passing one; a page without one keeps the home card", () => {
+    const imageOf = (meta: Metadata) => (meta.openGraph as { images: Array<{ url: string; alt: string }> }).images[0];
+    const faq = pageMetadata({ path: "/faq", title: "FAQ", description: "d" });
+    assert.deepEqual(imageOf(faq), { url: PAGE_CARDS["/faq"]!.file, ...OG_CARD_SIZE, alt: PAGE_CARDS["/faq"]!.alt });
+    assert.equal((faq.twitter as { images: Array<{ url: string }> }).images[0]?.url, PAGE_CARDS["/faq"]!.file);
+    assert.equal(imageOf(pageMetadata({ path: "/", title: "Home", description: "d" }))?.url, OG_CARDS.home.file);
+    assert.equal(imageOf(pageMetadata({ path: "/faq", title: "FAQ", description: "d", card: OG_CARDS.beta }))?.url, OG_CARDS.beta.file);
+  });
+
+  it("every page card belongs to a real public page", () => {
+    for (const route of Object.keys(PAGE_CARDS)) {
+      assert.ok((countedPages as readonly string[]).includes(route), `${route} has a card but is not a public page`);
+    }
   });
 
   it("every card file is named for its content, so the year-long immutable cache never serves a stale card", () => {

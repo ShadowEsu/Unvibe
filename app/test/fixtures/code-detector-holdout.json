@@ -1,0 +1,1532 @@
+[
+  {
+    "text": "the build failed again on main, can you check useAuth? I think the token refresh is broken",
+    "kind": "chat-mentions-code",
+    "expect": "not",
+    "app": "slack"
+  },
+  {
+    "text": "hey getting 'Cannot read properties of undefined (reading map)' on the dashboard after the last deploy. anyone else seeing it?",
+    "kind": "chat-mentions-code",
+    "expect": "not",
+    "app": "slack"
+  },
+  {
+    "text": "Did someone change the fetchUser signature? it returns a promise now and half the callers dont await it lol",
+    "kind": "chat-mentions-code",
+    "expect": "not",
+    "app": "slack"
+  },
+  {
+    "text": "fyi I renamed utils.ts to helpers.ts, so update your imports before you rebase",
+    "kind": "chat-mentions-code",
+    "expect": "not",
+    "app": "slack"
+  },
+  {
+    "text": "can we not use `any` here? it kind of defeats the point of having TypeScript at all",
+    "kind": "chat-mentions-code",
+    "expect": "not",
+    "app": "github"
+  },
+  {
+    "text": "TIL Array.prototype.sort mutates in place. spent 2 hours on that 🙃",
+    "kind": "chat-mentions-code",
+    "expect": "not",
+    "app": "slack"
+  },
+  {
+    "text": "the null check in handleSubmit is backwards I think, it bails out when the form IS valid",
+    "kind": "chat-mentions-code",
+    "expect": "not",
+    "app": "slack"
+  },
+  {
+    "text": "Ok so the 500s are coming from /api/orders, it times out after 30s when the DB is under load (only during the nightly export)",
+    "kind": "chat-mentions-code",
+    "expect": "not",
+    "app": "slack"
+  },
+  {
+    "text": "standup: yesterday fixed the flaky login test, today working on CSV export, no blockers",
+    "kind": "chat",
+    "expect": "not",
+    "app": "slack"
+  },
+  {
+    "text": "pls dont merge #482 yet, the migration drops the email column and we havent backed up prod",
+    "kind": "chat-mentions-code",
+    "expect": "not",
+    "app": "slack"
+  },
+  {
+    "text": "is it just me or does npm install take forever today",
+    "kind": "chat-mentions-code",
+    "expect": "not",
+    "app": "slack"
+  },
+  {
+    "text": "getting ECONNREFUSED when the worker tries to hit redis on 6379, is the container even up?",
+    "kind": "chat-mentions-code",
+    "expect": "not",
+    "app": "slack"
+  },
+  {
+    "text": "python keeps saying ModuleNotFoundError for requests even tho I pip installed it, am I in the wrong venv??",
+    "kind": "chat-mentions-code",
+    "expect": "not",
+    "app": "slack"
+  },
+  {
+    "text": "re: the memory leak — I'm pretty sure it's the setInterval in Dashboard that never gets cleared on unmount",
+    "kind": "chat-mentions-code",
+    "expect": "not",
+    "app": "slack"
+  },
+  {
+    "text": "@maria the useEffect dependency array is missing userId, that's why it doesn't refetch when you switch accounts",
+    "kind": "chat-mentions-code",
+    "expect": "not",
+    "app": "slack"
+  },
+  {
+    "text": "quick q: should config live in .env or config.json? I keep seeing both in this repo",
+    "kind": "chat-mentions-code",
+    "expect": "not",
+    "app": "slack"
+  },
+  {
+    "text": "it's throwing TypeError: x is not a function somewhere in the checkout flow but only in Safari 😩",
+    "kind": "chat-mentions-code",
+    "expect": "not",
+    "app": "slack"
+  },
+  {
+    "text": "Merged! thanks for catching the off-by-one in paginate(), page 2 was skipping the first item",
+    "kind": "chat-mentions-code",
+    "expect": "not",
+    "app": "github"
+  },
+  {
+    "text": "the cron job ran twice at 3am again (timezone thing?) so everyone got two invoice emails",
+    "kind": "chat",
+    "expect": "not",
+    "app": "slack"
+  },
+  {
+    "text": "ugh, prettier and eslint are fighting over semicolons again",
+    "kind": "chat-mentions-code",
+    "expect": "not",
+    "app": "slack"
+  },
+  {
+    "text": "so apparently if you call setState inside render React just loops until the tab dies. who knew. (everyone. everyone knew.)",
+    "kind": "chat-mentions-code",
+    "expect": "not",
+    "app": "slack"
+  },
+  {
+    "text": "Can you rerun the deploy? It died on the docker build step with exit code 137, probably OOM on the runner",
+    "kind": "chat-mentions-code",
+    "expect": "not",
+    "app": "slack"
+  },
+  {
+    "text": "heads up: main is red because the snapshot tests for Header.tsx changed, I'll update them after lunch",
+    "kind": "chat-mentions-code",
+    "expect": "not",
+    "app": "slack"
+  },
+  {
+    "text": "I think we should return 404 instead of 500 when the user id doesn't exist, the client retries on 5xx and hammers us",
+    "kind": "chat-mentions-code",
+    "expect": "not",
+    "app": "github"
+  },
+  {
+    "text": "wait, is userId a string or a number in the new schema? the frontend sends \"42\" and the backend compares with 42",
+    "kind": "chat-mentions-code",
+    "expect": "not",
+    "app": "slack"
+  },
+  {
+    "text": "+1, same here. Any workaround until a fix is released?",
+    "kind": "chat",
+    "expect": "not",
+    "app": "github"
+  },
+  {
+    "text": "nvm figured it out, I had the wrong branch checked out 🤦‍♂️",
+    "kind": "chat",
+    "expect": "not",
+    "app": "slack"
+  },
+  {
+    "text": "Hi Jane,\n\nThanks for sending over the logs. I took a look and it seems the sync job is failing because the API key expired on the 14th. I've rotated it and re-run the job manually; everything looks green now.\n\nLet me know if you see the error again.\n\nBest,\nTom",
+    "kind": "email-body",
+    "expect": "not",
+    "app": "mail"
+  },
+  {
+    "text": "Hi all,\n\nReminder that the staging environment will be down Thursday 10:00–12:00 PT while we upgrade Postgres from 14 to 16. Please don't schedule demos in that window.\n\nThanks,\nPriya\nPlatform Team",
+    "kind": "email-body",
+    "expect": "not",
+    "app": "mail"
+  },
+  {
+    "text": "Daniel Okafor\nSenior Software Engineer | Acme Robotics\ndaniel.okafor@example.com\n+1 (415) 555-0142\nhttps://acme.example.com",
+    "kind": "email-signature",
+    "expect": "not",
+    "app": "mail"
+  },
+  {
+    "text": "Hey Sam — quick follow-up on the PR. I left a few comments, mostly nits (naming, a missing test for the empty-list case). The main thing is the retry logic: it retries on 4xx too, which we probably don't want. Otherwise LGTM!",
+    "kind": "email-body",
+    "expect": "not",
+    "app": "mail"
+  },
+  {
+    "text": "sarah.lee+billing@example.com",
+    "kind": "email-address",
+    "expect": "not",
+    "app": "mail"
+  },
+  {
+    "text": "Re: Q3 roadmap\n\nI'd push the SSO work to October. We're short two engineers until the new hires start (Sept 9 and Sept 23), and the payments migration is higher priority.\n\n— Rafael",
+    "kind": "email-body",
+    "expect": "not",
+    "app": "mail"
+  },
+  {
+    "text": "Hi Dev Team,\n\nStarting Monday, all pull requests need at least one approval and a passing CI run before they can be merged into main. Hotfixes are the only exception, and those still need a follow-up review within 24 hours.\n\nIf you have questions, reply here or ping me on Slack.\n\nCheers,\nHannah",
+    "kind": "email-body",
+    "expect": "not",
+    "app": "mail"
+  },
+  {
+    "text": "Hi Marcus,\n\nQuick update on the outage from Tuesday: root cause was a misconfigured load balancer health check (it pointed at /health instead of /healthz), so healthy instances were being pulled out of rotation. We've fixed the config, added an alert, and will write up a full postmortem by Friday.\n\nThanks for your patience,\nAna",
+    "kind": "email-body",
+    "expect": "not",
+    "app": "mail"
+  },
+  {
+    "text": "https://www.google.com/search?q=typescript+generic+constraints&oq=typescript+generic&aqs=chrome.0.69i59j0i512l9.4021j0j7&sourceid=chrome&ie=UTF-8",
+    "kind": "url",
+    "expect": "not",
+    "app": "chrome"
+  },
+  {
+    "text": "https://github.com/acme/web/pull/1294/files#diff-3f9a2c",
+    "kind": "url",
+    "expect": "not",
+    "app": "github"
+  },
+  {
+    "text": "localhost:3000/dashboard?tab=billing&debug=true",
+    "kind": "url",
+    "expect": "not",
+    "app": "chrome"
+  },
+  {
+    "text": "https://docs.example.com/v2/api-reference/authentication#refresh-tokens",
+    "kind": "url",
+    "expect": "not",
+    "app": "docs-site"
+  },
+  {
+    "text": "https://shop.example.com/cart?items=sku_1042%2Csku_2210&coupon=WINTER25&utm_source=newsletter&utm_medium=email&utm_campaign=bf_2026",
+    "kind": "url",
+    "expect": "not",
+    "app": "mail"
+  },
+  {
+    "text": "The fetch() method takes one mandatory argument, the path to the resource you want to fetch. It returns a Promise that resolves to the Response to that request, whether it is successful or not.",
+    "kind": "docs-prose",
+    "expect": "not",
+    "app": "docs-site"
+  },
+  {
+    "text": "When the timeout option is set, the client aborts the request after the given number of milliseconds and rejects with an AbortError. If you pass 0, the request never times out.",
+    "kind": "docs-prose",
+    "expect": "not",
+    "app": "docs-site"
+  },
+  {
+    "text": "Each webhook delivery includes a signature header. To verify it, compute an HMAC with SHA-256 using your endpoint secret and compare it to the value in the header using a constant-time comparison.",
+    "kind": "docs-prose",
+    "expect": "not",
+    "app": "docs-site"
+  },
+  {
+    "text": "The map method creates a new array populated with the results of calling a provided function on every element in the calling array.",
+    "kind": "docs-prose",
+    "expect": "not",
+    "app": "docs-site"
+  },
+  {
+    "text": "Python's with statement wraps the execution of a block with methods defined by a context manager, which handles setup and teardown for you even if an exception is raised.",
+    "kind": "docs-prose",
+    "expect": "not",
+    "app": "docs-site"
+  },
+  {
+    "text": "If the callback returns false, iteration stops early. Otherwise the function continues until every key has been visited, and the return value is the number of keys processed (including the one that stopped iteration, if any).",
+    "kind": "docs-prose",
+    "expect": "not",
+    "app": "docs-site"
+  },
+  {
+    "text": "I'll be out of office Monday to Wednesday, back Thursday morning.",
+    "kind": "sentence",
+    "expect": "not",
+    "app": "mail"
+  },
+  {
+    "text": "The meeting has been moved to 3:30 (not 3:00) because the client's flight was delayed; please update your calendars.",
+    "kind": "sentence",
+    "expect": "not",
+    "app": "mail"
+  },
+  {
+    "text": "Warning: this will permanently delete your workspace and all of its projects. Are you sure you want to continue?",
+    "kind": "ui-text",
+    "expect": "not",
+    "app": "chrome"
+  },
+  {
+    "text": "Ask HN: How do you keep side-project motivation after the first month?",
+    "kind": "heading",
+    "expect": "not",
+    "app": "chrome"
+  },
+  {
+    "text": "I'm trying to understand why my React component re-renders every time the parent updates, even though none of its props change. I've read about React.memo but I'm not sure when it's appropriate to use it. Is there a rule of thumb, or should I just profile first?",
+    "kind": "paragraph",
+    "expect": "not",
+    "app": "stackoverflow"
+  },
+  {
+    "text": "The city council voted 7–2 on Tuesday to expand the bike lane network by 18 miles over the next three years. Supporters say the plan will reduce traffic deaths, while opponents worry about the loss of roughly 400 parking spaces downtown.",
+    "kind": "paragraph",
+    "expect": "not",
+    "app": "chrome"
+  },
+  {
+    "text": "Honestly the hardest part of the migration wasn't the code, it was getting every team to agree on a cutover date. Once we had that, the actual switch took about forty minutes.",
+    "kind": "paragraph",
+    "expect": "not",
+    "app": "notes"
+  },
+  {
+    "text": "Licensee shall not (a) sublicense, sell, or distribute the Software; (b) modify or create derivative works based on the Software; or (c) reverse engineer, decompile, or disassemble the Software, except to the extent expressly permitted by applicable law.",
+    "kind": "legal",
+    "expect": "not",
+    "app": "word"
+  },
+  {
+    "text": "THE SOFTWARE IS PROVIDED \"AS IS\", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY, FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT.",
+    "kind": "legal",
+    "expect": "not",
+    "app": "github"
+  },
+  {
+    "text": "Section 4.2 — Data Retention. Customer data is retained for ninety (90) days following account termination, after which it is permanently deleted from all primary systems and, within thirty (30) additional days, from backups.",
+    "kind": "legal",
+    "expect": "not",
+    "app": "word"
+  },
+  {
+    "text": "\"Programs must be written for people to read, and only incidentally for machines to execute.\" — Harold Abelson",
+    "kind": "quote",
+    "expect": "not",
+    "app": "twitter"
+  },
+  {
+    "text": "the kettle clicks off\n    and the window fogs\na whole morning\n    waiting in one cup",
+    "kind": "poetry",
+    "expect": "not",
+    "app": "notes"
+  },
+  {
+    "text": "Results (n = 412) showed a 23% improvement (p < 0.01) over baseline, though the effect was smaller in the 18–24 group (11%; see Table 3).",
+    "kind": "prose-parens",
+    "expect": "not",
+    "app": "word"
+  },
+  {
+    "text": "Bring: water (2L minimum); sunscreen (SPF 30+); snacks (no nuts — allergies!); and a light jacket (it gets cold after 6).",
+    "kind": "list-parens",
+    "expect": "not",
+    "app": "notes"
+  },
+  {
+    "text": "Option A (cheaper, ~$1,200/mo) vs. option B (faster, ~$1,800/mo) — I lean A unless latency matters for the demo (does it?).",
+    "kind": "prose-parens",
+    "expect": "not",
+    "app": "slack"
+  },
+  {
+    "text": "Steps: (1) open Settings; (2) click 'Privacy'; (3) toggle 'Share analytics' off; (4) restart the app.",
+    "kind": "list-parens",
+    "expect": "not",
+    "app": "notes"
+  },
+  {
+    "text": "Note to self: call dentist re: appt on 12/3 @ 2pm; pick up dry cleaning (ticket #44); return library books (due 11/30!!)",
+    "kind": "list-parens",
+    "expect": "not",
+    "app": "notes"
+  },
+  {
+    "text": "Revenue grew from $4.2M (FY24) to $6.9M (FY25), a 64% increase, driven mostly by the enterprise tier (+112%) and lower churn (3.1% → 2.4%).",
+    "kind": "prose-parens",
+    "expect": "not",
+    "app": "word"
+  },
+  {
+    "text": "2 + 2 = 4, and 4 x 3 = 12, so we need 12 chairs total",
+    "kind": "arithmetic-prose",
+    "expect": "not",
+    "app": "notes"
+  },
+  {
+    "text": "the total is $40 x 3 = $120, plus tax (8.25%) comes to $129.90",
+    "kind": "arithmetic-prose",
+    "expect": "not",
+    "app": "notes"
+  },
+  {
+    "text": "If a = 3 and b = 4 then c = 5, since 9 + 16 = 25.",
+    "kind": "arithmetic-prose",
+    "expect": "not",
+    "app": "notes"
+  },
+  {
+    "text": "Budget: 1,500 - 320 (venue) - 410 (food) = 770 left for swag",
+    "kind": "arithmetic-prose",
+    "expect": "not",
+    "app": "notes"
+  },
+  {
+    "text": "Error budget for Q4: 99.9% uptime = ~43 min downtime/month. We used 31 min in October, so go easy on risky deploys.",
+    "kind": "arithmetic-prose",
+    "expect": "not",
+    "app": "slack"
+  },
+  {
+    "text": "Banana Bread\n\nPrep time: 15 min\nBake time: 60 min\nServes: 8\n\nIngredients:\n- 3 ripe bananas\n- 1/3 cup melted butter\n- 3/4 cup sugar\n- 1 egg, beaten\n- 1 tsp baking soda\n- pinch of salt\n- 1 1/2 cups flour\n\nOven: 350°F (175°C)",
+    "kind": "key-value-prose",
+    "expect": "not",
+    "app": "notes"
+  },
+  {
+    "text": "Mon: 9-5\nTue: 9-5\nWed: 10-6\nThu: 9-5\nFri: 9-3\nSat: closed\nSun: closed",
+    "kind": "key-value-prose",
+    "expect": "not",
+    "app": "chrome"
+  },
+  {
+    "text": "Name: Jane Doe\nEmail: jane@example.com\nPhone: (555) 010-2233\nCompany: Northwind Traders\nRole: Engineering Manager",
+    "kind": "key-value-prose",
+    "expect": "not",
+    "app": "chrome"
+  },
+  {
+    "text": "Shipping address:\n1428 Elm Street, Apt 4B\nSpringfield, OR 97477\nUnited States",
+    "kind": "key-value-prose",
+    "expect": "not",
+    "app": "mail"
+  },
+  {
+    "text": "9:00 – Registration & coffee\n9:30 – Keynote: The Future of Developer Tools\n10:45 – Break\n11:00 – Panel: Scaling Small Teams\n12:30 – Lunch",
+    "kind": "key-value-prose",
+    "expect": "not",
+    "app": "docs-site"
+  },
+  {
+    "text": "Status: In progress\nOwner: Marcus\nDue: Fri Dec 4\nPriority: High\nNotes: waiting on legal review",
+    "kind": "key-value-prose",
+    "expect": "not",
+    "app": "notes"
+  },
+  {
+    "text": "Flight: UA 1534\nDepart: SFO 7:05 AM\nArrive: ORD 1:22 PM\nSeat: 23C\nConfirmation: K7PQ2X",
+    "kind": "key-value-prose",
+    "expect": "not",
+    "app": "mail"
+  },
+  {
+    "text": "Invoice #10482\nDate: 11/02/2026\nAmount due: $2,340.00\nTerms: Net 30",
+    "kind": "key-value-prose",
+    "expect": "not",
+    "app": "mail"
+  },
+  {
+    "text": "Q: Can I cancel anytime?\nA: Yes. You can cancel from the Billing page and you won't be charged again.",
+    "kind": "key-value-prose",
+    "expect": "not",
+    "app": "docs-site"
+  },
+  {
+    "text": "First, preheat the oven to 400. Then toss the veggies with oil, salt (1 tsp), and pepper (½ tsp), and roast for 25–30 min, flipping once halfway.",
+    "kind": "key-value-prose",
+    "expect": "not",
+    "app": "notes"
+  },
+  {
+    "text": "Dosage: 1 tablet every 8 hours\nMax per day: 3 tablets\nTake with: food\nRefills: 2",
+    "kind": "key-value-prose",
+    "expect": "not",
+    "app": "notes"
+  },
+  {
+    "text": "## Getting started\n\n1. Clone the repo\n2. Install dependencies\n3. Copy `.env.example` to `.env` and fill in your keys\n4. Start the dev server\n\nSee the **Contributing** guide for more.",
+    "kind": "markdown-prose",
+    "expect": "not",
+    "app": "github"
+  },
+  {
+    "text": "| Plan | Price | Seats |\n|------|-------|-------|\n| Free | $0 | 1 |\n| Pro | $12/mo | 5 |\n| Team | $49/mo | Unlimited |",
+    "kind": "markdown-table",
+    "expect": "not",
+    "app": "docs-site"
+  },
+  {
+    "text": "Option\tType\tDefault\tDescription\ntimeout\tnumber\t30000\tHow long to wait before aborting, in milliseconds.\nretries\tnumber\t3\tHow many times to retry a failed request before giving up.\nbaseURL\tstring\t(none)\tPrefix applied to every request path.",
+    "kind": "docs-table",
+    "expect": "not",
+    "app": "docs-site"
+  },
+  {
+    "text": "Browser\tSupported since\nChrome\t89\nFirefox\t108\nSafari\t16.4\nEdge\t89",
+    "kind": "docs-table",
+    "expect": "not",
+    "app": "docs-site"
+  },
+  {
+    "text": "- **Fast**: builds in under a second\n- **Typed**: first-class TypeScript support\n- **Small**: 4kb gzipped, zero dependencies",
+    "kind": "markdown-prose",
+    "expect": "not",
+    "app": "github"
+  },
+  {
+    "text": "### Describe the bug\nAfter upgrading to 3.2.0, the date picker no longer closes when you click outside it. It worked fine in 3.1.4.\n\n### Steps to reproduce\n1. Open any form with a date field\n2. Click the field to open the picker\n3. Click anywhere else on the page\n\n### Expected behavior\nThe picker closes.\n\n### Environment\n- OS: macOS 14.2\n- Browser: Chrome 120\n- Version: 3.2.0",
+    "kind": "github-issue",
+    "expect": "not",
+    "app": "github"
+  },
+  {
+    "text": "I can reproduce this on Windows too. Looks like it started with the change to the click-outside handler in #2210 — reverting that commit locally fixes it for me.",
+    "kind": "github-issue",
+    "expect": "not",
+    "app": "github"
+  },
+  {
+    "text": "Thanks for the report! This is a duplicate of #1877, which was fixed in 2.8.1. Could you upgrade and let us know if it still happens? Closing for now, but happy to reopen.",
+    "kind": "github-issue",
+    "expect": "not",
+    "app": "github"
+  },
+  {
+    "text": "Make sure you call `cleanup()` before the component unmounts.",
+    "kind": "inline-code-sentence",
+    "expect": "not",
+    "app": "docs-site"
+  },
+  {
+    "text": "Set `strict` to `true` in your tsconfig to enable all strict type-checking options.",
+    "kind": "inline-code-sentence",
+    "expect": "not",
+    "app": "docs-site"
+  },
+  {
+    "text": "Use `--force` only if you know what you're doing; it overwrites the remote branch.",
+    "kind": "inline-code-sentence",
+    "expect": "not",
+    "app": "docs-site"
+  },
+  {
+    "text": "Fix race condition when two tabs refresh the session at once",
+    "kind": "commit-message",
+    "expect": "not",
+    "app": "github"
+  },
+  {
+    "text": "feat(auth): add passkey support for sign-in (#1832)",
+    "kind": "commit-message",
+    "expect": "not",
+    "app": "github"
+  },
+  {
+    "text": "chore: bump deps, drop Node 16 support",
+    "kind": "commit-message",
+    "expect": "not",
+    "app": "github"
+  },
+  {
+    "text": "Merge pull request #2201 from dana/fix-typo-in-readme",
+    "kind": "commit-message",
+    "expect": "not",
+    "app": "github"
+  },
+  {
+    "text": "Revert \"Use new caching layer\"\n\nThis reverts the caching change because it caused stale prices to show on the checkout page for up to 10 minutes.",
+    "kind": "commit-message",
+    "expect": "not",
+    "app": "github"
+  },
+  {
+    "text": "v4.0.0 — 2026-10-12\n\nBreaking changes\n- Dropped support for Node 18. Node 20 or newer is now required.\n- The `legacy` option has been removed.\n\nNew\n- Added streaming responses.\n- Retries now use exponential backoff with jitter.\n\nFixed\n- Uploads larger than 2 GB no longer fail on Windows (#911).",
+    "kind": "release-notes",
+    "expect": "not",
+    "app": "github"
+  },
+  {
+    "text": "- Fixed a crash when opening very large files (over 500 MB) on older Macs.",
+    "kind": "release-notes",
+    "expect": "not",
+    "app": "docs-site"
+  },
+  {
+    "text": "What's new in 2.3\n• Dark mode now follows your system setting\n• Faster search (up to 3x on large workspaces)\n• Fixed: notifications sometimes arrived twice",
+    "kind": "release-notes",
+    "expect": "not",
+    "app": "chrome"
+  },
+  {
+    "text": "useEffect",
+    "kind": "identifier",
+    "expect": "not",
+    "app": "docs-site"
+  },
+  {
+    "text": "getUserById",
+    "kind": "identifier",
+    "expect": "not",
+    "app": "slack"
+  },
+  {
+    "text": "Kubernetes",
+    "kind": "single-word",
+    "expect": "not",
+    "app": "chrome"
+  },
+  {
+    "text": "v1.2.3",
+    "kind": "version",
+    "expect": "not",
+    "app": "github"
+  },
+  {
+    "text": "3.14.0-beta.2",
+    "kind": "version",
+    "expect": "not",
+    "app": "github"
+  },
+  {
+    "text": "src/app/page.tsx",
+    "kind": "file-path",
+    "expect": "not",
+    "app": "slack"
+  },
+  {
+    "text": "~/Library/Application Support/Unvibe/logs",
+    "kind": "file-path",
+    "expect": "not",
+    "app": "slack"
+  },
+  {
+    "text": "C:\\Users\\jdoe\\Documents\\report-final-v2.docx",
+    "kind": "file-path",
+    "expect": "not",
+    "app": "mail"
+  },
+  {
+    "text": "$1,299.99",
+    "kind": "number",
+    "expect": "not",
+    "app": "chrome"
+  },
+  {
+    "text": "(415) 555-0199",
+    "kind": "number",
+    "expect": "not",
+    "app": "mail"
+  },
+  {
+    "text": "November 28, 2026",
+    "kind": "date",
+    "expect": "not",
+    "app": "chrome"
+  },
+  {
+    "text": "2026-11-28 14:03",
+    "kind": "date",
+    "expect": "not",
+    "app": "slack"
+  },
+  {
+    "text": "Northwind Traders Inc.",
+    "kind": "name",
+    "expect": "not",
+    "app": "mail"
+  },
+  {
+    "text": "Dr. Amelia Hartwell",
+    "kind": "name",
+    "expect": "not",
+    "app": "mail"
+  },
+  {
+    "text": "Visual Studio Code, IntelliJ IDEA, Xcode, Sublime Text",
+    "kind": "name",
+    "expect": "not",
+    "app": "notes"
+  },
+  {
+    "text": "Chapter 3: Getting Your First Customers",
+    "kind": "heading",
+    "expect": "not",
+    "app": "word"
+  },
+  {
+    "text": "Installation",
+    "kind": "heading",
+    "expect": "not",
+    "app": "docs-site"
+  },
+  {
+    "text": "shipped dark mode today 🌙 took 3 weekends and way too much coffee ☕ #buildinpublic #indiehackers thanks @vercel for the preview deploys",
+    "kind": "tweet",
+    "expect": "not",
+    "app": "twitter"
+  },
+  {
+    "text": "hot take: most apps don't need microservices. a monolith + postgres will take you to $10M ARR. fight me #webdev",
+    "kind": "tweet",
+    "expect": "not",
+    "app": "twitter"
+  },
+  {
+    "text": "omg it works 🎉🎉🎉 lets gooo 🚀🔥",
+    "kind": "emoji-chat",
+    "expect": "not",
+    "app": "slack"
+  },
+  {
+    "text": "lol 😂😂 same",
+    "kind": "emoji-chat",
+    "expect": "not",
+    "app": "slack"
+  },
+  {
+    "text": "TODO: buy milk, eggs, bread; email Kim about Friday; renew passport (expires Jan!)",
+    "kind": "list-parens",
+    "expect": "not",
+    "app": "notes"
+  },
+  {
+    "text": "Ok so next steps: Jake owns the API changes, I'll handle the frontend, and Lena writes the migration plan. Target: end of sprint (Dec 12).",
+    "kind": "chat",
+    "expect": "not",
+    "app": "slack"
+  },
+  {
+    "text": "Your order #A-20931 has shipped! Track it here: https://track.example.com/A-20931",
+    "kind": "email-body",
+    "expect": "not",
+    "app": "mail"
+  },
+  {
+    "text": "Something went wrong. Please try again later.",
+    "kind": "ui-text",
+    "expect": "not",
+    "app": "chrome"
+  },
+  {
+    "text": "Ingredients: flour, sugar, eggs (2), butter (1 stick, softened), vanilla; optional: chocolate chips or walnuts.",
+    "kind": "key-value-prose",
+    "expect": "not",
+    "app": "notes"
+  },
+  {
+    "text": "count += 1",
+    "kind": "short-snippet",
+    "expect": "not",
+    "app": "vscode"
+  },
+  {
+    "text": "return None",
+    "kind": "short-snippet",
+    "expect": "not",
+    "app": "stackoverflow"
+  },
+  {
+    "text": "import numpy as np",
+    "kind": "short-snippet",
+    "expect": "not",
+    "app": "docs-site"
+  },
+  {
+    "text": "from pathlib import Path",
+    "kind": "short-snippet",
+    "expect": "not",
+    "app": "stackoverflow"
+  },
+  {
+    "text": "def main():",
+    "kind": "short-snippet",
+    "expect": "not",
+    "app": "github"
+  },
+  {
+    "text": "await db.close();",
+    "kind": "short-snippet",
+    "expect": "not",
+    "app": "github"
+  },
+  {
+    "text": "console.log(err)",
+    "kind": "short-snippet",
+    "expect": "not",
+    "app": "slack"
+  },
+  {
+    "text": "export default App;",
+    "kind": "short-snippet",
+    "expect": "not",
+    "app": "github"
+  },
+  {
+    "text": "require 'json'",
+    "kind": "short-snippet",
+    "expect": "not",
+    "app": "stackoverflow"
+  },
+  {
+    "text": "puts user.name",
+    "kind": "short-snippet",
+    "expect": "not",
+    "app": "stackoverflow"
+  },
+  {
+    "text": "user.save!",
+    "kind": "short-snippet",
+    "expect": "not",
+    "app": "github"
+  },
+  {
+    "text": "fmt.Println(\"hello\")",
+    "kind": "short-snippet",
+    "expect": "not",
+    "app": "docs-site"
+  },
+  {
+    "text": "if err != nil {",
+    "kind": "short-snippet",
+    "expect": "not",
+    "app": "github"
+  },
+  {
+    "text": "let mut v = Vec::new();",
+    "kind": "short-snippet",
+    "expect": "not",
+    "app": "docs-site"
+  },
+  {
+    "text": "#include <stdio.h>",
+    "kind": "short-snippet",
+    "expect": "not",
+    "app": "stackoverflow"
+  },
+  {
+    "text": "std::vector<int> nums;",
+    "kind": "short-snippet",
+    "expect": "not",
+    "app": "stackoverflow"
+  },
+  {
+    "text": "SELECT COUNT(*) FROM orders;",
+    "kind": "short-snippet",
+    "expect": "not",
+    "app": "slack"
+  },
+  {
+    "text": "DROP TABLE sessions;",
+    "kind": "short-snippet",
+    "expect": "not",
+    "app": "slack"
+  },
+  {
+    "text": "display: flex;",
+    "kind": "short-snippet",
+    "expect": "not",
+    "app": "docs-site"
+  },
+  {
+    "text": "<div class=\"card\">",
+    "kind": "short-snippet",
+    "expect": "not",
+    "app": "chrome"
+  },
+  {
+    "text": "while True:\n    pass",
+    "kind": "short-snippet",
+    "expect": "code",
+    "app": "stackoverflow"
+  },
+  {
+    "text": "/^\\d{3}-\\d{4}$/",
+    "kind": "regex",
+    "expect": "not",
+    "app": "stackoverflow"
+  },
+  {
+    "text": "^(?:[a-z0-9._%+-]+)@example\\.com$",
+    "kind": "regex",
+    "expect": "not",
+    "app": "docs-site"
+  },
+  {
+    "text": "git stash pop",
+    "kind": "shell-oneliner",
+    "expect": "not",
+    "app": "slack"
+  },
+  {
+    "text": "ls -la",
+    "kind": "shell-oneliner",
+    "expect": "not",
+    "app": "terminal"
+  },
+  {
+    "text": "cd ~/projects/api",
+    "kind": "shell-oneliner",
+    "expect": "not",
+    "app": "terminal"
+  },
+  {
+    "text": "npm run build",
+    "kind": "shell-oneliner",
+    "expect": "not",
+    "app": "docs-site"
+  },
+  {
+    "text": "pip install -r requirements.txt",
+    "kind": "shell-oneliner",
+    "expect": "not",
+    "app": "github"
+  },
+  {
+    "text": "brew install ripgrep",
+    "kind": "shell-oneliner",
+    "expect": "not",
+    "app": "docs-site"
+  },
+  {
+    "text": "kubectl get pods -n staging",
+    "kind": "shell-oneliner",
+    "expect": "not",
+    "app": "slack"
+  },
+  {
+    "text": "git rebase -i HEAD~3",
+    "kind": "shell-oneliner",
+    "expect": "not",
+    "app": "stackoverflow"
+  },
+  {
+    "text": "sudo systemctl restart nginx",
+    "kind": "shell-oneliner",
+    "expect": "not",
+    "app": "terminal"
+  },
+  {
+    "text": "tar -xzvf archive.tar.gz -C /opt",
+    "kind": "shell-oneliner",
+    "expect": "not",
+    "app": "stackoverflow"
+  },
+  {
+    "text": "ssh -i ~/.ssh/id_ed25519 deploy@203.0.113.10",
+    "kind": "shell-oneliner",
+    "expect": "code",
+    "app": "slack"
+  },
+  {
+    "text": "$ docker run -p 3000:3000 --env-file .env myapp:latest",
+    "kind": "shell-oneliner",
+    "expect": "code",
+    "app": "docs-site"
+  },
+  {
+    "text": "find . -name \"*.log\" -mtime +7 -delete",
+    "kind": "shell-oneliner",
+    "expect": "not",
+    "app": "stackoverflow"
+  },
+  {
+    "text": "ps aux | grep node | awk '{print $2}' | xargs kill -9",
+    "kind": "shell-oneliner",
+    "expect": "code",
+    "app": "stackoverflow"
+  },
+  {
+    "text": "export PATH=\"$HOME/.local/bin:$PATH\"",
+    "kind": "shell-oneliner",
+    "expect": "not",
+    "app": "docs-site"
+  },
+  {
+    "text": "for f in *.png; do convert \"$f\" \"${f%.png}.jpg\"; done",
+    "kind": "shell-oneliner",
+    "expect": "code",
+    "app": "stackoverflow"
+  },
+  {
+    "text": "curl -X POST https://api.example.com/v1/items -H \"Content-Type: application/json\" -d '{\"name\":\"test\"}'",
+    "kind": "shell-oneliner",
+    "expect": "code",
+    "app": "docs-site"
+  },
+  {
+    "text": "#!/usr/bin/env bash\nset -euo pipefail\n\nfor dir in services/*/; do\n  echo \"Building $dir\"\n  (cd \"$dir\" && npm ci && npm run build)\ndone",
+    "kind": "shell-script",
+    "expect": "code",
+    "app": "github"
+  },
+  {
+    "text": "$ npm test\n\n> app@1.0.0 test\n> vitest run\n\n ✓ src/utils.test.ts (4)\n ✓ src/api.test.ts (7)\n\n Test Files  2 passed (2)\n      Tests  11 passed (11)",
+    "kind": "terminal-output",
+    "expect": "code",
+    "app": "terminal"
+  },
+  {
+    "text": "for user in users:\n    if user.active:\n        send_email(user)\n    else:\n        continue",
+    "kind": "python",
+    "expect": "code",
+    "app": "stackoverflow"
+  },
+  {
+    "text": "def greet(name):\n    return \"Hello \" + name",
+    "kind": "python",
+    "expect": "code",
+    "app": "docs-site"
+  },
+  {
+    "text": "class Dog:\ndef __init__(self, name):\nself.name = name\ndef bark(self):\nprint(\"woof\")",
+    "kind": "python-flattened",
+    "expect": "code",
+    "app": "chrome"
+  },
+  {
+    "text": "with open(\"data.csv\") as f:\n    for line in f:\n        print(line.strip())",
+    "kind": "python",
+    "expect": "code",
+    "app": "stackoverflow"
+  },
+  {
+    "text": "import os\nimport sys\n\nif __name__ == \"__main__\":\n    main(sys.argv[1:])",
+    "kind": "python",
+    "expect": "code",
+    "app": "github"
+  },
+  {
+    "text": "squares = [n * n for n in range(10) if n % 2 == 0]",
+    "kind": "one-line-expression",
+    "expect": "code",
+    "app": "docs-site"
+  },
+  {
+    "text": "print(f\"{name} is {age} years old\")",
+    "kind": "one-line-expression",
+    "expect": "not",
+    "app": "stackoverflow"
+  },
+  {
+    "text": "@app.get(\"/items/{item_id}\")\nasync def read_item(item_id: int, q: str | None = None):\n    return {\"item_id\": item_id, \"q\": q}",
+    "kind": "python",
+    "expect": "code",
+    "app": "docs-site"
+  },
+  {
+    "text": "if not path.exists():\n    raise FileNotFoundError(path)\nreturn path.read_text()",
+    "kind": "python",
+    "expect": "code",
+    "app": "github"
+  },
+  {
+    "text": "class User < ApplicationRecord\n  has_many :posts\n  validates :email, presence: true, uniqueness: true\nend",
+    "kind": "ruby",
+    "expect": "code",
+    "app": "github"
+  },
+  {
+    "text": "users.each do |user|\n  puts user.name\nend",
+    "kind": "ruby",
+    "expect": "code",
+    "app": "stackoverflow"
+  },
+  {
+    "text": "def full_name\n  \"#{first_name} #{last_name}\"\nend",
+    "kind": "ruby",
+    "expect": "code",
+    "app": "github"
+  },
+  {
+    "text": "5.times { puts \"hi\" }",
+    "kind": "one-line-expression",
+    "expect": "not",
+    "app": "stackoverflow"
+  },
+  {
+    "text": "source \"https://rubygems.org\"\n\ngem \"rails\", \"~> 7.1\"\ngem \"pg\"\ngem \"puma\"",
+    "kind": "ruby",
+    "expect": "code",
+    "app": "github"
+  },
+  {
+    "text": "unless current_user\n  redirect_to login_path\n  return\nend",
+    "kind": "ruby",
+    "expect": "code",
+    "app": "stackoverflow"
+  },
+  {
+    "text": "SELECT u.id, u.email, COUNT(o.id) AS order_count\nFROM users u\nLEFT JOIN orders o ON o.user_id = u.id\nWHERE u.created_at > '2026-01-01'\nGROUP BY u.id, u.email\nHAVING COUNT(o.id) > 5\nORDER BY order_count DESC\nLIMIT 20;",
+    "kind": "sql",
+    "expect": "code",
+    "app": "stackoverflow"
+  },
+  {
+    "text": "UPDATE accounts SET status = 'inactive' WHERE last_login < NOW() - INTERVAL '90 days';",
+    "kind": "sql",
+    "expect": "code",
+    "app": "slack"
+  },
+  {
+    "text": "CREATE TABLE products (\n  id SERIAL PRIMARY KEY,\n  name TEXT NOT NULL,\n  price NUMERIC(10,2) DEFAULT 0,\n  created_at TIMESTAMPTZ DEFAULT now()\n);",
+    "kind": "sql",
+    "expect": "code",
+    "app": "docs-site"
+  },
+  {
+    "text": "select name from employees where dept = 'sales' order by name",
+    "kind": "sql",
+    "expect": "code",
+    "app": "slack"
+  },
+  {
+    "text": "INSERT INTO tags (name) VALUES ('urgent'), ('billing'), ('bug');",
+    "kind": "sql",
+    "expect": "code",
+    "app": "github"
+  },
+  {
+    "text": "ALTER TABLE users ADD COLUMN phone VARCHAR(20);",
+    "kind": "sql",
+    "expect": "code",
+    "app": "github"
+  },
+  {
+    "text": "CREATE INDEX CONCURRENTLY idx_orders_user_id ON orders (user_id);",
+    "kind": "sql",
+    "expect": "code",
+    "app": "docs-site"
+  },
+  {
+    "text": "SELECT name FROM customers WHERE country = 'Canada'",
+    "kind": "sql",
+    "expect": "code",
+    "app": "chrome"
+  },
+  {
+    "text": "name: CI\non: [push, pull_request]\njobs:\n  test:\n    runs-on: ubuntu-latest\n    steps:\n      - uses: actions/checkout@v4\n      - uses: actions/setup-node@v4\n        with:\n          node-version: 20\n      - run: npm ci\n      - run: npm test",
+    "kind": "yaml",
+    "expect": "code",
+    "app": "github"
+  },
+  {
+    "text": "services:\n  db:\n    image: postgres:16\n    environment:\n      POSTGRES_PASSWORD: example\n    ports:\n      - \"5432:5432\"\n  web:\n    build: .\n    depends_on:\n      - db",
+    "kind": "yaml",
+    "expect": "code",
+    "app": "docs-site"
+  },
+  {
+    "text": "server:\n  port: 8080\n  host: 0.0.0.0\nlogging:\n  level: debug",
+    "kind": "yaml",
+    "expect": "code",
+    "app": "github"
+  },
+  {
+    "text": "dependencies:\n  - react\n  - react-dom\n  - zod",
+    "kind": "yaml",
+    "expect": "code",
+    "app": "github"
+  },
+  {
+    "text": "apiVersion: apps/v1\nkind: Deployment\nmetadata:\n  name: web\nspec:\n  replicas: 3\n  template:\n    spec:\n      containers:\n        - name: web\n          image: registry.example.com/web:1.4.2",
+    "kind": "yaml",
+    "expect": "code",
+    "app": "docs-site"
+  },
+  {
+    "text": "<button class=\"btn btn-primary\" onclick=\"save()\">Save</button>",
+    "kind": "html",
+    "expect": "code",
+    "app": "stackoverflow"
+  },
+  {
+    "text": "<form action=\"/login\" method=\"post\">\n  <label for=\"email\">Email</label>\n  <input type=\"email\" id=\"email\" name=\"email\" required>\n  <button type=\"submit\">Sign in</button>\n</form>",
+    "kind": "html",
+    "expect": "code",
+    "app": "docs-site"
+  },
+  {
+    "text": "<ul><li><a href=\"/\">Home</a></li><li><a href=\"/about\">About</a></li></ul>",
+    "kind": "html",
+    "expect": "code",
+    "app": "chrome"
+  },
+  {
+    "text": "<meta name=\"viewport\" content=\"width=device-width, initial-scale=1\">",
+    "kind": "html",
+    "expect": "code",
+    "app": "stackoverflow"
+  },
+  {
+    "text": "<script src=\"https://cdn.example.com/lib.min.js\" defer></script>",
+    "kind": "html",
+    "expect": "code",
+    "app": "docs-site"
+  },
+  {
+    "text": ".card {\n  padding: 16px;\n  border-radius: 8px;\n  box-shadow: 0 1px 3px rgba(0,0,0,.1);\n}",
+    "kind": "css",
+    "expect": "code",
+    "app": "docs-site"
+  },
+  {
+    "text": "body{margin:0;font-family:system-ui,sans-serif}.btn{padding:.5rem 1rem;border:0}",
+    "kind": "css",
+    "expect": "code",
+    "app": "chrome"
+  },
+  {
+    "text": "@media (max-width: 640px) {\n.sidebar { display: none; }\n.main { width: 100%; }\n}",
+    "kind": "css",
+    "expect": "code",
+    "app": "stackoverflow"
+  },
+  {
+    "text": "function debounce(fn, ms) {\nlet t;\nreturn (...args) => {\nclearTimeout(t);\nt = setTimeout(() => fn(...args), ms);\n};\n}",
+    "kind": "js-flattened",
+    "expect": "code",
+    "app": "chrome"
+  },
+  {
+    "text": "public class Main {\npublic static void main(String[] args) {\nList<String> names = List.of(\"a\", \"b\");\nnames.forEach(System.out::println);\n}\n}",
+    "kind": "java-flattened",
+    "expect": "code",
+    "app": "chrome"
+  },
+  {
+    "text": "func handler(w http.ResponseWriter, r *http.Request) {\nname := r.URL.Query().Get(\"name\")\nfmt.Fprintf(w, \"Hello, %s\", name)\n}",
+    "kind": "go-flattened",
+    "expect": "code",
+    "app": "chrome"
+  },
+  {
+    "text": "1 import React from 'react'\n2\n3 export default function Button({ label }) {\n4   return <button>{label}</button>\n5 }",
+    "kind": "line-numbered",
+    "expect": "code",
+    "app": "chrome"
+  },
+  {
+    "text": "1\nimport os\n2\nimport json\n3\n\n4\ndef load(path):\n5\n    with open(path) as f:\n6\n        return json.load(f)",
+    "kind": "line-numbered",
+    "expect": "code",
+    "app": "chrome"
+  },
+  {
+    "text": "10  const app = express();\n11  app.use(express.json());\n12  app.listen(3000);",
+    "kind": "line-numbered",
+    "expect": "code",
+    "app": "docs-site"
+  },
+  {
+    "text": "01 SELECT *\n02 FROM invoices\n03 WHERE paid = false;",
+    "kind": "line-numbered",
+    "expect": "code",
+    "app": "chrome"
+  },
+  {
+    "text": "you need to add this to your next.config.js:\n\nmodule.exports = {\n  reactStrictMode: true,\n}",
+    "kind": "code-with-prose",
+    "expect": "code",
+    "app": "slack"
+  },
+  {
+    "text": "try this:\nconst res = await fetch(url, { cache: 'no-store' });",
+    "kind": "code-with-prose",
+    "expect": "code",
+    "app": "slack"
+  },
+  {
+    "text": "this fixed it for me ->  rm -rf node_modules package-lock.json && npm install",
+    "kind": "code-with-prose",
+    "expect": "code",
+    "app": "github"
+  },
+  {
+    "text": "# retry up to 3 times, the API is flaky in the mornings\nfor attempt in range(3):\n    try:\n        return client.get(url)\n    except TimeoutError:\n        time.sleep(2 ** attempt)",
+    "kind": "python",
+    "expect": "code",
+    "app": "github"
+  },
+  {
+    "text": "TypeError: Cannot read properties of undefined (reading 'map')\n    at ProductList (webpack-internal:///./src/components/ProductList.tsx:24:31)\n    at renderWithHooks (react-dom.development.js:16305:18)\n    at mountIndeterminateComponent (react-dom.development.js:20074:13)",
+    "kind": "stacktrace-js",
+    "expect": "code",
+    "app": "chrome"
+  },
+  {
+    "text": "Traceback (most recent call last):\n  File \"/app/main.py\", line 42, in <module>\n    run()\n  File \"/app/main.py\", line 17, in run\n    total = sum(int(x) for x in rows)\nValueError: invalid literal for int() with base 10: 'abc'",
+    "kind": "stacktrace-python",
+    "expect": "code",
+    "app": "terminal"
+  },
+  {
+    "text": "Exception in thread \"main\" java.lang.NullPointerException: Cannot invoke \"String.length()\" because \"s\" is null\n\tat com.example.app.TextUtils.count(TextUtils.java:12)\n\tat com.example.app.Main.main(Main.java:8)",
+    "kind": "stacktrace-java",
+    "expect": "code",
+    "app": "terminal"
+  },
+  {
+    "text": "panic: runtime error: index out of range [3] with length 3\n\ngoroutine 1 [running]:\nmain.process(...)\n\t/home/dev/app/main.go:21\nmain.main()\n\t/home/dev/app/main.go:9 +0x1d\nexit status 2",
+    "kind": "stacktrace-go",
+    "expect": "code",
+    "app": "terminal"
+  },
+  {
+    "text": "error[E0382]: borrow of moved value: `s`\n --> src/main.rs:5:20\n  |\n3 |     let s = String::from(\"hi\");\n  |         - move occurs because `s` has type `String`\n4 |     take(s);\n  |          - value moved here\n5 |     println!(\"{}\", s);\n  |                    ^ value borrowed here after move",
+    "kind": "stacktrace-rust",
+    "expect": "code",
+    "app": "terminal"
+  },
+  {
+    "text": "src/api/client.ts:42:7 - error TS2322: Type 'string | undefined' is not assignable to type 'string'.\n  Type 'undefined' is not assignable to type 'string'.\n\n42       token: process.env.API_TOKEN,\n         ~~~~~",
+    "kind": "stacktrace-ts",
+    "expect": "code",
+    "app": "terminal"
+  },
+  {
+    "text": "npm ERR! code ERESOLVE\nnpm ERR! ERESOLVE unable to resolve dependency tree\nnpm ERR!\nnpm ERR! While resolving: web@0.1.0\nnpm ERR! Found: react@18.3.1\nnpm ERR! Could not resolve dependency:\nnpm ERR! peer react@\"^17.0.0\" from legacy-datepicker@2.4.0",
+    "kind": "npm-error",
+    "expect": "code",
+    "app": "terminal"
+  },
+  {
+    "text": "node:internal/modules/cjs/loader:1080\n  throw err;\n  ^\n\nError: Cannot find module 'express'\nRequire stack:\n- /app/server.js",
+    "kind": "stacktrace-js",
+    "expect": "code",
+    "app": "terminal"
+  },
+  {
+    "text": "NoMethodError (undefined method `name' for nil:NilClass):\n  app/controllers/users_controller.rb:12:in `show'",
+    "kind": "stacktrace-ruby",
+    "expect": "code",
+    "app": "terminal"
+  },
+  {
+    "text": "ValueError: invalid literal for int() with base 10: 'abc'",
+    "kind": "error-line",
+    "expect": "code",
+    "app": "terminal"
+  },
+  {
+    "text": "{\n  \"name\": \"web\",\n  \"private\": true,\n  \"scripts\": {\n    \"dev\": \"next dev\",\n    \"build\": \"next build\"\n  },\n  \"dependencies\": {\n    \"next\": \"15.0.3\",\n    \"react\": \"19.0.0\"\n  }\n}",
+    "kind": "json",
+    "expect": "code",
+    "app": "github"
+  },
+  {
+    "text": "{\"id\":42,\"email\":\"jane@example.com\",\"roles\":[\"admin\",\"editor\"],\"active\":true,\"lastLogin\":null}",
+    "kind": "json",
+    "expect": "code",
+    "app": "chrome"
+  },
+  {
+    "text": "{\"ok\": true}",
+    "kind": "json",
+    "expect": "not",
+    "app": "slack"
+  },
+  {
+    "text": "{\n  \"compilerOptions\": {\n    \"target\": \"ES2022\",\n    \"strict\": true,\n    \"moduleResolution\": \"bundler\"\n  }\n}",
+    "kind": "json",
+    "expect": "code",
+    "app": "docs-site"
+  },
+  {
+    "text": "DATABASE_URL=postgres://app:app@localhost:5432/app_dev\nREDIS_URL=redis://localhost:6379\nNODE_ENV=development\nPORT=3000",
+    "kind": "env",
+    "expect": "code",
+    "app": "slack"
+  },
+  {
+    "text": "[package]\nname = \"cli-tool\"\nversion = \"0.3.1\"\nedition = \"2021\"\n\n[dependencies]\nclap = { version = \"4\", features = [\"derive\"] }\nserde = \"1.0\"",
+    "kind": "toml",
+    "expect": "code",
+    "app": "github"
+  },
+  {
+    "text": "[tool.ruff]\nline-length = 100\nselect = [\"E\", \"F\", \"I\"]",
+    "kind": "toml",
+    "expect": "code",
+    "app": "github"
+  },
+  {
+    "text": "FROM node:20-alpine\nWORKDIR /app\nCOPY package*.json ./\nRUN npm ci --omit=dev\nCOPY . .\nEXPOSE 3000\nCMD [\"node\", \"server.js\"]",
+    "kind": "dockerfile",
+    "expect": "code",
+    "app": "github"
+  },
+  {
+    "text": "build:\n\tgo build -o bin/app ./cmd/app\n\ntest:\n\tgo test ./...\n\n.PHONY: build test",
+    "kind": "makefile",
+    "expect": "code",
+    "app": "github"
+  },
+  {
+    "text": "func (s *Store) Get(id string) (*Item, error) {\n\ts.mu.RLock()\n\tdefer s.mu.RUnlock()\n\titem, ok := s.items[id]\n\tif !ok {\n\t\treturn nil, ErrNotFound\n\t}\n\treturn item, nil\n}",
+    "kind": "go",
+    "expect": "code",
+    "app": "github"
+  },
+  {
+    "text": "#[derive(Debug, Clone)]\nstruct Point {\n    x: f64,\n    y: f64,\n}\n\nimpl Point {\n    fn dist(&self, o: &Point) -> f64 {\n        ((self.x - o.x).powi(2) + (self.y - o.y).powi(2)).sqrt()\n    }\n}",
+    "kind": "rust",
+    "expect": "code",
+    "app": "docs-site"
+  },
+  {
+    "text": "@RestController\npublic class UserController {\n    @GetMapping(\"/users/{id}\")\n    public User get(@PathVariable Long id) {\n        return repo.findById(id).orElseThrow();\n    }\n}",
+    "kind": "java",
+    "expect": "code",
+    "app": "stackoverflow"
+  },
+  {
+    "text": "var adults = people.Where(p => p.Age >= 18).OrderBy(p => p.Name).ToList();",
+    "kind": "csharp",
+    "expect": "code",
+    "app": "stackoverflow"
+  },
+  {
+    "text": "data class User(val id: Long, val name: String, val email: String?)",
+    "kind": "kotlin",
+    "expect": "code",
+    "app": "docs-site"
+  },
+  {
+    "text": "struct ContentView: View {\n    var body: some View {\n        Text(\"Hello, world!\")\n            .padding()\n    }\n}",
+    "kind": "swift",
+    "expect": "code",
+    "app": "docs-site"
+  },
+  {
+    "text": "<?php\n$users = $pdo->query('SELECT * FROM users')->fetchAll();\nforeach ($users as $u) {\n    echo $u['name'] . \"\\n\";\n}",
+    "kind": "php",
+    "expect": "code",
+    "app": "stackoverflow"
+  },
+  {
+    "text": "int main(void) {\n    for (int i = 0; i < 10; i++)\n        printf(\"%d\\n\", i);\n    return 0;\n}",
+    "kind": "c",
+    "expect": "code",
+    "app": "stackoverflow"
+  },
+  {
+    "text": "template <typename T>\nT clamp(T v, T lo, T hi) {\n    return v < lo ? lo : (v > hi ? hi : v);\n}",
+    "kind": "cpp",
+    "expect": "code",
+    "app": "stackoverflow"
+  },
+  {
+    "text": "type Props = { user: User; onLogout: () => void };\n\nexport function Navbar({ user, onLogout }: Props) {\n  return (\n    <nav className=\"flex items-center gap-4\">\n      <span>{user.name}</span>\n      <button onClick={onLogout}>Log out</button>\n    </nav>\n  );\n}",
+    "kind": "tsx",
+    "expect": "code",
+    "app": "github"
+  },
+  {
+    "text": "interface Order {\n  id: string;\n  items: LineItem[];\n  total: number;\n  status: 'pending' | 'paid' | 'shipped';\n}",
+    "kind": "ts",
+    "expect": "code",
+    "app": "docs-site"
+  },
+  {
+    "text": "items.filter(x => x.done).length",
+    "kind": "one-line-expression",
+    "expect": "not",
+    "app": "slack"
+  },
+  {
+    "text": "const [open, setOpen] = useState(false);",
+    "kind": "one-line-expression",
+    "expect": "code",
+    "app": "stackoverflow"
+  },
+  {
+    "text": "{todos.map(t => <TodoItem key={t.id} todo={t} />)}",
+    "kind": "one-line-expression",
+    "expect": "code",
+    "app": "github"
+  },
+  {
+    "text": "!function(e,t){\"object\"==typeof exports?module.exports=t():e.lib=t()}(this,function(){return{v:1}});",
+    "kind": "js-minified",
+    "expect": "code",
+    "app": "chrome"
+  },
+  {
+    "text": "useEffect(() => {\n  const id = setInterval(tick, 1000);\n  return () => clearInterval(id);\n}, []);",
+    "kind": "js",
+    "expect": "code",
+    "app": "stackoverflow"
+  },
+  {
+    "text": "query GetUser($id: ID!) {\n  user(id: $id) {\n    name\n    email\n  }\n}",
+    "kind": "graphql",
+    "expect": "code",
+    "app": "docs-site"
+  },
+  {
+    "text": "diff --git a/src/config.ts b/src/config.ts\nindex 3a1f2c4..9b8e7d1 100644\n--- a/src/config.ts\n+++ b/src/config.ts\n@@ -12,7 +12,7 @@ export const config = {\n   apiUrl: process.env.API_URL,\n-  timeout: 1000,\n+  timeout: 5000,\n   retries: 3,\n };",
+    "kind": "diff",
+    "expect": "code",
+    "app": "github"
+  },
+  {
+    "text": "- const timeout = 1000;\n+ const timeout = 5000;",
+    "kind": "diff",
+    "expect": "code",
+    "app": "github"
+  },
+  {
+    "text": "## Install\n\n```bash\nnpm install @acme/sdk\n```\n\nThen import the client and pass your API key.",
+    "kind": "markdown-fenced",
+    "expect": "code",
+    "app": "github"
+  },
+  {
+    "text": "You can use a dict comprehension for this:\n\n```python\ncounts = {word: text.count(word) for word in set(text.split())}\n```\n\nIt's O(n²) though, so use collections.Counter for big inputs.",
+    "kind": "markdown-fenced",
+    "expect": "code",
+    "app": "stackoverflow"
+  },
+  {
+    "text": "can someone explain why this loops forever?\n```\nwhile (i < 10) {\n  console.log(i)\n}\n```",
+    "kind": "markdown-fenced",
+    "expect": "code",
+    "app": "slack"
+  }
+]

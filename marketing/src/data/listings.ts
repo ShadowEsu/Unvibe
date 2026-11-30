@@ -10,6 +10,8 @@
  * - No hotlinked images (B1): every badge is a copy in public/badges, so a page view sends nothing to the directories.
  * - Every badge file is recorded in public/badges/BADGES.md with its source URL, fetch date and sha256 (B2).
  * - Remove a pending site in the next site PR if it rejects Unvibe or has not listed it within 14 days.
+ * - A live listing whose page states wrong facts about Unvibe is kept here with `hidden` (UM decides, 29 Nov audit), so
+ *   the site links neither it nor its badge. Delete `hidden` once the listing is corrected.
  */
 export type ListingStatus = "live" | "pending";
 
@@ -42,12 +44,15 @@ export interface Listing {
   /** YYYY-MM-DD (UTC) we submitted Unvibe (first100's LISTINGS-500.md). "Submitted to" names a site only once this is set
    *  (Security MUST-D20: the line is true only once we submit; D21: the date is recorded). */
   submitted?: string;
+  /** Why the site doesn't link this listing right now (wrong facts on its page). Omitted from the footer and /listed-on. */
+  hidden?: string;
 }
 
 export const LISTINGS: readonly Listing[] = [
   {
     site: "Smol Startup #1",
     status: "live",
+    hidden: "Its page says ⌘U, private Mac beta and Freemium (UM, 29 Nov)",
     href: "https://smolstartup.com/projects/unvibe",
     badges: [
       {
@@ -138,6 +143,7 @@ export const LISTINGS: readonly Listing[] = [
   {
     site: "vibecoding.app",
     status: "live",
+    hidden: "Its page shows old prices (Pro $15, Enterprise $500) and the wrong free allowance (UM, 29 Nov)",
     href: "https://vibecoding.app/tools/unvibe",
     badges: [
       {
@@ -151,7 +157,6 @@ export const LISTINGS: readonly Listing[] = [
     ],
   },
   { site: "ToolIndex on Replit", status: "live", href: "https://strategic-flow-audit.replit.app/directory/unvibe-185" },
-  { site: "AgentWork", status: "live", href: "https://agentwork.tools/product/unvibe" },
   { site: "ComingUp", status: "live", href: "https://www.comingup.io/p/unvibe" },
   { site: "AIToolsCapital", status: "live", href: "https://aitoolscapital.com/tools/unvibe" },
   { site: "AISO Tools", status: "live", href: "https://aisotools.com/tool/unvibe" },
@@ -164,16 +169,18 @@ export const LISTINGS: readonly Listing[] = [
   { site: "sideprojects.net", status: "live", href: "https://sideprojects.net/projects/unvibe" },
   { site: "Tiny Startups", status: "live", href: "https://www.tinystartups.com/startup/unvibe" },
   { site: "Indie Hackers", status: "live", href: "https://www.indiehackers.com/product/unvibe" },
-  { site: "DevHunt", status: "live", href: "https://devhunt.org/tool/unvibe" },
+  { site: "DevHunt", status: "live", hidden: "Its page says the license is open source (UM, 29 Nov)", href: "https://devhunt.org/tool/unvibe" },
   // Approved 12 Nov 04:39Z (first100, LIVE-LISTINGS); the listing links unvibe.site, so the href keeps its utm_source for their checker.
   { site: "Startup Fame", status: "live", href: "https://startupfa.me/s/unvibe?utm_source=unvibe.site" },
-  // Security 18 Nov: approved, free listing scheduled 29 Nov-4 Dec, so it stays under "Submitted to" until 4 Dec.
-  { site: "Dang.ai", status: "pending", href: "https://dang.ai", linkRequired: true, submitted: "2026-11-06" },
+  // Live 29 Nov, as scheduled (approved 18 Nov). Dang.ai's free listing requires a link to it from /listed-on, so keep this row.
+  { site: "Dang.ai", status: "live", href: "https://dang.ai/tool/unvibe-plain-english-code-explanation-ai" },
+  // Live 29 Nov (first100, LIVE-LISTINGS): a card on FounderTools.ai's shared tools page, not a page of its own.
+  { site: "FounderTools.ai", status: "live", href: "https://foundertools.ai/tools#tool-11d1a249-32f6-4389-95cd-05ec7c9049c9" },
 ];
 
 /** Badges of live listings (and of `badgeWhilePending` sites), shown in the footer on every page and on /listed-on. */
-export const listingBadges = LISTINGS.flatMap(({ site, status, href, badges = [], badgeWhilePending }) =>
-  status === "live" || badgeWhilePending
+export const listingBadges = LISTINGS.flatMap(({ site, status, href, badges = [], badgeWhilePending, hidden }) =>
+  (status === "live" || badgeWhilePending) && !hidden
     ? badges.map((badge, index) => ({
         name: index === 0 ? site : `${site} ${index + 1}`,
         href: badge.href ?? href,
@@ -186,7 +193,7 @@ export const listingBadges = LISTINGS.flatMap(({ site, status, href, badges = []
 );
 
 /** Live product listings, shown in the footer on every page. Origins are pinned by listings.test.ts. */
-export const listingLinks = LISTINGS.filter(({ status }) => status === "live").map(({ site, href }) => ({ name: site, href }));
+export const listingLinks = LISTINGS.filter(({ status, hidden }) => status === "live" && !hidden).map(({ site, href }) => ({ name: site, href }));
 
 /** Pending sites we have submitted to that require a link back while they review a listing: plain text under
  *  "Submitted to". A site we haven't submitted to yet (no date) isn't named, nor is one shown by its badge. */
