@@ -25,9 +25,9 @@ const PATH = "/vs/chatgpt";
  * about another product comes from its own public page, with an "as of" date).
  * Evidence: agents/unvibe-content/vs-chatgpt/competitor-facts.md (quotes, URLs, the date).
  */
-const CHECKED = "28 Nov 2026";
+const CHECKED = "29 Nov 2026";
 /** CHECKED as a date, for the Article data's dateModified: change the two together. */
-const CHECKED_ISO = "2026-11-28";
+const CHECKED_ISO = "2026-11-29";
 
 /** OpenAI's own pages: every sentence here about ChatGPT rests on one of these. */
 const SOURCES = [
@@ -43,6 +43,7 @@ const SOURCES = [
   { label: "temporary chat", href: "https://help.openai.com/en/articles/8914046-temporary-chat-in-chatgpt" },
   { label: "how your data is used", href: "https://help.openai.com/en/articles/5722486-how-your-data-is-used-to-improve-model-performance" },
   { label: "pricing", href: "https://chatgpt.com/pricing/" },
+  { label: "plan prices", href: "https://learn.chatgpt.com/docs/pricing" },
 ] as const;
 
 const title = "Unvibe vs ChatGPT for Explaining Code, Side by Side";
@@ -229,7 +230,7 @@ export default async function VsChatGptPage() {
             <>
               Content that Work with Apps reads becomes part of your chat history, saved in your account until you delete
               it; OpenAI says deleted chats are removed from its systems within 30 days, with exceptions for security or
-              legal reasons and for chats already de-identified. On Free, Go, Plus and Pro, OpenAI may use your content to
+              legal reasons and for chats already de-identified. On Free, Plus and Pro, OpenAI may use your content to
               train its models, and you can opt out by turning off Improve the model for everyone in Settings &gt; Data
               controls or in OpenAI&apos;s Privacy Portal. A temporary chat isn&apos;t saved to your
               account or used for training, though OpenAI may keep a copy for up to 30 days for safety.
