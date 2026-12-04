@@ -388,7 +388,7 @@ export default async function AlternativesAiCodeExplainersPage() {
           [
             "Your code",
             <>
-              On Free, Go, Plus and Pro, OpenAI may use your content to train its models unless you turn off Improve the model
+              On Free, Plus and Pro, OpenAI may use your content to train its models unless you turn off Improve the model
               for everyone in Settings. Code read from your Mac apps is saved in your chat history until you delete it.
             </>,
           ],
