@@ -4437,6 +4437,166 @@ rsync -avh --delete --exclude='node_modules/' --exclude='*.log' "$SRC" "$DEST"
       "`--delete` makes the backup match the source, even when the source is wrong. With an empty folder as the source, a `--delete` run removed every file in the backup and exited with code 0, as if all went well. Check SRC before a `--delete` run, keep the dry run and the yes prompt, and keep a second copy that the mirror never deletes from.",
   },
   {
+    id: "github-actions",
+    fileName: "test.yml",
+    published: "2026-11-29",
+    heading: "GitHub Actions",
+    title: "GitHub Actions workflows explained, line by line",
+    related: ["yaml", "npm-scripts", "package-lock", "bash"],
+    lead: "Paste a GitHub Actions workflow and Vibe explains it in plain English: when it runs, what each job and step does, where `${{ }}` values come from and which lines can break it.",
+    description:
+      "Paste a GitHub Actions workflow and get it explained in plain English. The sample tests a Node.js project on 2 versions for pushes and pull requests.",
+    sampleSummary: "A workflow file, .github/workflows/test.yml, that runs on pushes to main and on pull requests, and tests a small Node.js project with npm ci and npm test on Node.js 22 and 24.",
+    sample: `name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    strategy:
+      matrix:
+        node: [22, 24]
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: \${{ matrix.node }}
+          cache: npm
+      - run: npm ci
+      - run: npm test`,
+    shows: [
+      {
+        concept: "triggers",
+        text: "`on:` lists what starts the workflow: a push to main, and any pull request. A misspelled event doesn't stand out by eye, but actionlint stopped `pull_requests` with `unknown Webhook event \"pull_requests\"` and pointed at line 6.",
+      },
+      {
+        concept: "the job and the matrix",
+        text: "`runs-on: ubuntu-latest` picks the machine for the job, and `matrix` with `node: [22, 24]` makes 2 copies of it, one per version. `${{ matrix.node }}` reads the value for each copy. With a typo, `matrix.nodes`, actionlint said `property \"nodes\" is not defined in object type {node: number}` at line 18.",
+      },
+      {
+        concept: "uses and run",
+        text: "`uses:` runs a published action at a version tag: `actions/checkout@v7` gets the code and `actions/setup-node@v7` installs Node.js, with its settings under `with:`. `run:` steps are shell commands. The 2 here, `npm ci` and `npm test`, passed in the test folder on Node.js 25.7.0 rather than 22 and 24: the test reporter printed one dot for the 1 test, and the exit code was 0.",
+      },
+      {
+        concept: "indentation",
+        text: "YAML reads structure from spaces. With `with:` moved 2 spaces left, actionlint stopped with `could not parse as YAML: did not find expected '-' indicator` and pointed at line 14, `steps:`, not at line 17 where the change was. When a YAML error points somewhere odd, check the indentation of the lines under it.",
+      },
+    ],
+    notes: [
+      "No workflow ran on GitHub. actionlint 1.7.12, downloaded from its GitHub release and checked against the release's checksums, checked the file and printed nothing, exit code 0. In the run the file was .github/workflows/ci.yml, with the same contents. The job's commands ran with Node.js 25.7.0 and npm 11.10.1 on Linux in a test folder mounted at /home/dev/shop-api.",
+      "`npm ci` needs a lock file. Without package-lock.json it stopped with `npm error code EUSAGE` and said it can only install with an existing package-lock.json, so commit the lock file along with the workflow.",
+    ],
+    watchOut:
+      "A step that prints the pull request title looks harmless, but the title is pasted into the shell command before it runs, so whoever writes the title can add commands. With that step added before `npm ci`, actionlint flagged `\"github.event.pull_request.title\" is potentially untrusted` on line 20, the new step, and said to pass it through an environment variable instead.",
+  },
+  {
+    id: "go-panic",
+    fileName: "panic.txt",
+    sampleIsOutput: true,
+    published: "2026-11-29",
+    heading: "Go panics",
+    title: "Go panic: nil pointer dereference, explained",
+    related: ["go", "segmentation-fault", "json", "java-stack-trace"],
+    lead: "Paste a Go panic, such as invalid memory address or nil pointer dereference, and Vibe explains it in plain English: which value was nil, which line used it and how to read the goroutine trace that points there.",
+    description:
+      "Paste panic: runtime error: invalid memory address or nil pointer dereference and get it explained in plain English, free online. The sample is a Go crash.",
+    sampleSummary: "What Go 1.27.4 printed when a short inventory program ignored the error from loading a store.json that didn't exist, then read a field through the nil result: the panic, the signal line, the goroutine trace and go run's exit line. Nothing is left out.",
+    sample: `$ go run .
+panic: runtime error: invalid memory address or nil pointer dereference
+[signal SIGSEGV: segmentation violation code=0x1 addr=0x0 pc=0x521ac5]
+
+goroutine 1 [running]:
+main.main()
+	/home/dev/inventory/main.go:32 +0x25
+exit status 2`,
+    shows: [
+      {
+        concept: "the message",
+        text: "`invalid memory address or nil pointer dereference` means the code followed a pointer that was nil. The next line, starting `[signal SIGSEGV: segmentation violation`, says the same at the operating system's level: `addr=0x0`, address 0, is where a nil pointer points. `go run` printed `exit status 2`, the program's own exit code, and then ended with exit code 1 itself.",
+      },
+      {
+        concept: "the goroutine trace",
+        text: "`goroutine 1 [running]:` is the goroutine that crashed, here the main one, and under `main.main()` is the file and line, `/home/dev/inventory/main.go:32`: `item := store.Items[\"mug\"]`. `store` was nil because `loadStore` returned nil with an error, and `store, _ :=` threw the error away.",
+      },
+      {
+        concept: "the fix that worked",
+        text: "Checking the error first turned the panic into a message that names the problem: `load store: open store.json: no such file or directory`. With store.json in place, the same program printed `Mug: 12 in stock` with exit code 0. The fix also checks the map lookup with `item, ok :=`, because a missing key gives a nil item too.",
+      },
+      {
+        concept: "other nil values",
+        text: "With store.json present but no mug in it, the same panic pointed at `main.go:33`, the line that reads `item.Name`: the lookup returned nil. Inside a goroutine, the trace named `main.main.func1()` and added `created by main.main in goroutine 1` with the line that started it.",
+      },
+    ],
+    notes: [
+      "Run with Go 1.27.4 on Linux in a test folder mounted at /home/dev/inventory, which is why the paths start with `/home/dev/inventory`. On your computer they show where your own file is. Go was mounted at /usr/local/go, its usual install path.",
+      "Built with `go build` and run directly, the program printed the same panic and trace without the `exit status 2` line, and ended with exit code 2 itself.",
+    ],
+    watchOut:
+      "A `recover()` that prints a friendly line hides the cause. The program printed `something went wrong, please try again` with exit code 0 and no word about the missing store.json. Check the error that `loadStore` returns instead, as the fix does.",
+  },
+  {
+    id: "rust-borrow-errors",
+    fileName: "borrow-errors.txt",
+    sampleIsOutput: true,
+    published: "2026-11-29",
+    heading: "Rust borrow errors",
+    title: "Rust E0502 and E0382 borrow errors explained",
+    related: ["rust", "cpp", "c", "segmentation-fault"],
+    lead: "Paste a Rust borrow error, such as borrow of moved value, and Vibe explains it in plain English: which line borrowed or moved the value, which line used it afterward and which change keeps both working.",
+    description:
+      "Paste Rust borrow errors like E0502 and E0382, borrow of moved value, and get them explained in plain English, free online. The sample is a cargo build.",
+    sampleSummary: "What cargo and rustc 1.100.1 printed for a short shopping cart program that keeps a reference across a push and uses a vector after moving it: 2 errors with labeled source lines. Left out after them: E0382's notes, which suggest borrowing or cloning, and 3 closing lines ending `could not compile`.",
+    sample: `$ cargo run -q
+error[E0502]: cannot borrow \`cart\` as mutable because it is also borrowed as immutable
+  --> src/main.rs:23:5
+   |
+22 |     let first = &cart[0];
+   |                  ---- immutable borrow occurs here
+23 |     cart.push(Item { name: "Stickers".to_string(), cents: 300 });
+   |     ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^ mutable borrow occurs here
+24 |     println!("First item: {}", first.name);
+   |                                ---------- immutable borrow later used here
+
+error[E0382]: borrow of moved value: \`cart\`
+  --> src/main.rs:27:48
+   |
+18 |     let mut cart = vec![
+   |         -------- move occurs because \`cart\` has type \`Vec<Item>\`, which does not implement the \`Copy\` trait
+...
+26 |     apply_discount(cart, 10);
+   |                    ---- value moved here
+27 |     println!("Total after discount: {}", total(&cart));
+   |                                                ^^^^^ value borrowed here after move`,
+    shows: [
+      {
+        concept: "the message",
+        text: "`error[E0502]` says `cart` was borrowed to change it while another borrow of it was still in use, and `error[E0382]` says `cart` was used after it had been moved away. These are compile errors: the build ended with `could not compile` and exit code 101, so nothing ran.",
+      },
+      {
+        concept: "the 3 labels",
+        text: "Each error marks the lines that matter. For E0502: line 22, `immutable borrow occurs here`, where first points into the vector; line 23, `mutable borrow occurs here`, the push, which may move the vector's items to new memory; and line 24, `immutable borrow later used here`. The first borrow has to end before the push, or not be a borrow at all.",
+      },
+      {
+        concept: "the fix that worked",
+        text: "Copying the name out with `let first_name = cart[0].name.clone();` ends the borrow before the push, and `let cart = apply_discount(cart, 10);` keeps the vector the function hands back. The program printed `First item: Mug` and `Total after discount: 2700` with exit code 0.",
+      },
+      {
+        concept: "moved values",
+        text: "E0382's labels and notes give the cause: `move occurs because` cart is a `Vec<Item>`, which isn't Copy, and apply_discount's parameter says `this parameter takes ownership of the value`. `rustc --explain E0382` starts with `A variable was used after its contents have been moved elsewhere.`",
+      },
+    ],
+    notes: [
+      "Run with rustc and cargo 1.100.1 on Linux in a test folder mounted at /home/dev/cart. cargo prints paths from the project folder, such as `src/main.rs:23:5`, so yours start with your own file names.",
+      "With 2 `&mut cart` borrows in a row, rustc gave a third code, `error[E0499]`: cannot borrow cart as mutable more than once at a time, with labels on the `first mutable borrow occurs here` and the `second mutable borrow occurs here`.",
+    ],
+    watchOut:
+      "The compiler's own note suggests cloning, and following it compiles but changes the result. With `#[derive(Clone)]` and `apply_discount(cart.clone(), 10)`, the program printed `Total after discount: 3000` instead of 2700: the discount went to the copy, and the copy was thrown away. Keep the value the function returns.",
+  },
+  {
     id: "git-rebase",
     fileName: "git-rebase-todo",
     sampleIsOutput: true,
