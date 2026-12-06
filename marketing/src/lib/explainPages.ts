@@ -4864,6 +4864,150 @@ find . -name '*.log' | xargs ls -l`,
       "Plain `find | xargs rm` can delete the wrong file. In a folder with a file named keep and a file named `keep me.tmp`, `find . -name '*.tmp' | xargs rm -v` printed `removed './keep'`, then `cannot remove 'me.tmp'`. The .tmp file was still there and keep was gone. Use `-print0` with `-0` every time a command deletes or moves files.",
   },
   {
+    id: "nginx-502",
+    fileName: "bad-gateway.txt",
+    sampleIsOutput: true,
+    published: "2026-11-29",
+    heading: "nginx 502 errors",
+    title: "nginx 502 Bad Gateway: connect() failed, explained",
+    related: ["http-headers", "curl", "lsof", "systemd"],
+    lead: "Paste an nginx error log line, such as connect() failed (111: Connection refused), and Vibe explains it in plain English: which app nginx tried to reach, why it couldn't and how a 502 differs from a 504.",
+    description:
+      "Paste an nginx 502 Bad Gateway error log line and get it explained in plain English, free online. The sample is connect() failed: Connection refused.",
+    sampleSummary: "What a request to nginx 1.30.8 on port 8080 got when the API behind it, on port 3000, wasn't running: the status, nginx's 502 page and the line nginx wrote to its error log. The run printed all of it from one command line, with a separator line; here it is split into the 2 commands that print it.",
+    sample: `$ curl -s -o /tmp/body -w "HTTP %{http_code}\\n" http://localhost:8080/; cat /tmp/body
+HTTP 502
+<html>
+<head><title>502 Bad Gateway</title></head>
+<body>
+<center><h1>502 Bad Gateway</h1></center>
+<hr><center>nginx/1.30.8</center>
+</body>
+</html>
+$ cat logs/error.log
+2026/11/29 03:06:21 [error] 5#0: *1 connect() failed (111: Connection refused) while connecting to upstream, client: 127.0.0.1, server: localhost, request: "GET / HTTP/1.1", upstream: "http://127.0.0.1:3000/", host: "localhost:8080"`,
+    shows: [
+      {
+        concept: "the message",
+        text: "`connect() failed (111: Connection refused) while connecting to upstream` means nginx tried to open a connection to the app behind it, the upstream, and nothing was listening there. nginx then answered the visitor with `502 Bad Gateway`. The 502 page itself says nothing about why; the reason is only in the log.",
+      },
+      {
+        concept: "reading the line",
+        text: "After the time and `[error]`, the line says who asked and for what: `client: 127.0.0.1`, `request: \"GET / HTTP/1.1\"` and, most useful, `upstream: \"http://127.0.0.1:3000/\"`, the address from `proxy_pass`. Asking that address directly, curl got `Failed to connect to 127.0.0.1:3000`, so the problem was the app, not nginx.",
+      },
+      {
+        concept: "the fix that worked",
+        text: "Starting the API, which printed `orders api on 127.0.0.1:3000`, fixed it without touching nginx.conf: the same request got `HTTP 200` and `orders api ok`, and error.log stayed empty.",
+      },
+      {
+        concept: "502 or 504",
+        text: "When the API was running but took 5 seconds to answer, with `proxy_read_timeout 2s`, nginx gave up and answered `504 Gateway Time-out`, logging `upstream timed out (110: Connection timed out) while reading response header from upstream`. A 502 with connection refused means nothing answered; here, the 504 meant the app accepted the connection but answered too slowly.",
+      },
+    ],
+    notes: [
+      "Run with nginx 1.30.8, built from nginx.org's signed source as an ordinary user, and Node.js 25.7.0 on Linux, in a test folder mounted at /home/dev/site that nginx used as its prefix, on port 8080. The date and time at the start of each log line come from the run.",
+      "With `proxy_pass http://localhost:3000` and the API listening only on 127.0.0.1, the request still got `HTTP 200`, but error.log gained a refused connection to `upstream: \"http://[::1]:3000/\"`: nginx tried the IPv6 address for localhost first, then the next one.",
+    ],
+    watchOut:
+      "Raising timeouts doesn't help a 502 like this. With `proxy_connect_timeout 300s` and `proxy_read_timeout 300s`, nginx still answered `HTTP 502` at once, with the same `Connection refused` line: a refused connection fails immediately, so there is nothing to wait for.",
+  },
+  {
+    id: "postgres-errors",
+    fileName: "psql-error.txt",
+    sampleIsOutput: true,
+    published: "2026-11-29",
+    heading: "Postgres errors",
+    title: "relation \"users\" does not exist in Postgres",
+    related: ["sql", "prisma-schema", "supabase-rls", "sqlite"],
+    lead: "Paste a PostgreSQL error, such as relation \"users\" does not exist, and Vibe explains it in plain English: which table or row the database means, why it refused and what has to run first.",
+    description:
+      "Paste a PostgreSQL error like relation \"users\" does not exist or duplicate key value and get it explained in plain English. The sample is a psql seed run.",
+    sampleSummary: "What psql 19.0 printed when a seed script ran against a new database before the script that creates its table: the file and line, the error and the statement with a caret under the table name. Then the table list, which was empty. Nothing is left out.",
+    sample: `$ psql -X -q -h /tmp -U postgres -d shop -v ON_ERROR_STOP=1 -f seed.sql
+psql:seed.sql:3: ERROR:  relation "users" does not exist
+LINE 1: INSERT INTO users (email, name) VALUES
+                    ^
+$ psql -X -q -h /tmp -U postgres -d shop -v ON_ERROR_STOP=1 -c '\\dt'
+        List of tables
+ Schema | Name | Type | Owner 
+--------+------+------+-------
+(0 rows)`,
+    shows: [
+      {
+        concept: "the message",
+        text: "`ERROR:  relation \"users\" does not exist` means the database has no table, view or other relation called users that this query can see. `psql:seed.sql:3:` gives the file and the line where the statement ended, and the `^` under users in `LINE 1:` marks the name it couldn't find. With `ON_ERROR_STOP=1`, psql stopped there with exit code 3.",
+      },
+      {
+        concept: "what exists",
+        text: "`\\dt` listed `(0 rows)`: the database was empty, because schema.sql, the file that creates users, hadn't run yet. Schema and seed scripts have to run in that order.",
+      },
+      {
+        concept: "the fix that worked",
+        text: "Running schema.sql first and then seed.sql worked: the SELECT listed `ana@example.com` and `ben@example.com` as rows 1 and 2, with exit code 0.",
+      },
+      {
+        concept: "duplicate keys",
+        text: "Running seed.sql a second time failed differently: `duplicate key value violates unique constraint \"users_email_key\"`, with `DETAIL:  Key (email)=(ana@example.com) already exists.` The table existed now, and the `UNIQUE` on email refused a second Ana. Postgres named the constraint users_email_key: the table, the column, then key.",
+      },
+    ],
+    notes: [
+      "Run with PostgreSQL 19.0, built from postgresql.org's source as an ordinary user, on Linux, with a new database for each case and psql reading files from a test folder mounted at /home/dev/shop.",
+      "When schema.sql created the table as `\"Users\"`, with quotes and a capital U, the seed still failed with `relation \"users\" does not exist`, and `\\dt` listed `Users`. Postgres turns unquoted names to lower case, so users and \"Users\" are different tables.",
+    ],
+    watchOut:
+      "`ON CONFLICT DO NOTHING` makes the duplicate error go away by skipping the row. With Ana's name changed to Ana Silva in the seed, psql printed `INSERT 0 0`, nothing inserted, and the table still said `Ana`. If the seed is meant to update rows that already exist, that skip loses the change.",
+  },
+  {
+    id: "docker-build-error",
+    fileName: "build.log",
+    sampleIsOutput: true,
+    published: "2026-11-29",
+    heading: "docker build errors",
+    title: "docker build error: package-lock.json not found",
+    related: ["package-lock", "npm-error", "gitignore", "bash"],
+    lead: "Paste a failed docker build log, such as a COPY that ends in \"/package-lock.json\": not found, and Vibe explains it in plain English: which Dockerfile line failed, what the build could see and what to change.",
+    description:
+      "Paste a failed docker build log and get it explained in plain English, free online: COPY not found and npm ci errors. The sample is a BuildKit COPY error.",
+    sampleSummary: "What docker build 29.10.1 printed when the Dockerfile copied package-lock.json from a Node project that had never created one: the failing step, the Dockerfile lines around it and the final ERROR. BuildKit's 26 progress lines for steps #0 to #7, between the command and the summary, are left out.",
+    sample: `$ docker build -t orders-api .
+------
+ > [3/5] COPY package.json package-lock.json ./:
+------
+Dockerfile:3
+--------------------
+   1 |     FROM node:24-alpine
+   2 |     WORKDIR /app
+   3 | >>> COPY package.json package-lock.json ./
+   4 |     RUN npm ci --omit=dev
+   5 |     COPY . .
+--------------------
+ERROR: failed to build: failed to solve: failed to compute cache key: failed to calculate checksum of ref 6fg6i34s4m3zhrihtimzgv4io::lsg6xvneacm06m7rskbxr2yuk: "/package-lock.json": not found`,
+    shows: [
+      {
+        concept: "the message",
+        text: "`\"/package-lock.json\": not found` means a file named in a COPY wasn't in the build context, the folder given by the `.` at the end of `docker build -t orders-api .`. The `>>>` marks the line that failed, `COPY package.json package-lock.json ./`, and the path starts with a slash because it is relative to that folder, not to your disk. The id after `failed to calculate checksum of ref` changed between builds; ignore it.",
+      },
+      {
+        concept: "what the build sees",
+        text: "Listing the project with `ls -a` showed `Dockerfile`, `index.js` and `package.json`, and no lockfile: npm install had never run in this project, so there was nothing to copy.",
+      },
+      {
+        concept: "the fix that worked",
+        text: "`npm install --package-lock-only` created package-lock.json without installing anything locally. The same Dockerfile then built, and `docker run --rm orders-api` printed `orders api: unpaid orders expire after 900000 ms`, exit code 0. Commit the lockfile so the next build has it too.",
+      },
+      {
+        concept: "npm ci in a layer",
+        text: "With a lockfile that didn't list a dependency added later, the COPY passed and `RUN npm ci --omit=dev` failed inside the build: npm said package.json and package-lock.json weren't `in sync` and printed `Missing: dotenv@17.4.2 from lock file`. Docker only reports `did not complete successfully: exit code: 1`; the reason is in the npm lines above it.",
+      },
+    ],
+    notes: [
+      "Run with Docker 29.10.1 in rootless mode, buildx 0.39.1 and the node:24-alpine image on Linux, with the docker CLI in a test folder mounted at /home/dev/orders-api. BuildKit's timings, and the order its steps print in, changed between runs.",
+      "With package-lock.json in the folder but listed in .dockerignore, the build failed the same way, `\"/package-lock.json\": not found`, after a warning: `CopyIgnoredFile: Attempting to Copy file \"package-lock.json\" that is excluded by .dockerignore (line 3)`.",
+    ],
+    watchOut:
+      "Changing the line to `COPY package*.json ./` makes the COPY pass, because a wildcard that matches only package.json isn't an error. The build then failed 1 step later: npm ci stopped with `can only install with an existing package-lock.json`. The lockfile was still missing; the wildcard only moved the error.",
+  },
+  {
     id: "ps-aux",
     fileName: "ps-aux.txt",
     sampleIsOutput: true,
