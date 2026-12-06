@@ -3942,6 +3942,142 @@ create policy "update own todos" on todos
       "A view can quietly skip every policy. A view over todos, created by the table owner and granted to signed-in users, showed Sam his own todo and Ana's. After `alter view ... set (security_invoker = true)`, which needs Postgres 15 or later, the view applied the policies and Sam saw only his own.",
   },
   {
+    id: "java-nullpointerexception",
+    fileName: "npe.txt",
+    sampleIsOutput: true,
+    published: "2026-11-29",
+    heading: "Java null pointer errors",
+    title: "Java NullPointerException: Cannot invoke, explained",
+    related: ["java-stack-trace", "java", "kotlin", "csv"],
+    lead: "Paste a Java NullPointerException, such as Cannot invoke \"String.length()\", and Vibe explains it in plain English: which value was null, where it came from and what to do when it's missing.",
+    description:
+      "Paste a Java NullPointerException with a Cannot invoke message and get it explained in plain English, free online. The sample is a Map lookup that was null.",
+    sampleSummary: "What Java 25 printed when a shipping CLI looked up a country that had no entry in a Map of zones: the 2 labels printed before it, the helpful NullPointerException message, and the stack from the failing call down to main. Nothing is left out.",
+    sample: `$ javac -d out $(find src -name "*.java") && java -cp out com.example.shop.Main orders.csv
+A1041 US label width 18
+A1042 CA label width 23
+Exception in thread "main" java.lang.NullPointerException: Cannot invoke "String.length()" because "<local1>" is null
+	at com.example.shop.Shipping.labelWidth(Shipping.java:10)
+	at com.example.shop.Orders.lambda$printLabels$0(Orders.java:9)
+	at java.base/java.lang.Iterable.forEach(Iterable.java:75)
+	at com.example.shop.Orders.printLabels(Orders.java:7)
+	at com.example.shop.Main.main(Main.java:10)`,
+    shows: [
+      {
+        concept: "the message",
+        text: "`Cannot invoke \"String.length()\" because \"<local1>\" is null` says exactly what failed: the code called `length()` on a String variable that held null. The first stack line, `Shipping.labelWidth(Shipping.java:10)`, is the call, and A1043, the order after the 2 printed labels, is the row that triggered it.",
+      },
+      {
+        concept: "what <local1> means",
+        text: "`<local1>` is a local variable whose name wasn't compiled in: javac leaves local names out unless you pass -g. Built with `javac -g`, the same crash said `because \"zone\" is null`, pointing at `String zone = ZONES.get(country);`. `Map.get` returns null for a key it doesn't have, here DE.",
+      },
+      {
+        concept: "the fix that worked",
+        text: "Checking `containsKey` first and skipping the row printed `A1043 DE: no shipping zone, skipped` after the 2 labels, exit code 0. An order with no shipping zone is a real case to report, not a value to make up.",
+      },
+      {
+        concept: "unboxing",
+        text: "A Map of Integer weights failed the same way with no variable to name: `int grams = GRAMS.get(sku);` gave `Cannot invoke \"java.lang.Integer.intValue()\" because the return value of \"java.util.Map.get(Object)\" is null`. Java turns an Integer into an int by calling `intValue()`, and the missing CUP-07 entry was null.",
+      },
+    ],
+    notes: [
+      "Run with Eclipse Temurin 25.0.5.1 on Linux, compiled with javac into out/, in a test folder mounted at /home/dev/shipping.",
+      "Adding null to a String doesn't throw: printing `\"zone for \" + country + \": \" + zone` gave `zone for DE: null`. The exception comes when code uses the null itself, such as calling a method on it.",
+    ],
+    watchOut:
+      "`ZONES.getOrDefault(country, \"\")` stops the crash, but DE then got `A1043 DE label width 10`, a label sized for an empty zone name, with no error. The order still has no shipping zone; the default only hid it.",
+  },
+  {
+    id: "git-publickey",
+    fileName: "git-clone.txt",
+    sampleIsOutput: true,
+    published: "2026-11-29",
+    heading: "git SSH key errors",
+    title: "Permission denied (publickey) in git, explained",
+    related: ["ssh-config", "git-rebase", "git-log", "bash"],
+    lead: "Paste a git SSH error, such as Permission denied (publickey), and Vibe explains it in plain English: which keys ssh offered, why the server turned them down and how to add the right one.",
+    description:
+      "Paste a git Permission denied (publickey) or Could not read from remote repository error and get it explained in plain English. The sample is a git clone.",
+    sampleSummary: "What git 2.55 printed when a clone over SSH ran on a machine with no SSH key, against a test server that accepts only keys: the first-connection host key warning, ssh's refusal and git's own message. Nothing is left out.",
+    sample: `$ git clone ssh://git@localhost:2222/home/dev/srv/shop.git shop-copy
+Cloning into 'shop-copy'...
+Warning: Permanently added '[localhost]:2222' (ED25519) to the list of known hosts.
+git@localhost: Permission denied (publickey).
+fatal: Could not read from remote repository.
+
+Please make sure you have the correct access rights
+and the repository exists.`,
+    shows: [
+      {
+        concept: "the message",
+        text: "`git@localhost: Permission denied (publickey).` comes from ssh, not git: the server accepts only key logins, and this machine offered no key it knew. `fatal: Could not read from remote repository.` is git reporting that ssh failed; the repository was fine. A `git push -u origin main` from the same machine failed with the same lines, exit code 128.",
+      },
+      {
+        concept: "keys ssh tried",
+        text: "`ssh -v` lists every key file it looks for: `Will attempt key: /home/dev/.ssh/id_rsa` through id_ed25519 and newer types, then `No more authentication methods to try.` None of those files existed, so ssh had nothing to offer.",
+      },
+      {
+        concept: "the fix that worked",
+        text: "`ssh-keygen -q -t ed25519 -N '' -C laptop -f ~/.ssh/id_ed25519` made a key pair, and adding the public half, id_ed25519.pub, to the server's list of keys let the push through: `* [new branch]      main -> main`, exit code 0. On a Git host, that list is the SSH keys page in your account settings. (`-N ''` skips the passphrase for the test; leave it out and ssh-keygen asks for one.)",
+      },
+      {
+        concept: "a key with another name",
+        text: "A key the server did know, saved as `work_ed25519`, still got `Permission denied (publickey).`: ssh offered only the default file names that `ssh -v` listed. With `IdentityFile ~/.ssh/work_ed25519` under the Host entry in ~/.ssh/config, the same push went through.",
+      },
+    ],
+    notes: [
+      "Run with OpenSSH 10.6p1 and git 2.55.0 on Linux, against a test sshd on 127.0.0.1:2222 that accepts only keys, with the project in a folder mounted at /home/dev/shop. Nothing was sent to GitHub. The `Warning: Permanently added` line is ssh saving the server's host key on a first connection; the test config set StrictHostKeyChecking accept-new, so ssh saved it without asking.",
+      "A registered key with permissions 0644 was refused by ssh itself, with `WARNING: UNPROTECTED PRIVATE KEY FILE!`, `Permissions 0644 for '/home/dev/.ssh/id_ed25519' are too open.` and `This private key will be ignored.`, then the same `Permission denied (publickey).`",
+    ],
+    watchOut:
+      "Making a new key and pushing again changes nothing: after `ssh-keygen` the push still failed with `Permission denied (publickey).`, because the server had never seen the new public key. A key only works once its public half is added to the server or Git host.",
+  },
+  {
+    id: "python-attributeerror",
+    fileName: "attribute-error.txt",
+    sampleIsOutput: true,
+    published: "2026-11-29",
+    heading: "Python attribute errors",
+    title: "AttributeError: module has no attribute in Python",
+    related: ["python-traceback", "python", "requirements-txt", "json"],
+    lead: "Paste a Python AttributeError, such as module 'requests' has no attribute 'get', and Vibe explains it in plain English: which object Python looked in, why the name wasn't there and what to rename or check.",
+    description:
+      "Paste a Python AttributeError like module has no attribute or 'str' object has no attribute and get it explained in plain English. The sample is requests.py.",
+    sampleSummary: "What Python 3.14 printed when a script named requests.py imported requests: the script importing itself, the failing line with carets under requests.get, and the error with Python's rename hint. Nothing is left out.",
+    sample: `$ python3 requests.py
+Traceback (most recent call last):
+  File "/home/dev/weather/requests.py", line 1, in <module>
+    import requests
+  File "/home/dev/weather/requests.py", line 3, in <module>
+    reply = requests.get("http://127.0.0.1:8000/weather.json", timeout=5)
+            ^^^^^^^^^^^^
+AttributeError: module 'requests' has no attribute 'get' (consider renaming '/home/dev/weather/requests.py' if it has the same name as a library you intended to import)`,
+    shows: [
+      {
+        concept: "the message",
+        text: "`AttributeError: module 'requests' has no attribute 'get'` means Python found a module called requests, but not the library. The traceback shows `requests.py`, line 1, importing itself: Python looks in the script's own folder first, so `import requests` loaded this file. The hint says the same: `consider renaming '/home/dev/weather/requests.py'`.",
+      },
+      {
+        concept: "which file was imported",
+        text: "`requests.__file__` tells you which file Python imported. From the project folder the import ran the script again and failed; from /tmp it printed `/home/dev/weather/.venv/lib/python3.14/site-packages/requests/__init__.py`, the installed library.",
+      },
+      {
+        concept: "the fix that worked",
+        text: "Renaming the script to weather.py, with nothing else changed, let `import requests` find the library, and the script printed `Lisbon 18.5` from the test API, exit code 0.",
+      },
+      {
+        concept: "the wrong type",
+        text: "`AttributeError: 'str' object has no attribute 'append'` is the other common kind: the value isn't the type the code expects. The first product's tags were a list and printed `MUG-01 ['kitchen', 'spring-sale']`; the second had `\"tags\": \"clothing\"`, a string, and strings have no append.",
+      },
+    ],
+    notes: [
+      "Run with Python 3.14.7, pip 26.2.1 and requests 2.34.2 in a venv on Linux, in a test folder mounted at /home/dev/weather.",
+      "A script named json.py shadows the standard library the same way: `module 'json' has no attribute 'loads'`, with a hint that it `has the same name as the standard library module named 'json'`.",
+    ],
+    watchOut:
+      "Reinstalling the library doesn't help. `pip install -q --force-reinstall requests==2.34.2` ran without an error, and the script failed again with the same `has no attribute 'get'`: the installed copy was never the problem; the file named requests.py was.",
+  },
+  {
     id: "cors-error",
     fileName: "cors-error.txt",
     sampleIsOutput: true,
