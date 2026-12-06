@@ -3448,6 +3448,171 @@ model Post {
       "Changing this file doesn't change your database. The tables only change when you run a command such as `prisma migrate dev` or `prisma db push`, and your app's query code only changes when `prisma generate` runs. Before applying a migration, read the SQL it will run: making `name` required became `\"name\" TEXT NOT NULL`, which a table that already has users without a name can't hold.",
   },
   {
+    id: "js-not-a-function",
+    fileName: "report-error.txt",
+    sampleIsOutput: true,
+    published: "2026-11-29",
+    heading: "“is not a function” errors",
+    title: "TypeError: x is not a function in JavaScript",
+    related: ["js-typeerror", "javascript", "json", "http-headers"],
+    lead: "Paste a JavaScript error, such as TypeError: orders.map is not a function, and Vibe explains it in plain English: what the value really was, where it came from and why calling it failed.",
+    description:
+      "Paste a TypeError: x is not a function from Node.js or the browser and get it explained in plain English. The sample is .map on an API reply object.",
+    sampleSummary: "What Node.js 25 printed when a report script called .map on an API reply that was an object holding an orders array: the line with a caret, the error and the stack. The test API was started first; its command is left out.",
+    sample: `$ node report.js
+/home/dev/orders-report/report.js:4
+  return orders.map((o) => \`\${o.id}  \${o.customer.padEnd(8)} \${o.total.toFixed(2)}\`).join("\\n");
+                ^
+
+TypeError: orders.map is not a function
+    at renderOrders (/home/dev/orders-report/report.js:4:17)
+    at main (/home/dev/orders-report/report.js:10:15)
+    at process.processTicksAndRejections (node:internal/process/task_queues:104:5)
+
+Node.js v25.7.0`,
+    shows: [
+      {
+        concept: "the message",
+        text: "`TypeError: orders.map is not a function` means the code called `orders.map` as a function, but the value in orders had nothing called map. Arrays have one; this value wasn't an array. The caret and `report.js:4:17` mark the call. `at main (/home/dev/orders-report/report.js:10:15)` is the line that passed the value in; it came from `await res.json()` on line 9.",
+      },
+      {
+        concept: "what arrived",
+        text: "Logging the reply showed `object false [ 'page', 'total_pages', 'orders' ]`: an object, not an array, with the list one level down under orders. Paged APIs often wrap their list with page details like this.",
+      },
+      {
+        concept: "the fix that worked",
+        text: "Mapping over `body.orders` instead printed the 3 rows, starting with `A1041  Acme Co  120.50`, exit code 0.",
+      },
+      {
+        concept: "res.json",
+        text: "In a server written with plain `node:http`, `res.json(orders)` crashed with `TypeError: res.json is not a function` on the first request, and curl got `Empty reply from server`. `res.json` comes from Express; the response object in node:http doesn't have it.",
+      },
+    ],
+    notes: [
+      "Run with Node.js 25.7.0 on Linux, against Python's http.server serving api/orders.json on 127.0.0.1:8000, in a test folder mounted at /home/dev/orders-report.",
+      "`const formatTotal = require(\"./format\")` on a file ending in `module.exports = { formatTotal };` gave `TypeError: formatTotal is not a function`: require returned an object holding the function, not the function itself.",
+    ],
+    watchOut:
+      "Guarding with `Array.isArray(orders) ? orders : []` stops the crash, but the script then printed `0 orders` and an empty list, exit code 0. The 3 orders were still in the reply under orders; the guard hid them instead of reading them.",
+  },
+  {
+    id: "npm-eresolve",
+    fileName: "eresolve.txt",
+    sampleIsOutput: true,
+    published: "2026-11-29",
+    heading: "npm ERESOLVE errors",
+    title: "npm ERESOLVE unable to resolve dependency tree",
+    related: ["npm-error", "package-lock", "npm-scripts", "javascript"],
+    lead: "Paste an npm ERESOLVE error, such as unable to resolve dependency tree, and Vibe explains it in plain English: which package wants which version, why npm refused and what to upgrade.",
+    description:
+      "Paste an npm ERESOLVE peer dependency error and get it explained in plain English, free online. The sample is React 19 against a React 18 peer range.",
+    sampleSummary: "What npm 11 printed when a React 19 app depended on react-helmet-async 1.3.0, whose peer range stops at React 18: what npm found, the dependency it couldn't satisfy and the flags it suggests. Nothing is left out.",
+    sample: `$ npm install --no-audit --no-fund
+npm error code ERESOLVE
+npm error ERESOLVE unable to resolve dependency tree
+npm error
+npm error While resolving: storefront@1.0.0
+npm error Found: react@19.3.1
+npm error node_modules/react
+npm error   react@"19.3.1" from the root project
+npm error
+npm error Could not resolve dependency:
+npm error peer react@"^16.6.0 || ^17.0.0 || ^18.0.0" from react-helmet-async@1.3.0
+npm error node_modules/react-helmet-async
+npm error   react-helmet-async@"1.3.0" from the root project
+npm error
+npm error Fix the upstream dependency conflict, or retry
+npm error this command with --force or --legacy-peer-deps
+npm error to accept an incorrect (and potentially broken) dependency resolution.
+npm error
+npm error
+npm error For a full report see:
+npm error /home/dev/.npm/_logs/2026-11-29T11_18_17_427Z-eresolve-report.txt
+npm error A complete log of this run can be found in: /home/dev/.npm/_logs/2026-11-29T11_18_17_427Z-debug-0.log`,
+    shows: [
+      {
+        concept: "the message",
+        text: "`ERESOLVE unable to resolve dependency tree` means npm couldn't find one set of versions that satisfies every package. Read it in two halves: `Found: react@19.3.1` is what the project asks for, and `peer react@\"^16.6.0 || ^17.0.0 || ^18.0.0\" from react-helmet-async@1.3.0` is what that package says it works with. 19 isn't in that range.",
+      },
+      {
+        concept: "the peer range",
+        text: "`npm view react-helmet-async@1.3.0 peerDependencies` printed the same React 18 ceiling, and asking for the latest release showed `version = '3.2.0'` with `^19.0.0` added to its peer range. The way out is a release that supports your React, not a flag.",
+      },
+      {
+        concept: "the fix that worked",
+        text: "Pinning 3.2.0 installed cleanly, `added 5 packages`, and `npm ls react` showed one react, `react@19.3.1 deduped`. One code change came with it: under React 19 the title rendered inside the html, `helmetContext.helmet` was undefined and the old line crashed with `Cannot read properties of undefined (reading 'title')`. Reading the title from the html printed `title in the html: true`, exit code 0.",
+      },
+      {
+        concept: "npm ci in CI",
+        text: "After an install with --legacy-peer-deps, a clean `npm ci` on the lockfile it wrote, the way a CI job runs it, failed with `ERESOLVE could not resolve`, the same peer range and `Conflicting peer dependency: react@18.3.1`. The flag only helped the install that used it.",
+      },
+    ],
+    notes: [
+      "Run with Node.js 25.7.0 and npm 11.10.1 on Linux, against registry.npmjs.org, in a test folder mounted at /home/dev/storefront. The two log file names at the end carry the time of the run.",
+      "`npm install --force` also finished, `added 13 packages`, after printing `npm warn using --force Recommended protections disabled.` and `npm warn ERESOLVE overriding peer dependency` twice, once for react and once for react-dom.",
+    ],
+    watchOut:
+      "`--legacy-peer-deps` makes the install pass, `added 13 packages`, and the page even rendered here. But `npm ls` then reported `invalid: react@19.3.1` with `npm error code ELSPROBLEMS`. The flag skips the check; the conflict is still there, and the next clean `npm ci` hits it.",
+  },
+  {
+    id: "react-hydration-error",
+    fileName: "hydration-error.txt",
+    sampleIsOutput: true,
+    published: "2026-11-29",
+    heading: "React hydration errors",
+    title: "Hydration failed: server and client didn't match",
+    related: ["react-useeffect", "javascript", "html", "typescript"],
+    lead: "Paste a React hydration error, such as \"Hydration failed because the server rendered HTML didn't match the client\", and Vibe explains it in plain English: what the server sent, what the browser rendered and which line of your component made them differ.",
+    description:
+      "Paste a hydration error like Hydration failed because the server rendered text didn't match and get it explained in plain English. The sample is a Next.js page.",
+    sampleSummary: "What headless Chromium 159 reported when a Next.js 16 page, rendered on a server set to UTC, loaded in a browser set to New York time: React's hydration error, its list of causes and the tree with the mismatched text. Left out of the box: the test harness's `pageerror:` label before the first line, 10 lines of Next.js's own components between the first `...` and `<Home>`, and the closing `...` lines.",
+    sample: `Hydration failed because the server rendered text didn't match the client. As a result this tree will be regenerated on the client. This can happen if a SSR-ed Client Component used:
+
+- A server/client branch \`if (typeof window !== 'undefined')\`.
+- Variable input such as \`Date.now()\` or \`Math.random()\` which changes each time it's called.
+- Date formatting in a user's locale which doesn't match the server.
+- External changing data without sending a snapshot of it along with the HTML.
+- Invalid HTML tag nesting.
+
+It can also happen if the client has a browser extension installed which messes with the HTML before React loaded.
+
+https://react.dev/link/hydration-mismatch
+
+  ...
+                      <Home>
+                        <main>
+                          <h1>
+                          <TimeZoneNote>
+                            <p className="note">
++                             America/New_York
+-                             UTC
+                              ...`,
+    shows: [
+      {
+        concept: "the message",
+        text: "`Hydration failed because the server rendered text didn't match the client` means the HTML the server sent and React's first render in the browser disagreed, so React threw away that part and built it again in the browser, as `this tree will be regenerated on the client` says. The bullet list after it is React's own list of usual causes, not a diagnosis of your page.",
+      },
+      {
+        concept: "reading the diff",
+        text: "The tree at the end is the path to the mismatch. In the full message, 10 lines above `<Home>`, such as `InnerLayoutRouter`, are Next.js's own components; yours start at `<Home>`, then `<main>`, `<TimeZoneNote>` and `<p className=\"note\">`. The `+` line is what the browser rendered, America/New_York, and the `-` line is what the server sent, UTC. The server's HTML was `Times are shown in <!-- -->UTC<!-- -->.`",
+      },
+      {
+        concept: "the fix that worked",
+        text: "Reading the time zone in `useEffect` makes the first render match on both sides. The server sent `your time zone`, the browser's first render matched it, and then the effect filled in the zone: no error was printed, and the page ended with `Times are shown in America/New_York.`",
+      },
+      {
+        concept: "the HTML form",
+        text: "When the component returned nothing on the server, with `if (typeof window === \"undefined\") return null;`, the message said `server rendered HTML didn't match the client` and the diff showed an element instead of text: `<p className=\"note\">` in the browser where the server had `<ul>` next. That branch is the first cause in React's list.",
+      },
+    ],
+    notes: [
+      "Run with Next.js 16.4.6, React 19.3.1 and Node.js 25.7.0 on Linux. The server ran in a test folder mounted at /home/dev/orders with its time zone set to UTC, and the page opened in headless Chromium 159 with the browser's time zone set to America/New_York.",
+      "A production build, `next build` and then `next start`, printed only `Minified React error #418` with a link to react.dev, and the page still ended with the New York time zone after React rebuilt it. The dev server gives the full message and the diff.",
+    ],
+    watchOut:
+      "`suppressHydrationWarning` on the paragraph made the error disappear and left the wrong text: the page still said `Times are shown in UTC.` to a browser in New York, because React kept the server's text where the warning was suppressed. It hides the message, not the mismatch.",
+  },
+  {
     id: "tailwind",
     fileName: "PlanCard.jsx",
     published: "2026-11-06",
