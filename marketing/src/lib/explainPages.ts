@@ -5380,6 +5380,153 @@ LBB0_4:
       "The function you're looking for may not be in the assembly at all. With `sum` and a `main` that calls it in one file, `-O1` turned `main` into 2 instructions, `mov w0, #16` and `ret`: the compiler worked out the total of 3, 5, -2 and 10 itself, and nothing calls `sum`, though it is still in the file. In the x86-64 build, a gdb breakpoint on `sum` never stopped, and the program exited with 16. At `-O0`, `main` calls `sum`.",
   },
   {
+    id: "js-reduce-empty-array",
+    fileName: "invoice-totals.txt",
+    sampleIsOutput: true,
+    published: "2026-11-29",
+    heading: "JS reduce errors",
+    title: "Reduce of empty array with no initial value",
+    related: ["javascript", "typescript", "js-typeerror", "json"],
+    lead: "Paste a JavaScript reduce error, such as Reduce of empty array with no initial value, and Vibe explains it in plain English: which array was empty, what the starting value does and how to add one.",
+    description:
+      "Paste a JavaScript reduce TypeError and get it explained in plain English. The sample is an invoice total that crashes on a draft with no line items.",
+    sampleSummary: "What Node.js 25 printed when a billing script added up 3 invoices with map and reduce and the third, a draft, had no line items: 2 totals, then the TypeError and the line it points at. Nothing is left out.",
+    sample: `$ node totals.js
+INV-101: 95.00
+INV-102: 120.00
+file:///home/dev/billing/totals.js:10
+    .reduce((sum, amount) => sum + amount);
+     ^
+
+TypeError: Reduce of empty array with no initial value
+    at Array.reduce (<anonymous>)
+    at file:///home/dev/billing/totals.js:10:6
+    at ModuleJob.run (node:internal/modules/esm/module_job:430:25)
+    at async node:internal/modules/esm/loader:639:26
+    at async asyncRunEntryPointWithESMLoader (node:internal/modules/run_main:101:5)
+
+Node.js v25.7.0`,
+    shows: [
+      {
+        concept: "the message",
+        text: "The first 2 invoices printed, then `Reduce of empty array with no initial value` at totals.js line 10, the reduce call. Draft INV-103 has no items, so map handed reduce an empty list, exit code 1.",
+      },
+      {
+        concept: "the starting value",
+        text: "Without a starting value, reduce uses the first item as the sum. `[5, 7].reduce(add)` gave 12 and `[5].reduce(add)` gave 5, but an empty list has no first item, so `[].reduce(add)` threw. `[].reduce(add, 0)` returned 0.",
+      },
+      {
+        concept: "the fix that worked",
+        text: "Passing 0 as the second argument, `.reduce((sum, amount) => sum + amount, 0)`, gives every invoice a starting total. The run printed `INV-103: 0.00`, exit code 0.",
+      },
+      {
+        concept: "objects need it too",
+        text: "Reducing the item objects directly, with no starting value, used the first item, an object, as the sum: `INV-101: [object Object]15` and `INV-102: { price: 120, qty: 1 }`, then the same crash on INV-103. The starting value also sets what type the result is.",
+      },
+    ],
+    notes: [
+      "Run with Node.js 25.7.0 on Linux in a test folder mounted at /home/dev/billing, with no packages installed.",
+      "Math.max has the same blind spot without an error: `Math.max(...[])` returned `-Infinity`, which would then print as a total. Check for an empty list before using the result.",
+    ],
+    watchOut:
+      "Optional chaining before reduce guards against items being null or undefined, not empty. An empty array still has a reduce method, and the run stopped with the same `Reduce of empty array with no initial value` after the first 2 invoices.",
+  },
+  {
+    id: "js-shallow-copy",
+    fileName: "settings-draft.txt",
+    sampleIsOutput: true,
+    published: "2026-11-29",
+    heading: "JS shallow copies",
+    title: "Spread copies are shallow: why the original changed",
+    related: ["javascript", "typescript", "json", "react-useeffect"],
+    lead: "Paste a JavaScript object copy that changes the original, such as a copy made with spread, and Vibe explains it in plain English: which parts spread copies, which it shares and how to copy all of it.",
+    description:
+      "Paste JavaScript code where editing a copy changes the original and get it explained in plain English. The sample is a settings draft built with spread.",
+    sampleSummary: "What Node.js 25 printed when a settings editor copied the saved settings with { ...saved }, edited the draft and printed both before saving: each field, then whether the nested parts are shared. Nothing is left out.",
+    sample: `$ node edit-settings.js
+After editing the draft, before saving:
+  theme                draft=dark      saved=light
+  notifications.email  draft=false     saved=false
+  notifications.sms    draft=false     saved=false
+  tags                 draft=beta,vip  saved=beta,vip
+draft.notifications === saved.notifications: true
+draft.tags === saved.tags: true`,
+    shows: [
+      {
+        concept: "what happened",
+        text: "Theme kept its saved value, `saved=light`, but turning off email in the draft turned it off in saved as well, and the vip tag shows in both, `saved=beta,vip`, although nothing was saved. No error, exit code 0.",
+      },
+      {
+        concept: "one level deep",
+        text: "The spread makes a new outer object and copies each property's value. A string like theme is copied, but notifications and tags hold objects, so the copy points at the same objects: `draft.notifications === saved.notifications: true`.",
+      },
+      {
+        concept: "the fix that worked",
+        text: "`structuredClone(saved)` copied both nested parts too. Saved kept `saved=true` for email and `saved=beta` for tags, and both identity checks printed false.",
+      },
+      {
+        concept: "nesting the spread",
+        text: "Spreading notifications as well, `{ ...saved, notifications: { ...saved.notifications } }`, fixed email, `saved=true`, but tags were still shared: `draft.tags === saved.tags: true`. Every nested level needs its own copy.",
+      },
+    ],
+    notes: [
+      "Run with Node.js 25.7.0 on Linux in a test folder mounted at /home/dev/settings, with no packages installed.",
+      "Copying through JSON, with JSON.stringify and then JSON.parse, turned a Date into a string: `typeof copy.updatedAt` was string, while structuredClone kept a Date.",
+    ],
+    watchOut:
+      "`Object.assign({}, saved)` copies one level, the same as spread. The run printed the same lines as the bug: `saved=false` for email and `saved=beta,vip` for tags.",
+  },
+  {
+    id: "js-temporal-dead-zone",
+    fileName: "server-start.txt",
+    sampleIsOutput: true,
+    published: "2026-11-29",
+    heading: "the temporal dead zone",
+    title: "Cannot access before initialization, explained",
+    related: ["javascript", "typescript", "js-typeerror", "npm-error"],
+    lead: "Paste a JavaScript ReferenceError, such as Cannot access 'config' before initialization, and Vibe explains it in plain English: which line ran too early, why let and const work this way and how to reorder it.",
+    description:
+      "Paste a JavaScript Cannot access before initialization error and get it explained in plain English. The sample is a server that starts before its config exists.",
+    sampleSummary: "What Node.js 25 printed when server.js called startServer() on line 1 and declared const config on line 3: the line that read config, the ReferenceError and the stack. Nothing is left out.",
+    sample: `$ node server.js
+file:///home/dev/orders-api/server.js:6
+  console.log(\`\${config.name} listening on port \${config.port}\`);
+                 ^
+
+ReferenceError: Cannot access 'config' before initialization
+    at startServer (file:///home/dev/orders-api/server.js:6:18)
+    at file:///home/dev/orders-api/server.js:1:1
+    at ModuleJob.run (node:internal/modules/esm/module_job:430:25)
+    at async node:internal/modules/esm/loader:639:26
+    at async asyncRunEntryPointWithESMLoader (node:internal/modules/run_main:101:5)
+
+Node.js v25.7.0`,
+    shows: [
+      {
+        concept: "the message",
+        text: "`Cannot access 'config' before initialization` points at server.js line 6, inside startServer, and the stack shows the call came from line 1. The function existed already, but line 3, where config gets its value, had not run yet, exit code 1.",
+      },
+      {
+        concept: "let, const and var",
+        text: "Before its line runs, a var reads as undefined, while a let or const throws. The run printed `undefined undefined` for an undeclared name and a var, then stopped with `Cannot access 'l' before initialization` at `typeof l`, so typeof doesn't protect you here.",
+      },
+      {
+        concept: "the fix that worked",
+        text: "Moving `startServer();` to the end of the file, after the const, printed `orders-api listening on port 3000`. A function declaration can sit anywhere; the call has to run after config gets its value.",
+      },
+      {
+        concept: "circular imports",
+        text: "The same error came from 2 modules that import each other. db.js imports logger.js, so logger.js runs first and reads pool before db.js has set it: `Cannot access 'pool' before initialization` at logger.js line 3.",
+      },
+    ],
+    notes: [
+      "Run with Node.js 25.7.0 on Linux in a test folder mounted at /home/dev/orders-api, with no packages installed.",
+      "Classes behave like let: `new Invoice()` above `class Invoice {}` stopped with `Cannot access 'Invoice' before initialization`.",
+    ],
+    watchOut:
+      "Changing const to var stops the ReferenceError but not the bug. A var config exists early as undefined, so the run failed 1 step later with `Cannot read properties of undefined (reading 'name')`, exit code 1.",
+  },
+  {
     id: "git-merge-conflict",
     fileName: "shipping.js",
     sampleIsOutput: true,
