@@ -3662,6 +3662,166 @@ https://react.dev/link/hydration-mismatch
       "Classes put together from pieces silently do nothing. `bg-${color}-500` looks fine in the code and produced no CSS at all, so the element just had no background. Write the full class name for every option, for example a map from `red` to `bg-red-500`, so Tailwind can find each one.",
   },
   {
+    id: "python-nonetype",
+    fileName: "none-error.txt",
+    sampleIsOutput: true,
+    published: "2026-11-29",
+    heading: "Python NoneType errors",
+    title: "'NoneType' object is not subscriptable in Python",
+    related: ["python-traceback", "python", "csv", "regex"],
+    lead: "Paste a Python NoneType error, such as 'NoneType' object is not subscriptable, and Vibe explains it in plain English: which value was None, where the None came from and how to get the real value back.",
+    description:
+      "Paste a Python 'NoneType' object is not subscriptable or has no attribute error and get it explained in plain English. The sample is a missing return.",
+    sampleSummary: "What Python 3.14 printed when an order report looked up prices in what load_prices returned, and load_prices had no return line: each call from main down to the lookup, `~` and `^` marks under the failing code, and the error. Nothing is left out.",
+    sample: `$ python3 report.py
+Traceback (most recent call last):
+  File "/home/dev/shop-report/report.py", line 21, in <module>
+    main()
+    ~~~~^^
+  File "/home/dev/shop-report/report.py", line 18, in main
+    print(order["id"], order_total(order, prices))
+                       ~~~~~~~~~~~^^^^^^^^^^^^^^^
+  File "/home/dev/shop-report/report.py", line 12, in order_total
+    return sum(prices[item["sku"]] * item["qty"] for item in order["items"])
+  File "/home/dev/shop-report/report.py", line 12, in <genexpr>
+    return sum(prices[item["sku"]] * item["qty"] for item in order["items"])
+               ~~~~~~^^^^^^^^^^^^^
+TypeError: 'NoneType' object is not subscriptable`,
+    shows: [
+      {
+        concept: "the message",
+        text: "`TypeError: 'NoneType' object is not subscriptable` means code used square brackets on None, Python's value for nothing. In the last frame the `~` marks sit under `prices` and the `^` marks under the lookup, so prices was None. Python names the None, not the reason; the reason is wherever prices came from.",
+      },
+      {
+        concept: "where None came from",
+        text: "prices came from `load_prices(\"prices.csv\")`. Listing every def and return showed `4:def load_prices(path):` with no return before the next function, and a Python function without a return gives back None. The dict it built was thrown away.",
+      },
+      {
+        concept: "the fix that worked",
+        text: "Adding `return prices` at the end of load_prices made the report print `A1041 43.0`: 2 mugs at 12.50 and a tee at 18.00, exit code 0.",
+      },
+      {
+        concept: "no match",
+        text: "`re.match` also returns None, when the line doesn't match. Here `TEE-03 x 1` had a space the pattern didn't allow, so after `MUG-01 2` printed, `m.group(1)` failed with `AttributeError: 'NoneType' object has no attribute 'group'`. Check for None and report the line that didn't match.",
+      },
+    ],
+    notes: [
+      "Run with Python 3.14.7 on Linux, in a test folder mounted at /home/dev/shop-report.",
+      "`orders.sort(key=lambda o: o[1], reverse=True)` assigned to largest gave the same `TypeError: 'NoneType' object is not subscriptable` at `largest[0]`: list.sort() sorts in place and returns None, while sorted() returns a new list.",
+    ],
+    watchOut:
+      "Guarding order_total with `if not prices:` and `return 0` stops the crash, and the report printed `A1041 0`, exit code 0: a 43.00 order totalled as nothing. The guard hides the None instead of fixing the missing return.",
+  },
+  {
+    id: "sql-syntax-error",
+    fileName: "migrate-error.txt",
+    sampleIsOutput: true,
+    published: "2026-11-29",
+    heading: "SQL syntax errors",
+    title: "SQL syntax error at or near \"user\", explained",
+    related: ["sql", "sqlite", "prisma-schema", "supabase-rls"],
+    lead: "Paste a SQL syntax error, such as syntax error at or near \"user\", and Vibe explains it in plain English: which word the database stopped at, why it isn't allowed there and what to change.",
+    description:
+      "Paste a Postgres syntax error at or near or a SQLite near: syntax error and get it explained in plain English. The sample is a node-postgres migration.",
+    sampleSummary: "What node-postgres 8.23.1 printed when a migration created a table with a column named user: the error, the stack, and the fields Postgres 19 sent back, including code 42601 and the position. Left out: the 4 lines Node.js prints above the error and its version line at the end.",
+    sample: `$ node migrate.js
+error: syntax error at or near "user"
+    at /home/dev/shop/node_modules/pg/lib/client.js:694:17
+    at process.processTicksAndRejections (node:internal/process/task_queues:104:5)
+    at async migrate (/home/dev/shop/migrate.js:8:5) {
+  length: 93,
+  severity: 'ERROR',
+  code: '42601',
+  detail: undefined,
+  hint: undefined,
+  position: '54',
+  internalPosition: undefined,
+  internalQuery: undefined,
+  where: undefined,
+  schema: undefined,
+  table: undefined,
+  column: undefined,
+  dataType: undefined,
+  constraint: undefined,
+  file: 'scan.l',
+  line: '1211',
+  routine: 'scanner_yyerror'
+}`,
+    shows: [
+      {
+        concept: "the message",
+        text: "`syntax error at or near \"user\"` means Postgres stopped reading the SQL at the word user. It is a reserved word, standing for the current database role, so it can't be a bare column name. `code: '42601'` is Postgres's code for any syntax error, and `position: '54'` counts characters from the start of the SQL to where user begins.",
+      },
+      {
+        concept: "finding the line",
+        text: "psql read the same file and showed the line instead of a character count: `LINE 3:     user text NOT NULL,` with a caret under user, exit code 3. Running a migration file through psql once shows where a driver's position points.",
+      },
+      {
+        concept: "the fix that worked",
+        text: "Renaming the column to customer and removing the comma after the last column made it run: `orders table ready`, and `\\d orders` listed customer, total and created_at.",
+      },
+      {
+        concept: "SQLite",
+        text: "SQLite words the same kind of error the other way round: `sqlite3.OperationalError: near \")\": syntax error`. There the column names were fine and the problem was the comma after the last column, so the parser met the closing bracket where it expected another column.",
+      },
+    ],
+    notes: [
+      "Run with PostgreSQL 19.0 (built from source as an ordinary user), node-postgres 8.23.1 and Node.js 25.7.0, and with Python 3.14.7 and SQLite 3.53.4, on Linux in a test folder mounted at /home/dev/shop. Each Postgres case started from a new database.",
+      "With user renamed but the trailing comma left in, Postgres moved on to the next problem: `syntax error at or near \")\"` at `position: '164'`. A file with 2 mistakes reports them one at a time.",
+    ],
+    watchOut:
+      "Quoting the name as `\"user\"` lets the table be created, but every query then has to quote it too. `SELECT user, total FROM orders` returned `postgres` on both rows, the name of the database role, not the customers; only `SELECT \"user\", total` returned `acme` and `globex`.",
+  },
+  {
+    id: "nextjs-window-undefined",
+    fileName: "next-dev.log",
+    sampleIsOutput: true,
+    published: "2026-11-29",
+    heading: "Next.js window errors",
+    title: "ReferenceError: window is not defined in Next.js",
+    related: ["react-useeffect", "javascript", "html", "npm-scripts"],
+    lead: "Paste a Next.js server error, such as ReferenceError: window is not defined, and Vibe explains it in plain English: why a client component renders on the server first, which line touched the browser and where to move it.",
+    description:
+      "Paste a Next.js ReferenceError: window is not defined or localStorage error and get it explained in plain English. The sample is a cart reading storage.",
+    sampleSummary: "What next dev 16.4.6 printed when a client component read window.localStorage while rendering on the server: the error, the file and line, a code frame with a caret, and the error digest. Startup lines and request timing are left out.",
+    sample: `$ npx next dev
+⨯ ReferenceError: window is not defined
+    at Cart (app/cart.js:4:28)
+  2 |
+  3 | export default function Cart() {
+> 4 |   const saved = JSON.parse(window.localStorage.getItem("cart") ?? "[]");
+    |                            ^
+  5 |   return <p className="cart">{saved.length} items in your cart</p>;
+  6 | }
+  7 | {
+  digest: '1959684099'
+}`,
+    shows: [
+      {
+        concept: "the message",
+        text: "`ReferenceError: window is not defined` means code used window where there is none. The page came back `HTTP 500` because Next.js renders every component on the server first, including ones marked `\"use client\"`, and Node.js has no browser window. `at Cart (app/cart.js:4:28)` and the caret mark the read.",
+      },
+      {
+        concept: "where it runs",
+        text: "A `console.log` in the same component printed `Cart is rendering, window is undefined` in the next dev terminal: that render ran on the server. \"use client\" means the component also runs in the browser, not that it runs only there.",
+      },
+      {
+        concept: "the fix that worked",
+        text: "Moving the read into `useEffect`, which runs only in the browser after the page loads, gave `HTTP 200`. With 2 items saved, the browser showed `2 items in your cart` after a reload, and next dev logged no error.",
+      },
+      {
+        concept: "ssr: false",
+        text: "Loading the cart through next/dynamic with `{ ssr: false }` in the page, which is a server component, didn't compile. Next.js rejected it, ending with `Please move it into a Client Component.`, and the page returned `HTTP 500`.",
+      },
+    ],
+    notes: [
+      "Run with Next.js 16.4.6 (Turbopack), React 19.3.1 and Node.js 25.7.0 on Linux, with next dev in a test folder mounted at /home/dev/shop and Chromium 159 as the browser.",
+      "Calling `localStorage.getItem` without `window.` in front gave a different error on Node.js 25: `TypeError: localStorage.getItem is not a function`, with a warning that `--localstorage-file` `was provided without a valid path`. Node.js 25 has a localStorage of its own, so this error never mentions window.",
+    ],
+    watchOut:
+      "A `typeof window === \"undefined\"` guard stops the crash, but then the server rendered 0 items and the browser 2, so React threw `Hydration failed because the server rendered text didn't match the client` and rebuilt the tree. The page ended up right, after an error in the console.",
+  },
+  {
     id: "sql-joins",
     fileName: "joins.sql",
     published: "2026-11-06",
