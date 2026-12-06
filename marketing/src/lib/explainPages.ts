@@ -5542,6 +5542,142 @@ $ kill 1643167`,
       "`kill $(lsof -t -i :3000)` can stop more than the server. `lsof -t -i :3000` printed 2 PIDs, the server's and the client's, because the client had a connection to port 3000. If that client is your browser, kill sends it the signal too. Add `-sTCP:LISTEN` to get only the server.",
   },
   {
+    id: "python-generator-exhaustion",
+    fileName: "import-orders.txt",
+    sampleIsOutput: true,
+    published: "2026-11-29",
+    heading: "Python generators",
+    title: "Why a Python generator is empty the second time",
+    related: ["python", "python-traceback", "csv", "asyncio"],
+    lead: "Paste a Python loop that finds nothing the second time, such as a second pass over a generator, and Vibe explains it in plain English: why generators run once, what list() changes and when to keep one.",
+    description:
+      "Paste Python code where a generator comes back empty the second time and get it explained in plain English. The sample is an import that imports 0 orders.",
+    sampleSummary: "What Python 3.14 printed when an import script read 4 orders through a generator, checked every order in one loop and imported them in a second: the 4 checks, then 0 orders imported. Nothing is left out.",
+    sample: `$ python3 import_orders.py
+  checked order 1042: qty 2
+  checked order 1043: qty 1
+  checked order 1044: qty 3
+  checked order 1045: qty 1
+Checked: 0 orders with a bad quantity
+Importing:
+Imported 0 orders, 0 units`,
+    shows: [
+      {
+        concept: "what happened",
+        text: "The check loop printed all 4 orders, then `Imported 0 orders, 0 units` with no error, exit code 0. read_orders is a generator: the first loop pulled every row out of it, and the second loop found it already finished.",
+      },
+      {
+        concept: "one pass only",
+        text: "A generator hands out each value once and keeps no copy. `list(squares)` gave `[0, 1, 4]` the first time and `[]` the second, and `next(squares, \"used up\")` returned the fallback.",
+      },
+      {
+        concept: "the fix that worked",
+        text: "`orders = list(read_orders(\"orders.csv\"))` reads the rows once into a list, which can be looped over any number of times. Both loops saw all 4 orders: `Imported 4 orders, 7 units`.",
+      },
+      {
+        concept: "sum, then max",
+        text: "The same thing happens with 2 calls on one generator expression. `sum(quantities)` used up the generator and printed `Total units: 7`, so `max(quantities)` on the next line got nothing and stopped with `max() iterable argument is empty`, exit code 1.",
+      },
+    ],
+    notes: [
+      "Run with Python 3.14.7 on Linux in a test folder mounted at /home/dev/orders-import, with no packages installed.",
+      "A generator can't report its size ahead of time: `len()` on one stopped with `object of type 'generator' has no len()`. Count while looping, or make a list first.",
+    ],
+    watchOut:
+      "Giving the generator a second name, `to_import = orders`, doesn't copy it. Both names point at the same generator, so the import loop still printed `Imported 0 orders, 0 units`.",
+  },
+  {
+    id: "python-list-aliasing",
+    fileName: "seat-map.txt",
+    sampleIsOutput: true,
+    published: "2026-11-29",
+    heading: "Python list of lists",
+    title: "Python list of lists: why every row changes",
+    related: ["python", "python-traceback", "json", "csv"],
+    lead: "Paste a Python grid where one change shows up in every row, such as a seat map built with *, and Vibe explains it in plain English: why the rows are one list and how to build separate ones.",
+    description:
+      "Paste Python code where changing one row of a list of lists changes them all and get it explained in plain English. The sample is a theater seat map.",
+    sampleSummary: "What Python 3.14 printed when a box-office script built a 3 by 5 seat map with [[\".\"] * 5] * 3 and booked seat A3: the map, the booked count and how many separate row lists exist. Nothing is left out.",
+    sample: `$ python3 seats.py
+Seat map after booking A3:
+  1 2 3 4 5
+A . . X . .
+B . . X . .
+C . . X . .
+Booked seats: 3
+Different row lists: 1`,
+    shows: [
+      {
+        concept: "what happened",
+        text: "Booking A3 marked seat 3 in rows A, B and C, and the count says `Booked seats: 3`. No error, exit code 0; the last line, `Different row lists: 1`, is the clue.",
+      },
+      {
+        concept: "one list, 3 times",
+        text: "Multiplying the outer list repeats a reference to the same inner list. `rows[0] is rows[1]` printed True, and setting one item gave `[[9, 0], [9, 0], [9, 0]]`.",
+      },
+      {
+        concept: "the fix that worked",
+        text: "A comprehension, `[[\".\"] * SEATS for _ in range(ROWS)]`, builds a new row on each pass. Only A3 was booked, `Booked seats: 1`, with `Different row lists: 3`.",
+      },
+      {
+        concept: "dict.fromkeys too",
+        text: "dict.fromkeys with a list does the same: every key got one shared list, and adding ana to A's waitlist printed `{'A': ['ana'], 'B': ['ana'], 'C': ['ana']}`.",
+      },
+    ],
+    notes: [
+      "Run with Python 3.14.7 on Linux in a test folder mounted at /home/dev/box-office, with no packages installed.",
+      "`[0] * 3` on its own is fine: numbers can't be changed in place, so `row[0] = 9` replaces one item and gave `[9, 0, 0]`. The trap is `*` on a list that holds lists.",
+    ],
+    watchOut:
+      "Wrapping the row in list(), `[list([\".\"] * SEATS)] * ROWS`, looks like it makes copies, but list() runs once, before the multiplication. The map still showed X in every row and `Different row lists: 1`.",
+  },
+  {
+    id: "python-mutable-default",
+    fileName: "make-orders.txt",
+    sampleIsOutput: true,
+    published: "2026-11-29",
+    heading: "Python mutable defaults",
+    title: "Python mutable defaults: why lists carry over",
+    related: ["python", "python-traceback", "pyproject-toml", "json"],
+    lead: "Paste a Python function with a list default, such as items=[], and Vibe explains it in plain English: why every call shares one list, when Python creates it and the None pattern that fixes it.",
+    description:
+      "Paste a Python function whose list default keeps old values and get it explained in plain English. The sample is 3 orders that end up sharing one cart.",
+    sampleSummary: "What Python 3.14 printed when make_orders.py built an order for 3 customers with build_order(customer, item, items=[]): each new order, then all 3 at the end. Nothing is left out.",
+    sample: `$ python3 make_orders.py
+new order for ana: ['mug']
+new order for ben: ['mug', 'tee']
+new order for cho: ['mug', 'tee', 'cap']
+All orders at the end:
+  ana: ['mug', 'tee', 'cap']
+  ben: ['mug', 'tee', 'cap']
+  cho: ['mug', 'tee', 'cap']
+Same list in every order: True`,
+    shows: [
+      {
+        concept: "what happened",
+        text: "The new order for ben already held ana's mug, `['mug', 'tee']`, and by the end all 3 orders listed `['mug', 'tee', 'cap']`. `Same list in every order: True`, and nothing failed, exit code 0.",
+      },
+      {
+        concept: "created once",
+        text: "Python builds the default list once, when it runs the def line, and stores it on the function. `build_order.__defaults__` was `([],)` before 2 more calls and `(['pen', 'cup'],)` after them.",
+      },
+      {
+        concept: "the fix that worked",
+        text: "`items=None` with `if items is None:` and a new list inside creates a fresh list on every call. Each order kept only its own item, and `Same list in every order: False`.",
+      },
+      {
+        concept: "dataclasses refuse it",
+        text: "A dataclass won't accept a list default at all: `items: list = []` stopped at import with `mutable default <class 'list'> for field items is not allowed: use default_factory`. The message names the way out, default_factory.",
+      },
+    ],
+    notes: [
+      "Run with Python 3.14.7 on Linux in a test folder mounted at /home/dev/shop, with no packages installed.",
+      "Every default is computed once, including a timestamp: with `at=time.time()`, a call 1.1 seconds later returned the same time, and the comparison printed True.",
+    ],
+    watchOut:
+      "`items=list()` looks like it makes a new list per call, but list() also runs once, on the def line. The output matched the bug: every order ended with `['mug', 'tee', 'cap']`.",
+  },
+  {
     id: "segmentation-fault",
     fileName: "scores-crash.txt",
     sampleIsOutput: true,
