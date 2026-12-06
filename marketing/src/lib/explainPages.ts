@@ -5111,6 +5111,153 @@ WantedBy=default.target`,
       "`Restart=on-failure` gives up on a service that keeps crashing. With `RestartSec=0` and the app crashing each time it came back, systemd restarted it 4 times, refused the 5th with `Start request repeated too quickly` and left it failed, with nothing on port 8040. This file doesn't set a limit, so systemd's defaults applied: 5 starts in 10 seconds (`StartLimitBurst=` and `StartLimitIntervalSec=`). After fixing the cause, `systemctl --user reset-failed notes-api` clears that state so you can start it right away.",
   },
   {
+    id: "js-async-foreach",
+    fileName: "send-confirmations.txt",
+    sampleIsOutput: true,
+    published: "2026-11-29",
+    heading: "async forEach loops",
+    title: "Async forEach: why the loop doesn't wait",
+    related: ["javascript", "typescript", "asyncio", "js-typeerror"],
+    lead: "Paste a JavaScript loop with await inside, such as forEach with an async callback, and Vibe explains it in plain English: why the loop doesn't wait, what runs first and which loop to use instead.",
+    description:
+      "Paste a JavaScript forEach with an async callback and get it explained in plain English. The sample is a mailer that closes before any email is sent.",
+    sampleSummary: "What Node.js 25 printed when a script sent 3 order confirmations with orders.forEach(async ...) and then closed the mailer: the 3 sends starting, the count, the mailer closing, then the error from the first send that resumed. Nothing is left out.",
+    sample: `$ node send-confirmations.js
+Sending confirmations for 3 orders
+  sending order 1042
+  sending order 1043
+  sending order 1044
+Sent 0 of 3
+mailer closed
+file:///home/dev/shop/mailer.js:8
+    if (this.closed) throw new Error(\`mailer is closed, could not email order \${order.id}\`);
+                           ^
+
+Error: mailer is closed, could not email order 1042
+    at Mailer.send (file:///home/dev/shop/mailer.js:8:28)
+    at runNextTicks (node:internal/process/task_queues:65:5)
+    at listOnTimeout (node:internal/timers:567:9)
+    at process.processTimers (node:internal/timers:541:7)
+    at async file:///home/dev/shop/send-confirmations.js:13:3
+
+Node.js v25.7.0`,
+    shows: [
+      {
+        concept: "what happened",
+        text: "forEach started all 3 sends, `sending order 1042` to 1044, and moved on without waiting for any of them, so the next line printed `Sent 0 of 3` and the mailer closed. 20 ms later the first send resumed, found the mailer closed and threw `mailer is closed, could not email order 1042`, exit code 1.",
+      },
+      {
+        concept: "what forEach returns",
+        text: "forEach ignores what its callback returns. An async callback returns a promise, and forEach drops it: calling forEach with an async callback gave `undefined`, while map kept the promises, `[ Promise { 1 }, Promise { 2 } ]`.",
+      },
+      {
+        concept: "the fix that worked",
+        text: "`for (const order of orders)` with `await mailer.send(order)` inside waits for each email before starting the next. Every order was emailed, then `Sent 3 of 3`, then the mailer closed, exit code 0.",
+      },
+      {
+        concept: "all at once",
+        text: "Promise.all over orders.map also waits, but starts the 3 sends together: all 3 sending lines came first, then the 3 emailed lines, then `Sent 3 of 3`. Use it when the sends don't depend on each other.",
+      },
+    ],
+    notes: [
+      "Run with Node.js 25.7.0 on Linux in a test folder mounted at /home/dev/shop. mailer.js stands in for an email API; each send waits 20 ms, so the order of events is the same on every run.",
+      "Node stopped the whole process because nothing was waiting on the promise that failed. An unhandled rejection like this ends a Node.js process by default.",
+    ],
+    watchOut:
+      "Putting await in front of orders.forEach looks like it should wait, but forEach returns undefined, and awaiting undefined finishes at once. The output was the same as before: `Sent 0 of 3`, then `mailer is closed, could not email order 1042`, exit code 1.",
+  },
+  {
+    id: "js-nullish-coalescing",
+    fileName: "checkout-total.txt",
+    sampleIsOutput: true,
+    published: "2026-11-29",
+    heading: "JavaScript ?? vs ||",
+    title: "JavaScript ?? vs ||: keeping zero and false",
+    related: ["javascript", "typescript", "json", "js-typeerror"],
+    lead: "Paste a JavaScript default written with ||, such as discountPercent || 10, and Vibe explains it in plain English: which values || throws away, why 0 and false count as missing and when ?? fits.",
+    description:
+      "Paste JavaScript code that sets defaults with || and get it explained in plain English. The sample is a checkout that turns a 0% discount into 10%.",
+    sampleSummary: "What Node.js 25 printed for a checkout whose settings.json says no discount (0), no gift wrap (false) and free shipping (0), read with || defaults: the 2 cart lines and the totals. Nothing is left out.",
+    sample: `$ node checkout.js
+Mug  2 x  12.50
+Tee  1 x  18.00
+Subtotal       43.00
+Discount 10%   -4.30
+Gift wrap       3.00
+Shipping        4.99
+Total          46.69`,
+    shows: [
+      {
+        concept: "the wrong total",
+        text: "settings.json says 0% discount, no gift wrap and free shipping, yet the checkout took 10% off, added a 3.00 gift wrap fee and charged 4.99 shipping, for 46.69 instead of 43.00. Nothing failed: exit code 0.",
+      },
+      {
+        concept: "what || keeps",
+        text: "`||` takes the right side whenever the left is falsy, and 0, false and an empty string are all falsy: `0 || 10` gave 10 and `false || true` gave true. `??` steps in only for null and undefined: `0 ?? 10` gave 0 and `false ?? true` gave false.",
+      },
+      {
+        concept: "the fix that worked",
+        text: "With `??` in place of `||` in the 3 defaults, the settings stayed as written: `Discount  0%`, no gift wrap, no shipping and a total of 43.00.",
+      },
+      {
+        concept: "defaults still work",
+        text: "`??` still fills in what's missing. With discountPercent left out of settings.json, the default applied and the checkout printed `Discount 10%`, while gift wrap and shipping stayed at 0.",
+      },
+    ],
+    notes: [
+      "Run with Node.js 25.7.0 on Linux in a test folder mounted at /home/dev/shop, with no packages installed.",
+      "`??` can't be mixed with || or && without parentheses. With `settings.discountPercent ?? settings.legacyDiscount || 10` in checkout.js, Node stopped before printing anything: `SyntaxError: Unexpected token '||'`. Write `(a ?? b) || c` or `a ?? (b || c)`.",
+    ],
+    watchOut:
+      "Rewriting the defaults as ternaries, `settings.discountPercent ? settings.discountPercent : 10`, tests truthiness the same way `||` does. The output matched the bug line for line: 10% off, 3.00 gift wrap, 4.99 shipping, total 46.69.",
+  },
+  {
+    id: "js-numeric-sort",
+    fileName: "sorted-totals.txt",
+    sampleIsOutput: true,
+    published: "2026-11-29",
+    heading: "JS number sorting",
+    title: "JavaScript sort numbers: why 100 comes before 25",
+    related: ["javascript", "typescript", "json", "js-typeerror"],
+    lead: "Paste a JavaScript sort that puts numbers in the wrong order, such as totals.sort(), and Vibe explains it in plain English: why sort compares text, what a comparator returns and which one to write.",
+    description:
+      "Paste a JavaScript sort() that orders numbers wrong and get it explained in plain English. The sample is an order report where 100 sorts before 25.",
+    sampleSummary: "What Node.js 25 printed for a report that sorted 5 order totals with totals.sort() and listed them smallest first: the list and the smallest and largest it picked. Nothing is left out.",
+    sample: `$ node report.js
+Order totals, smallest first:
+  1. 100
+  2. 25
+  3. 250
+  4. 40
+  5. 9.5
+Smallest: 100
+Largest: 9.5`,
+    shows: [
+      {
+        concept: "the wrong order",
+        text: "The list starts at `1. 100` and ends at `5. 9.5`, so the report called 100 the smallest order and 9.5 the largest. sort() with no argument doesn't fail: it sorted, only not by size, exit code 0.",
+      },
+      {
+        concept: "what sort compares",
+        text: "Without a compare function, sort turns each value into text and orders the text. `\"100\" < \"25\"` is true because 1 comes before 2, while `100 < 25` is false, and `[100, 25, 9.5].sort()` came back as `[ 100, 25, 9.5 ]`.",
+      },
+      {
+        concept: "the fix that worked",
+        text: "`totals.sort((a, b) => a - b)` compares the numbers: a negative result puts a first, a positive one puts b first. The list ran 9.5, 25, 40, 100, 250, with `Smallest: 9.5` and `Largest: 250`.",
+      },
+      {
+        concept: "objects and toSorted",
+        text: "For objects, compare the field: `orders.toSorted((a, b) => b.total - a.total)` put order 1046, 250, first. toSorted returns a new array, so the run printed `orders[0] is still order 1042`; plain sort reorders the original array.",
+      },
+    ],
+    notes: [
+      "Run with Node.js 25.7.0 on Linux in a test folder mounted at /home/dev/shop, with the 5 totals written into report.js and no packages installed.",
+      "Names with numbers in them need a numeric compare: plain toSorted gave `[ 'item1', 'item10', 'item2' ]`, and localeCompare with `{ numeric: true }` gave `[ 'item1', 'item2', 'item10' ]`.",
+    ],
+    watchOut:
+      "A comparator that returns `a > b` gives true or false instead of a number, and sort can't order by that. The list came back in its original order, 25, 100, 9.5, 40, 250: `Smallest: 25` was wrong, while `Largest: 250` happened to look right.",
+  },
+  {
     id: "terraform",
     fileName: "main.tf",
     published: "2026-11-08",
