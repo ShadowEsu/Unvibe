@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import Image from "next/image";
 import Link from "next/link";
+import { ExplainByLanguage } from "@/components/paper/ExplainParts";
 import { InstallBox } from "@/components/paper/InstallBox";
 import { MacBuildLinks } from "@/components/paper/BetaInstall";
 import { faqItems } from "@/data/faq";
@@ -123,6 +124,8 @@ export default function CodeExplainerMacPage() {
           downloads are on the <Link className="paper-text-link" href="/beta">download page</Link>.
         </p>
       </section>
+
+      <ExplainByLanguage />
     </article>
   );
 }
