@@ -2,7 +2,7 @@ import { useEffect, useRef, useState, useCallback } from 'react';
 import { createRoot } from 'react-dom/client';
 import { RichText } from '../shared/richText';
 
-type Phase = 'idle' | 'consent' | 'thinking' | 'streaming' | 'done' | 'error';
+type Phase = 'idle' | 'thinking' | 'streaming' | 'done' | 'error';
 
 function App() {
   const [phase, setPhase] = useState<Phase>('idle');
@@ -27,12 +27,6 @@ function App() {
     return () => ro.disconnect();
   }, [phase]);
 
-  // Listen for first-run consent notice from main
-  useEffect(() => {
-    window.unvibe.onInstantConsentNeeded(() => {
-      setPhase('consent');
-    });
-  }, []);
 
   // Auto-scroll body as content streams
   useEffect(() => {
@@ -103,24 +97,6 @@ function App() {
 
   if (phase === 'idle') return null;
 
-  if (phase === 'consent') {
-    return (
-      <div className="instant" ref={rootRef}>
-        <div className="instant__head">
-          <span className="instant__status">Instant explain</span>
-          <button className="instant__close" onClick={dismiss} aria-label="Dismiss">&#x2715;</button>
-        </div>
-        <div className="instant__consent">
-          <p>When you select code in an editor, Unvibe reads it on this computer. If it looks like code, it is sent to the AI for an explanation that appears here.</p>
-          <p>Turn this off any time in Settings, under "Explain automatically".</p>
-          <div className="instant__consent-actions">
-            <button className="instant__btn instant__btn--primary" onClick={() => window.unvibe.instantConsent()}>Got it</button>
-            <button className="instant__btn" onClick={dismiss}>Turn off</button>
-          </div>
-        </div>
-      </div>
-    );
-  }
 
   return (
     <div className="instant" ref={rootRef}>

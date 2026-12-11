@@ -91,19 +91,12 @@ export function showInstantPanel(code: string, sourceApp: string): void {
     points: true,
   };
 
-  const consented = settings().all().instantExplainConsented;
-
-  // Once the renderer reports ready, either show consent or start streaming.
+  // Once the renderer reports ready, start streaming.
   const onReady = (_e: Electron.IpcMainEvent): void => {
     if (!win || win.isDestroyed() || !session) return;
     win.showInactive();
-    if (!consented) {
-      // First run: show the one-time consent notice instead of the explanation.
-      win.webContents.send('instant:consent');
-    } else {
-      initWidget(win, session, { autoStart: true });
-      void runReview(win, session, { level: session.level });
-    }
+    initWidget(win, session, { autoStart: true });
+    void runReview(win, session, { level: session.level });
   };
   ipcMain.once('instant:ready', onReady);
 
@@ -164,15 +157,4 @@ export function fitInstantHeight(contentHeight: number): void {
   const h = Math.max(MIN_H, Math.min(MAX_H, Math.round(contentHeight)));
   const bounds = win.getBounds();
   win.setBounds({ x: bounds.x, y: bounds.y, width: bounds.width, height: h });
-}
-
-/**
- * The user acknowledged the instant explain consent notice. Set the flag and start the
- * explanation that was deferred.
- */
-export function consentInstantExplain(): void {
-  settings().set({ instantExplainConsented: true });
-  if (!win || win.isDestroyed() || !session) return;
-  initWidget(win, session, { autoStart: true });
-  void runReview(win, session, { level: session.level });
 }

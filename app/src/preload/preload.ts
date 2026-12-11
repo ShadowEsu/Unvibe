@@ -188,18 +188,10 @@ const api = {
   instantDismiss: () => ipcRenderer.send('instant:dismiss'),
   instantExpand: () => ipcRenderer.send('instant:expand'),
   instantFitHeight: (height: number) => ipcRenderer.send('instant:fitHeight', height),
-  /** The user acknowledged the one-time instant explain consent notice. */
-  instantConsent: () => ipcRenderer.send('instant:consent'),
   onInstantTheme: (cb: (theme: 'light' | 'dark') => void) => {
     const listener = (_e: Electron.IpcRendererEvent, theme: 'light' | 'dark') => cb(theme);
     ipcRenderer.on('instant:theme', listener);
     return () => ipcRenderer.removeListener('instant:theme', listener);
-  },
-  /** Main sends this when the first-run consent notice should be shown. */
-  onInstantConsentNeeded: (cb: () => void) => {
-    const listener = () => cb();
-    ipcRenderer.on('instant:consent', listener);
-    return () => ipcRenderer.removeListener('instant:consent', listener);
   },
 
   // permissions
