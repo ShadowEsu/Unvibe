@@ -79,6 +79,8 @@ export interface PanelState {
   confirmAfterAgree: boolean;
   /** Linux: the confirm sheet shows the last highlighted text (PRIMARY), which may be from earlier. */
   confirmFromHighlight: boolean;
+  /** A link (not the IDE bridge) started this review: the confirm sheet names the source (Security F16). */
+  confirmFromLink: boolean;
   /** Who Explain sends the code to, for the confirm sheet (Security U10). */
   providerName: string;
   /** The answer is the short default (2 to 4 sentences), so "More detail" is offered under it. */
@@ -123,6 +125,7 @@ export function freshState(): PanelState {
     agreedJustNow: false,
     confirmAfterAgree: false,
     confirmFromHighlight: false,
+    confirmFromLink: false,
     providerName: CONSENT_PROVIDERS.unvibe,
     short: false,
     detail: NO_DETAIL,
@@ -194,6 +197,7 @@ export function reduceEvent(s: PanelState, ev: WidgetEvent): PanelState {
         confirmAfterConsent: Boolean(ev.confirm),
         confirmAfterAgree: Boolean(ev.confirm) && s.agreedJustNow,
         confirmFromHighlight: ev.confirmFrom === 'highlight',
+        confirmFromLink: ev.confirmFrom === 'link',
         providerName: ev.providerName,
         level: ev.level,
       };
