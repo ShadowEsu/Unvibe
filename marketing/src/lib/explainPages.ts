@@ -5000,6 +5000,145 @@ tar -xzf site-backup.tar.gz -C ~/restore my-site/package.json`,
       "Extracting overwrites files with the same name, without asking. After package.json in ~/restore was changed, extracting the archive into ~/restore again put the archived version back, with no warning and exit code 0. Add `-k` to keep files that already exist: GNU tar then refused each one with `Cannot open: File exists`, and bsdtar skipped them silently. Unpack into an empty folder when you aren't sure what's in an archive.",
   },
   {
+    id: "node-heap-out-of-memory",
+    fileName: "orders-export.txt",
+    sampleIsOutput: true,
+    published: "2026-11-29",
+    heading: "Node.js memory errors",
+    title: "JavaScript heap out of memory in Node.js, explained",
+    related: ["javascript", "npm-error", "js-typeerror", "typescript"],
+    lead: "Paste a Node.js heap error, such as FATAL ERROR: JavaScript heap out of memory, and Vibe explains it in plain English: what filled the heap, why a bigger limit only delays it and how to hold less at once.",
+    description:
+      "Paste a Node.js JavaScript heap out of memory crash and get it explained in plain English. The sample is an export job that loads 3 million orders at once.",
+    sampleSummary: "What Node.js 25 printed when an export job running with a 128 MB heap tried to load 3 million orders into one array before writing a CSV: its progress, V8's last garbage collection and the fatal error. The native stack trace printed below it is left out.",
+    sample: `$ node export.js
+loaded 500000 orders
+loaded 1000000 orders
+
+<--- Last few GCs --->
+
+[2:0x40c87000]      603 ms: Mark-Compact (reduce) 125.1 (127.1) -> 123.6 (126.3) MB, pooled: 0.0 MB, 65.90 / 0.00 ms (+ 0.2 ms in 12 steps since start of marking, biggest step 0.1 ms, walltime since start of marking 68 ms) (average mu = 0.172, current mu 
+FATAL ERROR: Ineffective mark-compacts near heap limit Allocation failed - JavaScript heap out of memory`,
+    shows: [
+      {
+        concept: "the message",
+        text: "The job got to `loaded 1000000 orders`, then V8 stopped it with `Ineffective mark-compacts near heap limit Allocation failed - JavaScript heap out of memory`, exit code 134. The last garbage collection freed almost nothing, because every order was still held in the `rows` array.",
+      },
+      {
+        concept: "the limit",
+        text: "`NODE_OPTIONS=--max-old-space-size=128` caps the heap's main space at 128\u00a0MB; the total limit came out at 320\u00a0MB with it and 4288\u00a0MB without it on this laptop. Default limits follow the machine's memory, so a job can pass on a laptop and fail in a small container.",
+      },
+      {
+        concept: "the fix that worked",
+        text: "Writing each batch of 10,000 rows as it arrives keeps one batch in memory instead of every order. Under the same 128\u00a0MB limit the job printed `wrote 3000000 orders to orders.csv`, and `wc -l` counted 3,000,000 lines.",
+      },
+      {
+        concept: "a cache that never forgets",
+        text: "Long-running servers reach the same error more slowly. A response cache that adds every URL and removes none got to `handled 500000 requests, cache holds 500000`, then died with `CALL_AND_RETRY_LAST Allocation failed - JavaScript heap out of memory`.",
+      },
+    ],
+    notes: [
+      "Run with Node.js 25.7.0 on Linux in a test folder mounted at /home/dev/orders-export, with `NODE_OPTIONS=--max-old-space-size=128`. The GC timings and addresses change on every run.",
+      "Keeping the cache to its 1,000 most recent entries fixed the server: all 5 million requests went through, with `cache holds 1000` at every checkpoint.",
+    ],
+    watchOut:
+      "Doubling the limit to 256\u00a0MB only moved the crash: the job loaded 2 million orders instead of 1 million, then failed with the same fatal error. Memory that grows with the input runs out at some size, whatever the limit.",
+  },
+  {
+    id: "sql-group-by",
+    fileName: "revenue.txt",
+    sampleIsOutput: true,
+    published: "2026-11-29",
+    heading: "SQL GROUP BY errors",
+    title: "SQL: must appear in the GROUP BY clause, explained",
+    related: ["sql", "sql-joins", "sqlite", "supabase-rls"],
+    lead: "Paste a SQL GROUP BY error, such as column must appear in the GROUP BY clause, and Vibe explains it in plain English: why the column could have more than one value per group and the fixes that keep your totals right.",
+    description:
+      "Paste a SQL GROUP BY error and get it explained in plain English. The sample is a revenue per customer report that also selects each order's status.",
+    sampleSummary: "What PostgreSQL 19 printed for a report of revenue per customer that grouped by name but also selected each order's status: the query as psql read it, then the error and the column it marks. Nothing is left out.",
+    sample: `$ psql -a -f revenue.sql
+-- revenue per customer, with the order status
+SELECT c.name, o.status, SUM(o.total) AS revenue
+FROM orders o
+JOIN customers c ON c.id = o.customer_id
+GROUP BY c.name
+ORDER BY c.name;
+psql:revenue.sql:6: ERROR:  column "o.status" must appear in the GROUP BY clause or be used in an aggregate function
+LINE 1: SELECT c.name, o.status, SUM(o.total) AS revenue
+                       ^`,
+    shows: [
+      {
+        concept: "the message",
+        text: "`column \"o.status\" must appear in the GROUP BY clause or be used in an aggregate function` marks `o.status` on line 1. `GROUP BY c.name` folds each customer's orders into one row, and the query asks that row for a status without saying which one.",
+      },
+      {
+        concept: "one row, many values",
+        text: "Listing the orders shows the problem: customer ana has a `shipped` order and a `pending` one, so her single grouped row has no one status to show.",
+      },
+      {
+        concept: "the fix that worked",
+        text: "Ask a question about the statuses that has one answer per customer. With `COUNT(*) FILTER (WHERE o.status = 'pending') AS pending_orders` in place of `o.status`, ana got 115.00 with 1 pending order, ben 120.00 with 0 and cho 20.00 with 1.",
+      },
+      {
+        concept: "grouping by the key",
+        text: "Grouping by the customer's primary key, `GROUP BY c.id`, lets the query select `c.name` and `c.email` as well, since each id has exactly one of each. PostgreSQL accepted it and returned the same 3 totals.",
+      },
+    ],
+    notes: [
+      "Run with PostgreSQL 19.0 and psql on Linux, on one new database built from schema.sql, in a test folder mounted at /home/dev/shop. The orders table holds 5 orders from 3 customers.",
+      "SQLite runs the original query without an error and picks a status for each customer on its own: ana came back as `('ana', 'shipped', 115)`, although one of her orders is pending.",
+    ],
+    watchOut:
+      "Adding the column to GROUP BY, `GROUP BY c.name, o.status`, makes the error go away but changes the question: ana split into 2 rows, `pending` 75.00 and `shipped` 40.00, and the report gave 4 rows instead of one per customer.",
+  },
+  {
+    id: "git-not-a-repository",
+    fileName: "build-run.txt",
+    sampleIsOutput: true,
+    published: "2026-11-29",
+    heading: "Git repository errors",
+    title: "Git fatal: not a git repository, explained",
+    related: ["git-log", "git-diff", "npm-scripts", "gitignore"],
+    lead: "Paste a git error, such as fatal: not a git repository, and Vibe explains it in plain English: which folder git looked in, why there's no .git there and how to get a real repository.",
+    description:
+      "Paste a fatal: not a git repository error and get it explained in plain English. The sample is a build script run in a project downloaded as a zip.",
+    sampleSummary: "What npm 11 and git 2.55 printed when npm run build, whose first step records the commit with git rev-parse, ran in a copy of the project downloaded as a zip: npm's script lines, then git's error. Nothing is left out.",
+    sample: `$ npm run build
+
+> orders-api@1.4.0 build
+> npm run version && node build.js
+
+
+> orders-api@1.4.0 version
+> git rev-parse --short HEAD > COMMIT
+
+fatal: not a git repository (or any of the parent directories): .git`,
+    shows: [
+      {
+        concept: "the message",
+        text: "`fatal: not a git repository (or any of the parent directories): .git` means git looked for a .git folder in the current folder and every folder above it and found none. The build stopped at the version step with exit code 128.",
+      },
+      {
+        concept: "no .git folder",
+        text: "A zip download holds the files but not the history. `ls -a` listed package.json, server.js and build.js but no .git, and `git rev-parse --is-inside-work-tree` gave the same fatal error.",
+      },
+      {
+        concept: "the fix that worked",
+        text: "Cloning the repository brings the .git folder with it: after `git clone -q remote/orders-api.git orders-api` the same build printed `built orders-api 1.4.0 (def64de)`.",
+      },
+      {
+        concept: "the parent folder",
+        text: "The right project still fails from the wrong folder. From the folder above the clone, `git log --oneline -1` gave the same not a git repository error, while `git -C orders-api log --oneline -1` printed the commit.",
+      },
+    ],
+    notes: [
+      "Run with git 2.55.0, Node.js 25.7.0 and npm 11.10.1 on Linux, in a test folder mounted at /home/dev; the repository's commit dates are fixed, so the commit id is the same on every run.",
+      "The failed step still left something behind: the redirect created an empty `COMMIT` file before git failed, and `ls -a` listed it afterwards.",
+    ],
+    watchOut:
+      "Running `git init` makes the not a git repository error go away, but the new repository has no commits yet. The build failed at the same step with a different message, `fatal: Needed a single revision`, exit code 128.",
+  },
+  {
     id: "rsync",
     fileName: "backup.sh",
     published: "2026-11-06",
@@ -7222,6 +7361,7 @@ export function explainHeading(page: ExplainPage): string {
  */
 export function explainHeadingText(page: ExplainPage): string {
   return explainHeading(page)
+    .replace(/\bGROUP BY\b/g, "GROUP\u00a0BY")
     .replace(/^(git|ps) /, "$1\u00a0")
     .replace(/ (-[a-z])\b/g, "\u00a0$1")
     .replace(/\bNOT IN\b/g, "NOT\u00a0IN")
