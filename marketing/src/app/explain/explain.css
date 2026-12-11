@@ -84,6 +84,11 @@
   margin: 0 0 6px;
 }
 
+/* A step heading right after a notes list gets the 1rem a paragraph would give it (Design SHOULD-437-D1). */
+.explain-notes + .explain-faq__q {
+  margin-top: 1rem;
+}
+
 .explain-card p,
 .explain-card li,
 .explain-card dd {
