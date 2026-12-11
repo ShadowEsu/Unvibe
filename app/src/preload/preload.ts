@@ -183,6 +183,17 @@ const api = {
   ghostHeight: (height: number) => ipcRenderer.send('ghost:height', height),
   ghostWidth: (width: number) => ipcRenderer.send('ghost:width', width),
 
+  // instant explain panel (680)
+  instantReady: () => ipcRenderer.send('instant:ready'),
+  instantDismiss: () => ipcRenderer.send('instant:dismiss'),
+  instantExpand: () => ipcRenderer.send('instant:expand'),
+  instantFitHeight: (height: number) => ipcRenderer.send('instant:fitHeight', height),
+  onInstantTheme: (cb: (theme: 'light' | 'dark') => void) => {
+    const listener = (_e: Electron.IpcRendererEvent, theme: 'light' | 'dark') => cb(theme);
+    ipcRenderer.on('instant:theme', listener);
+    return () => ipcRenderer.removeListener('instant:theme', listener);
+  },
+
   // permissions
   accessibility: () => ipcRenderer.invoke('perms:accessibility'),
   promptAccessibility: () => ipcRenderer.invoke('perms:promptAccessibility'),

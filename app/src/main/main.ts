@@ -149,6 +149,7 @@ import { productEvent } from '../core/productEvents';
 import { isProPlan } from '../core/plan';
 import { tableFitLine } from '../core/tableFit';
 import { refreshBubble, registerBubble } from './bubble';
+import { showInstantPanel, hideInstantPanel, expandInstantToWidget, fitInstantHeight, registerInstantPanel } from './instantPanel';
 
 function osUserName(): string {
   try {
@@ -1473,6 +1474,8 @@ app.whenReady().then(() => {
     explainCaptured: (code, sourceApp) => void startReview({ captured: { code, sourceApp } }),
     // Select anywhere and auto mode (ledger 655): the explanation is dot points, with Suggested fixes after them.
     explainAuto: (code, sourceApp) => void startReview({ captured: { code, sourceApp }, suggestFixes: true, points: true }),
+    // Instant explain (680): slim top-of-screen panel instead of the full side panel.
+    explainInstant: (code, sourceApp) => showInstantPanel(code, sourceApp),
     // Also busy while the open panel waits for the person: a link's Explain or the secret check's question (SHOULD-384b).
     busy: () => explanationInFlight() || Boolean(currentWidget()?.isVisible() && (panelSession?.awaitingConfirm || panelSession?.secretQuestion)),
     // The limits a press stops at: the explanation allowance (startReview) and a trial build's selected-code prompts.
@@ -1480,6 +1483,14 @@ app.whenReady().then(() => {
     // Only Settings (the companion) may change the switches (lead and Security NIT N1).
     fromSettings: (sender) => Boolean(companion && BrowserWindow.fromWebContents(sender) === companion),
   });
+
+  // --- instant explain panel (680) ---
+  registerInstantPanel({
+    expand: (code, sourceApp) => void startReview({ captured: { code, sourceApp }, suggestFixes: true, points: true }),
+  });
+  ipcMain.on('instant:dismiss', () => hideInstantPanel());
+  ipcMain.on('instant:expand', () => expandInstantToWidget());
+  ipcMain.on('instant:fitHeight', (_e, height: number) => fitInstantHeight(height));
 
   // --- settings ---
   ipcMain.handle('settings:get', () => settings().all());

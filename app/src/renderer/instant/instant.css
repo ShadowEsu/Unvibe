@@ -1,0 +1,100 @@
+html, body {
+  margin: 0;
+  padding: 0;
+  background: transparent;
+  overflow: hidden;
+  font-family: var(--u-font);
+  color: var(--u-ink);
+  -webkit-app-region: no-drag;
+}
+
+.instant {
+  margin: 8px auto 0;
+  max-width: 560px;
+  background: var(--u-glass);
+  backdrop-filter: var(--u-blur);
+  -webkit-backdrop-filter: var(--u-blur);
+  border-radius: var(--u-radius-card);
+  box-shadow: var(--u-shadow);
+  border: 1px solid var(--u-rim-line);
+  padding: 10px 14px;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  transition: opacity var(--u-fast) var(--u-ease);
+}
+
+.instant__head {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 24px;
+}
+
+.instant__status {
+  flex: 1;
+  font-size: var(--u-text-s);
+  font-weight: var(--u-w-label);
+  color: var(--u-ink-2);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.instant__dot {
+  display: inline-block;
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: var(--u-accent);
+  margin-right: 6px;
+  vertical-align: middle;
+  animation: instant-pulse 1.2s ease-in-out infinite;
+}
+@keyframes instant-pulse {
+  0%, 100% { opacity: 0.3; }
+  50% { opacity: 1; }
+}
+
+.instant__body {
+  font-size: 13px;
+  line-height: 1.5;
+  max-height: 140px;
+  overflow-y: auto;
+  overflow-x: hidden;
+  scrollbar-width: thin;
+}
+.instant__body::-webkit-scrollbar { width: 4px; }
+.instant__body::-webkit-scrollbar-thumb { background: var(--u-ink-3); border-radius: 2px; }
+
+.instant__btn {
+  appearance: none;
+  border: none;
+  background: none;
+  cursor: pointer;
+  font-size: var(--u-text-xs);
+  color: var(--u-accent-text);
+  font-weight: var(--u-w-label);
+  padding: 2px 6px;
+  border-radius: var(--u-radius-chip);
+  transition: background var(--u-fast) var(--u-ease);
+}
+.instant__btn:hover {
+  background: var(--u-fill);
+}
+
+.instant__close {
+  appearance: none;
+  border: none;
+  background: none;
+  cursor: pointer;
+  color: var(--u-ink-3);
+  font-size: 14px;
+  padding: 2px;
+  line-height: 1;
+  border-radius: 4px;
+  transition: color var(--u-fast) var(--u-ease);
+}
+.instant__close:hover {
+  color: var(--u-ink);
+}
