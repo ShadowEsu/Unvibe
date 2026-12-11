@@ -26,7 +26,7 @@ import {
   type GhostState,
   type Point,
 } from '../core/bubble';
-import { detectCode } from '../core/codeDetector';
+import { isCodeCheck } from '../core/isCodeCheck';
 import { isProPlan } from '../core/plan';
 import { scanReviewPayload } from '../core/secretFilter';
 import { explanationFailure, serviceMessage } from '../core/serviceError';
@@ -247,7 +247,8 @@ async function runAuto(armed: GhostState): Promise<void> {
     if (!still() || !capture.code) return;
     // The same rule as in other apps (ledger 655): a selection that isn't code (a README paragraph, a comment block)
     // is never sent automatically. The button stays, so a press still explains it.
-    if (!detectCode(capture.code).code) return;
+    // isCodeCheck (680 A.1): pure, sync, no network. Replaces detectCode for the auto path.
+    if (!isCodeCheck({ text: capture.code }).isCode) return;
     // Not armed.app on the Mac: that's the helper's bundle id, and the panel and Library show frontmostApp()'s
     // process name ("Cursor", not "com.todesktop.…"). The button's idle waits for this run (AutoSettle's hold).
     const sourceApp = capture.sourceApp ?? (await frontmostApp()) ?? '';
