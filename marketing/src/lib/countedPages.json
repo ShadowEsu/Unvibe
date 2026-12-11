@@ -112,6 +112,8 @@
   "/explain/segmentation-fault",
   "/explain/sql",
   "/explain/sql-joins",
+  "/explain/sql-not-in-null",
+  "/explain/sql-null-comparison",
   "/explain/sql-syntax-error",
   "/explain/sqlite",
   "/explain/ssh-config",

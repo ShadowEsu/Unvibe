@@ -50,6 +50,8 @@ export const EXPLAIN_CARD_FILES: Readonly<Record<string, string>> = {
   find: "/og/og-explain-find-00cd4952.png",
   c: "/og/og-explain-c-fbf7085c.png",
   cpp: "/og/og-explain-cpp-91334837.png",
+  "sql-not-in-null": "/og/og-explain-sql-not-in-null-d73ee399.png",
+  "sql-null-comparison": "/og/og-explain-sql-null-comparison-33f20a41.png",
   swift: "/og/og-explain-swift-4c89d84c.png",
   ruby: "/og/og-explain-ruby-6ea2946f.png",
   sqlite: "/og/og-explain-sqlite-816164d8.png",
