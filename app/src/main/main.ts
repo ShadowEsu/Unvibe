@@ -149,7 +149,7 @@ import { productEvent } from '../core/productEvents';
 import { isProPlan } from '../core/plan';
 import { tableFitLine } from '../core/tableFit';
 import { refreshBubble, registerBubble } from './bubble';
-import { showInstantPanel, hideInstantPanel, expandInstantToWidget, fitInstantHeight, registerInstantPanel } from './instantPanel';
+import { showInstantPanel, hideInstantPanel, expandInstantToWidget, fitInstantHeight, registerInstantPanel, consentInstantExplain } from './instantPanel';
 
 function osUserName(): string {
   try {
@@ -1491,6 +1491,7 @@ app.whenReady().then(() => {
   ipcMain.on('instant:dismiss', () => hideInstantPanel());
   ipcMain.on('instant:expand', () => expandInstantToWidget());
   ipcMain.on('instant:fitHeight', (_e, height: number) => fitInstantHeight(height));
+  ipcMain.on('instant:consent', () => consentInstantExplain());
 
   // --- settings ---
   ipcMain.handle('settings:get', () => settings().all());

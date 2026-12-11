@@ -98,3 +98,25 @@ html, body {
 .instant__close:hover {
   color: var(--u-ink);
 }
+
+.instant__consent {
+  font-size: 13px;
+  line-height: 1.5;
+  color: var(--u-ink-2);
+}
+.instant__consent p {
+  margin: 0 0 6px;
+}
+.instant__consent-actions {
+  display: flex;
+  gap: 8px;
+  margin-top: 8px;
+}
+.instant__btn--primary {
+  background: var(--u-accent);
+  color: var(--u-accent-on);
+}
+.instant__btn--primary:hover {
+  background: var(--u-accent);
+  opacity: 0.9;
+}

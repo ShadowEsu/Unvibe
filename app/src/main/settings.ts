@@ -159,6 +159,12 @@ export interface Settings {
   ownCodeExplained?: true;
   /** Pro: also send up to 2 files the selected code imports. Off until the person turns it on (Security U13). */
   nearbyFiles: boolean;
+  /**
+   * One-time consent for instant explain (680): the user was told that selecting code
+   * triggers an automatic explanation at the top of the screen. Set to true after they
+   * acknowledge the first-run notice. Auto mode is gated on this until acknowledged.
+   */
+  instantExplainConsented?: boolean;
 }
 
 const DEFAULTS: Settings = {
@@ -201,6 +207,7 @@ const DEFAULTS: Settings = {
   features: DEFAULT_FEATURES,
   shareSetupProgress: false,
   nearbyFiles: false,
+  instantExplainConsented: false,
 };
 
 class SettingsStore {
