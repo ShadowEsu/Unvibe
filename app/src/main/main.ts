@@ -593,7 +593,6 @@ function allowedExternalUrl(url: string): boolean {
     const parsed = new URL(url);
     if (parsed.protocol !== 'https:') return false;
     return parsed.hostname === 'unvibe.site'
-      || parsed.hostname === 'unvibe.live'
       || parsed.hostname === '5fmnqm5vw5o.typeform.com';
   } catch {
     return false;
