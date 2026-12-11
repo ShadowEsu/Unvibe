@@ -184,8 +184,8 @@ test('the packaging hook turns the Node fuses off, then checks the pinned requir
     process.env.PATH = `${bin}:${saved.PATH}`;
     process.env.UNVIBE_SIGN_IDENTITY = 'Unvibe Self Signed';
     await afterPack(context);
-    // RunAsNode (0), NODE_OPTIONS (2) and --inspect (3) are off; every other fuse keeps Electron's default.
-    assert.equal(fuseWire(framework), '000000011');
+    // RunAsNode (0), NODE_OPTIONS (2) and --inspect (3) are off; ASAR integrity (4) and only-from-ASAR (5) are on.
+    assert.equal(fuseWire(framework), '000011011');
     delete process.env.UNVIBE_SIGN_IDENTITY;
     await afterPack(context);
     const verifies = readFileSync(log, 'utf8').trim().split('\n').filter((call) => call.startsWith('--verify'));

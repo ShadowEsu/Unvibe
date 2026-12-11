@@ -3,9 +3,11 @@
 // 1. Electron fuses (https://www.electronjs.org/docs/latest/tutorial/fuses) are bits in the
 // Electron binary. Unvibe never runs Electron as plain Node, never reads NODE_OPTIONS and never
 // takes --inspect, so those three are turned off: left on, any local script could run its own
-// code as Unvibe, with Unvibe's Accessibility permission. They are flipped before signing so the
-// signature covers them, on Mac, Windows and Linux, and read back: a build with any of them still on
-// throws here and is never signed or shipped.
+// code as Unvibe, with Unvibe's Accessibility permission. ASAR integrity validation and
+// only-load-from-ASAR are turned on: without them, local malware could replace or unpack
+// app.asar and run attacker JavaScript as Unvibe with its Accessibility permission. All five
+// fuses are flipped before signing so the signature covers them, on Mac, Windows and Linux,
+// and read back: a build with any of them wrong throws here and is never signed or shipped.
 //
 // 2. Apple silicon Macs refuse to launch an app whose bundle signature is broken ("Unvibe is
 // damaged and can't be opened"). electron-builder renames Electron and edits Info.plist, which
@@ -20,6 +22,7 @@ const MAC_SIGNING_REQUIREMENT =
   'identifier "com.unvibe.app" and certificate leaf = H"c9da4f618adf98911a450e041b8f336574a99d0e"';
 
 const DISABLED_FUSES = ['RunAsNode', 'EnableNodeOptionsEnvironmentVariable', 'EnableNodeCliInspectArguments'];
+const ENABLED_FUSES = ['EnableEmbeddedAsarIntegrityValidation', 'OnlyLoadAppFromAsar'];
 
 async function disableNodeFuses(context) {
   // @electron/fuses is ESM-only, so a CommonJS hook imports it.
@@ -36,11 +39,14 @@ async function disableNodeFuses(context) {
   const electron = path.join(context.appOutDir, binaries[platform]);
   const config = { version: FuseVersion.V1 };
   for (const fuse of DISABLED_FUSES) config[FuseV1Options[fuse]] = false;
+  for (const fuse of ENABLED_FUSES) config[FuseV1Options[fuse]] = true;
   await flipFuses(electron, config);
   const wire = await getCurrentFuseWire(electron);
   const stillOn = DISABLED_FUSES.filter((fuse) => wire[FuseV1Options[fuse]] !== FuseState.DISABLE);
   if (stillOn.length) throw new Error(`Electron fuses still on in ${electron}: ${stillOn.join(', ')}`);
-  console.log(`  • fuses off (${DISABLED_FUSES.join(', ')})  ${electron}`);
+  const stillOff = ENABLED_FUSES.filter((fuse) => wire[FuseV1Options[fuse]] !== FuseState.ENABLE);
+  if (stillOff.length) throw new Error(`Electron fuses still off in ${electron}: ${stillOff.join(', ')}`);
+  console.log(`  • fuses off (${DISABLED_FUSES.join(', ')}), on (${ENABLED_FUSES.join(', ')})  ${electron}`);
 }
 
 module.exports = async function afterPack(context) {
