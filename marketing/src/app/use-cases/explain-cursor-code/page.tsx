@@ -143,7 +143,7 @@ export default async function ExplainCursorCodePage() {
           and how the answer arrives: the explanation sits beside the code at the depth you chose, is saved to your
           Library, and Test me can check that you got it. It also works on code you select outside Cursor: a{" "}
           <code>git diff</code> in Terminal, a file on GitHub, a snippet in the docs. More in{" "}
-          <Link className="paper-text-link" href="/vs/ask-your-ai">Unvibe vs. asking your AI</Link>.
+          <Link className="paper-text-link" href="/vs/cursor">Unvibe vs Cursor</Link>.
         </p>
         <p>
           When Cursor&apos;s Agent changes many files at once, Briefs list what changed in your working tree, staged
