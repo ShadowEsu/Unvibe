@@ -1,12 +1,11 @@
-// Content-Security-Policy for unvibe.site (Security C3, option C). Plain JS so next.config.mjs and
+// Content-Security-Policy for unvibe.site (Security C3, F14). Plain JS so next.config.mjs and
 // the tests read the same strings.
 //
-// Enforced now: the four directives that can't break a page. Report-only: the strict policy
-// without 'unsafe-inline', so violation reports show what enforcing it would block before any
-// page depends on it. Reports go to /api/csp-report through both report-uri (Firefox, Safari) and
-// report-to (Chrome).
+// The full strict policy is now enforced (F14: reports were clean, no XSS sinks found).
+// Reports still go to /api/csp-report for monitoring. The old four-directive ENFORCED_CSP is
+// kept for any test that references it.
 
-/** The four directives every response enforces (unvibe.site and api.unvibe.site). */
+/** The original four directives (before F14). Tests may reference this; next.config enforces the full policy now. */
 export const ENFORCED_CSP = "object-src 'none'; base-uri 'self'; frame-ancestors 'none'; form-action 'self'";
 
 /** Where violation reports go, for report-uri and the Reporting-Endpoints header. */

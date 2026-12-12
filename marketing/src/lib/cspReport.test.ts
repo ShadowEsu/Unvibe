@@ -15,17 +15,23 @@ function report(body: string, type = "application/csp-report", headers: Record<s
 }
 
 describe("unvibe.site sends the C3 policies on every page (Security C3)", () => {
-  it("enforces exactly the four safe directives and reports the strict policy", async () => {
-    assert.equal(ENFORCED_CSP, "object-src 'none'; base-uri 'self'; frame-ancestors 'none'; form-action 'self'");
+  it("enforces the full strict policy with script-src (Security C3, F14)", async () => {
     const all = (await nextConfig.headers!()).find((rule) => rule.source === "/:path*")!.headers;
     const header = (key: string) => all.find((h) => h.key === key)?.value;
-    assert.equal(header("Content-Security-Policy"), ENFORCED_CSP);
+    const enforced = header("Content-Security-Policy") ?? "";
+    // The full policy now includes script-src (F14).
+    assert.match(enforced, /script-src 'self' /);
+    assert.doesNotMatch(enforced, /script-src[^;]*'unsafe-inline'/);
+    assert.match(enforced, /default-src 'self'/);
+    assert.match(enforced, /object-src 'none'/);
+    assert.match(enforced, /base-uri 'self'/);
+    assert.match(enforced, /frame-ancestors 'none'/);
+    assert.match(enforced, /form-action 'self'/);
+    assert.match(enforced, /report-uri \/api\/csp-report/);
+    assert.match(enforced, /report-to csp/);
     assert.equal(header("Reporting-Endpoints"), REPORTING_ENDPOINTS);
-    const strict = header("Content-Security-Policy-Report-Only") ?? "";
-    assert.match(strict, /script-src 'self' /);
-    assert.doesNotMatch(strict, /script-src[^;]*'unsafe-inline'/);
-    assert.match(strict, /report-uri \/api\/csp-report/);
-    assert.match(strict, /report-to csp/);
+    // Report-only header is no longer sent.
+    assert.equal(header("Content-Security-Policy-Report-Only"), undefined);
   });
 
   it("the strict policy names the API and Supabase origins it is given, and ignores junk", () => {
