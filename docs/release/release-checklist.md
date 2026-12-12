@@ -20,6 +20,7 @@ For every checked item attach evidence, owner, date, commit SHA, and environment
 - [ ] Terms, privacy, retention, deletion, AI disclosure, and provider subprocessors reviewed/approved by counsel; published URLs confirmed.
 - [ ] Billing remains disabled or a separately approved test-mode plan has passed.
 - [ ] Release notes, limitations, onboarding, feedback, support, logging, and rollback material published.
+- [ ] `/llms.txt` and `/llms-full.txt` show the newest published app tag from the same release feed as `/releases`, including public prereleases. Their version is not the package version or a hardcoded download pin. Both routes use request-driven 300-second revalidation; when the feed is unavailable, they link to `/releases` without guessing a version.
 - [ ] Monitoring owner and rollback decision-maker are available during the release window.
 
 Any open item remains a blocker unless the business owner signs a written, time-bounded risk acceptance. Security, privacy, cross-user access, deletion, data-loss, and signing failures cannot be waived for external distribution.
