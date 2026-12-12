@@ -53,8 +53,7 @@ export async function POST(request: Request) {
   if (email.endsWith("@unvibe.internal")) return NextResponse.json({ error: "Enter a valid email." }, { status: 422 });
   const emailLimited = rateLimitRejection(await consumeRateLimit(SIGNUP_EMAIL_LIMIT, email), TOO_MANY);
   if (emailLimited) return emailLimited;
-  const ceiling = emailCeilingRejection(await consumeRateLimit(signupEmailDailyCeiling(), GLOBAL_KEY));
-  if (ceiling) return ceiling;
+  // The global send ceiling is checked after the duplicate check, only for first-time sends (F9).
   const existing = await findBetaDownload(email, release).catch(() => null);
   // Always the HMAC of the posted email (lib/referralCode.ts), never a stored code, so the answer is the same whether
   // or not the email is known (Security F1). Shown upper-case on the card, stored lower-case on the waitlist.
@@ -62,7 +61,12 @@ export async function POST(request: Request) {
   const setupTip = parsed.data.reminder;
   const delivery = existing?.emailSentAt
     ? { sent: true, messageId: existing.emailMessageId }
-    : await sendWelcomeEmail({ email, referralCode: code.toLowerCase(), downloadUrl: "https://unvibe.site/beta", release, setupTipFollows: setupTip });
+    : await (async () => {
+        // Check the global send ceiling before sending (F9): re-sends to known emails don't consume a slot.
+        const ceiling = emailCeilingRejection(await consumeRateLimit(signupEmailDailyCeiling(), GLOBAL_KEY));
+        if (ceiling) return { sent: false, error: "Daily email limit reached." };
+        return sendWelcomeEmail({ email, referralCode: code.toLowerCase(), downloadUrl: "https://unvibe.site/beta", release, setupTipFollows: setupTip });
+      })();
   if (setupTip && !existing?.emailSentAt && delivery.sent) await scheduleSetupReminder(email, code).catch(() => undefined);
 
   const entry: BetaDownloadEntry = {
@@ -95,10 +99,10 @@ export async function POST(request: Request) {
     }).catch(() => undefined);
   }
 
+  // Never return the referral code in the response: it is sent in the welcome email (F8).
   return NextResponse.json({
     downloadUrl: BETA_MAC_DOWNLOAD_URL,
     emailSent: delivery.sent,
-    referralCode: code,
     emailNotice: delivery.sent ? "Install steps sent to your inbox." : "Your download is ready. Email delivery is temporarily unavailable.",
   }, { headers: { "Cache-Control": "no-store" } });
 }

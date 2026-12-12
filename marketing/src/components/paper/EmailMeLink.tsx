@@ -1,7 +1,6 @@
 "use client";
 
 import { useId, useState, type FormEvent } from "react";
-import { ShareStep } from "@/components/paper/ShareStep";
 import { track } from "@/lib/analytics";
 import { browserTrackingDisabled } from "@/lib/trackingOptOut";
 import { markRefUsed, storedRef } from "@/lib/referral";
@@ -19,7 +18,6 @@ export function EmailMeLink({ surface }: { surface: string }) {
   const [email, setEmail] = useState("");
   const [state, setState] = useState<"idle" | "busy" | "done">("idle");
   const [error, setError] = useState("");
-  const [code, setCode] = useState("");
 
   const submit = async (event: FormEvent) => {
     event.preventDefault();
@@ -42,10 +40,9 @@ export function EmailMeLink({ surface }: { surface: string }) {
           analytics: !browserTrackingDisabled(),
         }),
       });
-      const body = (await response.json().catch(() => ({}))) as { referralCode?: string; error?: string };
+      const body = (await response.json().catch(() => ({}))) as { saved?: boolean; error?: string };
       if (!response.ok) throw new Error(body.error || "That didn't go through. Try again in a minute.");
       if (referredBy) markRefUsed();
-      setCode(body.referralCode ?? "");
       setState("done");
       track("waitlist_completed", { surface });
     } catch (reason) {
@@ -58,7 +55,6 @@ export function EmailMeLink({ surface }: { surface: string }) {
     return (
       <div className="vhero__phone" role="status">
         <p><strong>Sent.</strong> Open the email on your Mac or PC to download Unvibe.</p>
-        {code ? <ShareStep code={code} surface={surface} /> : null}
       </div>
     );
   }
