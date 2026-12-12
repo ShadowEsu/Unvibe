@@ -488,17 +488,18 @@ describe("scripted signups are capped per network, per day and overall", () => {
     });
   });
 
-  it("stops signup email for everyone at the daily ceiling with a plain 503 (SIGNUP_EMAIL_DAILY_CEILING)", async () => {
+  it("stops sending email at the daily ceiling but still saves the signup (F9)", async () => {
     limiterHits.clear();
     await withEnv({ SIGNUP_EMAIL_DAILY_CEILING: "2" }, async () => {
       const first = await waitlistRoute.POST(post("/api/waitlist", { email: "ceiling-one@unvibe-mail.test" }));
       const second = await waitlistRoute.POST(post("/api/waitlist", { email: "ceiling-two@unvibe-mail.test" }));
       assert.deepEqual([first.status, second.status], [200, 200]);
+      // Third signup: saved (200) but email send ceiling is reached; duplicates never consume the ceiling.
       const third = await waitlistRoute.POST(post("/api/waitlist", { email: "ceiling-three@unvibe-mail.test" }));
-      assert.equal(third.status, 503);
-      assert.match((await third.json() as { error: string }).error, /try again tomorrow/i);
+      assert.equal(third.status, 200);
+      // Fourth (beta-download): also saved, email skipped.
       const fourth = await betaDownloadRoute.POST(post("/api/beta-download", { email: "ceiling-four@unvibe-mail.test" }));
-      assert.equal(fourth.status, 503);
+      assert.equal(fourth.status, 200);
     });
   });
 
