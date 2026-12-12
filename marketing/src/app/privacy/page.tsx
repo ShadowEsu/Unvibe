@@ -13,7 +13,7 @@ export default function PrivacyPage() {
   return (
     <LegalLayout
       title="Privacy"
-      updated="29 November 2026"
+      updated="11 December 2026"
       intro="Unvibe is a desktop app that helps you understand code. This page describes what it processes and why, in plain language. It reflects how the product actually behaves. It is a summary, not a substitute for the full policy."
     >
       <LegalSection heading="What Unvibe processes">
@@ -23,7 +23,8 @@ export default function PrivacyPage() {
             selection, that snippet is sent to generate an explanation. On Pro, up to two files
             from your project that the snippet imports are added to it automatically (the first
             4,000 characters of each). Before that code leaves your computer it is scanned
-            on-device for secrets, and detected credentials block or warn first.
+            on-device for secrets, and detected credentials block or warn first. In supported
+            editors, the keyboard shortcut copies the selection to your clipboard before sending it.
           </li>
           <li>
             <strong>File and project names.</strong> Each explanation includes the file&apos;s path
@@ -41,16 +42,23 @@ export default function PrivacyPage() {
             nothing until you press it (unless you also turn on Explain automatically), and
             pressing it does the same as the shortcut. With Quick look also on, pressing the button
             sends the selected code for a short preview, after the same check for keys and tokens
-            (or to your own provider if you added your own API key). With Explain automatically on,
-            when you select code in a code editor and leave it selected for a moment, Unvibe copies
-            the selection and sends it to the AI to explain it, without a press. The copy passes
-            through your clipboard, so clipboard history apps may keep it. Before it copies, it
-            checks on your computer when you last used the keyboard or mouse and whether a key like
-            Shift is held down, so it doesn&apos;t copy while you&apos;re typing. After the copy it
-            checks again (on a Mac it also counts key presses and clicks since the first check) and
-            sends nothing if you used the keyboard or mouse in between. It never learns what you
-            type. It doesn&apos;t watch your typing, skips password fields and password managers,
-            and doesn&apos;t store or send your mouse clicks.
+            (or to your own provider if you added your own API key). With Explain automatically on
+            (from version 0.1.57), when you select text in any app and leave it selected for a
+            moment, Unvibe reads the selection and checks on your computer whether it is code. If
+            it is not code, nothing happens and nothing is sent. If it is code, Unvibe sends it to
+            the AI to explain it, without a press, after the same check for keys and tokens. In
+            code editors the selection is copied through your clipboard, so clipboard history apps
+            may keep it. In other apps, including browsers, chat, email and terminals, Unvibe reads
+            the selection through your computer&apos;s accessibility features and does not touch the
+            clipboard. It skips password fields, password managers, Unvibe itself, remote desktops
+            and virtual machines. If you turned on Explain automatically before the app said
+            &ldquo;any app&rdquo; (before version 0.1.57), it stays limited to code editors until
+            you turn it on again under the updated text. Before it reads, it checks on your
+            computer when you last used the keyboard or mouse and whether a key like Shift is held
+            down, so it doesn&apos;t read while you&apos;re typing. After it reads it checks again
+            (on a Mac it also counts key presses and clicks since the first check) and sends
+            nothing if you used the keyboard or mouse in between. It never learns what you type.
+            It doesn&apos;t watch your typing, and doesn&apos;t store or send your mouse clicks.
           </li>
           <li>
             <strong>Learning records:</strong> which snippets you reviewed (with the file&apos;s
