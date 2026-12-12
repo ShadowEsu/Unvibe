@@ -123,8 +123,8 @@ export async function POST(req: Request) {
         stored.duplicate ? undefined : recordGrowthFunnelEvent("waitlist_completed", referralCode),
       ]);
     }
-    // The same answer whether or not the email was already listed, so this is no membership check.
-    return NextResponse.json({ saved: true, referralCode });
+    // Never return the referral code in the response: it is sent in the welcome email (F8).
+    return NextResponse.json({ saved: true });
   } catch (error) {
     console.error("waitlist signup failed", error);
     const failure = publicWaitlistFailure(error);

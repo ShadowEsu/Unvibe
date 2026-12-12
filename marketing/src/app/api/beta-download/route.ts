@@ -95,10 +95,10 @@ export async function POST(request: Request) {
     }).catch(() => undefined);
   }
 
+  // Never return the referral code in the response: it is sent in the welcome email (F8).
   return NextResponse.json({
     downloadUrl: BETA_MAC_DOWNLOAD_URL,
     emailSent: delivery.sent,
-    referralCode: code,
     emailNotice: delivery.sent ? "Install steps sent to your inbox." : "Your download is ready. Email delivery is temporarily unavailable.",
   }, { headers: { "Cache-Control": "no-store" } });
 }

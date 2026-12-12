@@ -6,7 +6,7 @@ import { Download, Mail } from "lucide-react";
 export function BetaDownloadAccess() {
   const [email, setEmail] = useState("");
   const [busy, setBusy] = useState(false);
-  const [result, setResult] = useState<{ downloadUrl: string; emailNotice: string; referralCode: string } | null>(null);
+  const [result, setResult] = useState<{ downloadUrl: string; emailNotice: string } | null>(null);
   const [error, setError] = useState("");
 
   const submit = async (event: FormEvent<HTMLFormElement>) => {
@@ -19,9 +19,9 @@ export function BetaDownloadAccess() {
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ email }),
       });
-      const body = await response.json() as { error?: string; downloadUrl?: string; emailNotice?: string; referralCode?: string };
-      if (!response.ok || !body.downloadUrl || !body.referralCode) throw new Error(body.error || "Could not prepare the download.");
-      setResult({ downloadUrl: body.downloadUrl, emailNotice: body.emailNotice || "Your download is ready.", referralCode: body.referralCode });
+      const body = await response.json() as { error?: string; downloadUrl?: string; emailNotice?: string };
+      if (!response.ok || !body.downloadUrl) throw new Error(body.error || "Could not prepare the download.");
+      setResult({ downloadUrl: body.downloadUrl, emailNotice: body.emailNotice || "Your download is ready." });
     } catch (reason) {
       setError(reason instanceof Error ? reason.message : "Could not prepare the download.");
     } finally {
@@ -33,7 +33,7 @@ export function BetaDownloadAccess() {
     return (
       <section className="beta-access-result" aria-live="polite">
         <Mail size={20} />
-        <div><strong>{result.emailNotice}</strong><p>Referral code: <b>{result.referralCode}</b></p></div>
+        <div><strong>{result.emailNotice}</strong><p>Your referral code is in the email.</p></div>
         <a href={result.downloadUrl}><Download size={18} /> Download Unvibe for macOS</a>
       </section>
     );
