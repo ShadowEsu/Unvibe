@@ -1,5 +1,5 @@
 import { NextResponse } from "next/server";
-import { isWaitlistAdminAuthorized, waitlistAdminOpenAccess } from "@/lib/adminAuth";
+import { rejectUnauthorizedAdmin, waitlistAdminOpenAccess } from "@/lib/adminAuth";
 import { notifyFounder } from "@/lib/notifyWaitlist";
 import {
   deleteWaitlistEntry,
@@ -10,43 +10,9 @@ import {
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
 
-const failedAttempts = new Map<string, { count: number; resetAt: number }>();
-
-function clientIp(request: Request): string {
-  return request.headers.get("x-forwarded-for")?.split(",")[0].trim()
-    ?? request.headers.get("x-real-ip")
-    ?? "local";
-}
-
-function tooManyFailedAttempts(ip: string): boolean {
-  const now = Date.now();
-  const entry = failedAttempts.get(ip);
-  if (!entry || entry.resetAt < now) return false;
-  return entry.count >= 10;
-}
-
-function recordFailedAttempt(ip: string): void {
-  const now = Date.now();
-  const entry = failedAttempts.get(ip);
-  if (!entry || entry.resetAt < now) failedAttempts.set(ip, { count: 1, resetAt: now + 60_000 });
-  else entry.count += 1;
-}
-
 export async function GET(request: Request) {
-  const ip = clientIp(request);
-  if (tooManyFailedAttempts(ip)) {
-    return NextResponse.json(
-      { error: "Too many attempts" },
-      { status: 429, headers: { "Cache-Control": "no-store", "X-Robots-Tag": "noindex" } }
-    );
-  }
-  if (!isWaitlistAdminAuthorized(request.headers.get("authorization"))) {
-    recordFailedAttempt(ip);
-    return NextResponse.json(
-      { error: "Unauthorized" },
-      { status: 401, headers: { "Cache-Control": "no-store", "X-Robots-Tag": "noindex" } }
-    );
-  }
+  const rejected = await rejectUnauthorizedAdmin(request);
+  if (rejected) return rejected;
 
   try {
     const entries = await listWaitlistEntries();
@@ -69,14 +35,8 @@ export async function GET(request: Request) {
 }
 
 export async function POST(request: Request) {
-  const ip = clientIp(request);
-  if (tooManyFailedAttempts(ip)) {
-    return NextResponse.json({ error: "Too many attempts" }, { status: 429 });
-  }
-  if (!isWaitlistAdminAuthorized(request.headers.get("authorization"))) {
-    recordFailedAttempt(ip);
-    return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
-  }
+  const rejected = await rejectUnauthorizedAdmin(request);
+  if (rejected) return rejected;
 
   const body = (await request.json().catch(() => null)) as { email?: unknown } | null;
   if (typeof body?.email !== "string") {
@@ -99,14 +59,8 @@ export async function POST(request: Request) {
 }
 
 export async function DELETE(request: Request) {
-  const ip = clientIp(request);
-  if (tooManyFailedAttempts(ip)) {
-    return NextResponse.json({ error: "Too many attempts" }, { status: 429 });
-  }
-  if (!isWaitlistAdminAuthorized(request.headers.get("authorization"))) {
-    recordFailedAttempt(ip);
-    return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
-  }
+  const rejected = await rejectUnauthorizedAdmin(request);
+  if (rejected) return rejected;
 
   const body = (await request.json().catch(() => null)) as { email?: unknown } | null;
   if (typeof body?.email !== "string" || !body.email.trim()) {
