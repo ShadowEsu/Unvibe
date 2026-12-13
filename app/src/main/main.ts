@@ -151,6 +151,7 @@ import { isProPlan } from '../core/plan';
 import { tableFitLine } from '../core/tableFit';
 import { refreshBubble, registerBubble } from './bubble';
 import { showInstantPanel, hideInstantPanel, expandInstantToWidget, fitInstantHeight, registerInstantPanel } from './instantPanel';
+import { showHoverCard, hideHoverCard, registerHoverCard } from './hoverCard';
 
 function osUserName(): string {
   try {
@@ -1477,6 +1478,11 @@ app.whenReady().then(() => {
     explainAuto: (code, sourceApp) => void startReview({ captured: { code, sourceApp }, suggestFixes: true, points: true }),
     // Instant explain (680): slim top-of-screen panel instead of the full side panel.
     explainInstant: (code, sourceApp) => showInstantPanel(code, sourceApp),
+    // Hover card (691): compact card below the selection. Cursor position captured at call time.
+    explainHoverCard: (code, sourceApp) => {
+      const cursor = screen.getCursorScreenPoint();
+      showHoverCard(code, sourceApp, cursor.x, cursor.y);
+    },
     // Also busy while the open panel waits for the person: a link's Explain or the secret check's question (SHOULD-384b).
     busy: () => explanationInFlight() || Boolean(currentWidget()?.isVisible() && (panelSession?.awaitingConfirm || panelSession?.secretQuestion)),
     // The limits a press stops at: the explanation allowance (startReview) and a trial build's selected-code prompts.
@@ -1492,6 +1498,15 @@ app.whenReady().then(() => {
   ipcMain.on('instant:dismiss', () => hideInstantPanel());
   ipcMain.on('instant:expand', () => expandInstantToWidget());
   ipcMain.on('instant:fitHeight', (_e, height: number) => fitInstantHeight(height));
+
+  // --- hover card (691) ---
+  registerHoverCard({
+    expand: (code, sourceApp) => void startReview({ captured: { code, sourceApp }, suggestFixes: true, points: true }),
+    save: (code, sourceApp, _text) => {
+      // Save the explanation to the saved tab (same path as widget:saveLesson)
+      void startReview({ captured: { code, sourceApp }, suggestFixes: true, points: true });
+    },
+  });
 
   // --- settings ---
   ipcMain.handle('settings:get', () => settings().all());

@@ -98,6 +98,8 @@ export interface BubbleDeps {
   explainAuto: (code: string, sourceApp: string) => void;
   /** Auto mode's instant panel (680): slim top-of-screen explanation. Falls back to explainAuto when not wired. */
   explainInstant?: (code: string, sourceApp: string) => void;
+  /** Hover card (691): compact card below the selection. Falls back to explainInstant then explainAuto. */
+  explainHoverCard?: (code: string, sourceApp: string) => void;
   /** An explanation is being fetched now. */
   busy: () => boolean;
   /** A press would stop at a limit now (the allowance with `remaining` left, or a trial build's selected-code prompts). */
@@ -258,7 +260,7 @@ async function runAuto(armed: GhostState): Promise<void> {
     const hash = createHash('sha256').update(capture.code).digest('hex');
     if (autoGate.after(Date.now(), capture.code, hash) !== 'start') return;
     apply({ look: 'hidden' });
-    (deps.explainInstant ?? deps.explainAuto)(capture.code, sourceApp);
+    (deps.explainHoverCard ?? deps.explainInstant ?? deps.explainAuto)(capture.code, sourceApp);
   } catch {
     /* the button stays; a press still works */
   }
@@ -291,7 +293,7 @@ async function runAnywhere(armed: GhostState & { look: 'watching' }): Promise<vo
     if (!still()) return;
     apply({ look: 'hidden' });
     // At a limit the panel shows the limit, once, as a press would; the explanation stops there and nothing is sent.
-    (deps.explainInstant ?? deps.explainAuto)(read.text, sourceApp);
+    (deps.explainHoverCard ?? deps.explainInstant ?? deps.explainAuto)(read.text, sourceApp);
   } catch {
     /* nothing shows; the shortcut still works */
   }
