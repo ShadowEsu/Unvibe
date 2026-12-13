@@ -7,7 +7,6 @@ import React, { createElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 import { InviteFriend } from "@/components/paper/InviteFriend";
 import { proSentence, proTryToday } from "./proOffer";
-import { AI_MAINTENANCE_NOTE } from "./aiMaintenance";
 
 Object.assign(globalThis, { React });
 
@@ -15,16 +14,14 @@ Object.assign(globalThis, { React });
 const text = (element: React.ReactElement) =>
   renderToStaticMarkup(element).replace(/<[^>]+>/g, "").replace(/&#x27;/g, "'").replace(/\s+/g, " ");
 
-/** Other ways the site used to say whether Pro exists. */
-const OLD = /starts (a new account )?with a free month of Pro|Pro opens soon/i;
-
 const marketingRoot = fileURLToPath(new URL("../..", import.meta.url));
 
 /**
- * The AI switch is read once when lib/aiMaintenance loads (Next inlines it at build time), so each flag
- * state renders the Pro surfaces in its own process, as the build would: /beta, /pricing, the FAQ, the kit.
+ * Render the Pro surfaces in a subprocess so the AI_MAINTENANCE env var is read fresh.
+ * With 692 (free for everyone) there are no paid plans; the flag state no longer matters
+ * for the Pro sentence, but the surfaces still render it.
  */
-function surfacesWithFlag(flag: "1" | ""): Record<"beta" | "pricing" | "faq" | "kit", string> {
+function surfaces(): Record<"beta" | "pricing" | "faq" | "kit", string> {
   const script = [
     'const React = require("react");',
     'const { renderToStaticMarkup } = require("react-dom/server");',
@@ -43,56 +40,46 @@ function surfacesWithFlag(flag: "1" | ""): Record<"beta" | "pricing" | "faq" | "
   ].join("\n");
   const run = spawnSync(path.join(marketingRoot, "node_modules/.bin/tsx"), ["-e", script], {
     cwd: marketingRoot,
-    env: { ...process.env, NEXT_PUBLIC_AI_MAINTENANCE: flag },
+    env: { ...process.env, NEXT_PUBLIC_AI_MAINTENANCE: "" },
     encoding: "utf8",
   });
   assert.equal(run.status, 0, run.stderr);
   return JSON.parse(run.stdout);
 }
 
-const live = surfacesWithFlag("");
-const paused = surfacesWithFlag("1");
+const rendered = surfaces();
 
-describe("the Pro sentence", () => {
-  it("drops the try-now half while AI features are paused", () => {
-    assert.equal(proSentence(true), "Pro isn't on sale yet.");
-    assert.equal(proTryToday(true), null);
-    assert.match(proSentence(false), /^Pro isn't on sale yet\. You can try it now: /);
-    assert.match(proTryToday(false) ?? "", /^Try Pro today: /);
+describe("the Pro sentence (692: free for everyone)", () => {
+  it("says Pro unlocks free when you share feedback in the app", () => {
+    assert.equal(proSentence(), "Pro unlocks free when you share feedback in the app.");
+    assert.equal(proTryToday(), null);
   });
 
-  it("is the one Pro line on /beta, the FAQ and the kit, in full with AI on", () => {
+  it("appears on /beta, the FAQ and the kit", () => {
     for (const name of ["beta", "faq", "kit"] as const) {
-      assert.ok(live[name].includes(proSentence(false)), `${name} lacks the Pro sentence`);
-      assert.doesNotMatch(live[name], OLD, name);
-      assert.doesNotMatch(live[name], /Try Pro today/, name);
+      assert.ok(rendered[name].includes(proSentence()), `${name} lacks the Pro sentence`);
     }
-    assert.ok(live.pricing.includes(proTryToday(false) ?? "missing"), "pricing lacks Try Pro today");
   });
 
-  it("says only 'Pro isn't on sale yet.' on /beta, the FAQ and the kit while paused, and /pricing has no Try Pro line", () => {
-    for (const name of ["beta", "faq", "kit"] as const) {
-      assert.ok(paused[name].includes(proSentence(true)), name);
-      assert.doesNotMatch(paused[name], /You can try it now/, name);
-    }
-    assert.doesNotMatch(paused.pricing, /Try Pro today|gift code/);
-    assert.match(paused.pricing, /Not on sale yet/);
+  it("no proTryToday on /pricing (returns null)", () => {
+    assert.equal(proTryToday(), null);
   });
 
-  it("while paused, /pricing (under the plans) and /beta (by the allowance) say AI features are paused; not with AI on", () => {
-    for (const name of ["pricing", "beta"] as const) {
-      assert.equal(paused[name].split(AI_MAINTENANCE_NOTE).length - 1, 1, `${name} paused`);
-      assert.ok(!live[name].includes(AI_MAINTENANCE_NOTE), `${name} live`);
-    }
-    assert.ok(paused.pricing.indexOf(AI_MAINTENANCE_NOTE) > paused.pricing.indexOf("Email about Teams"), "under the plans");
-    assert.ok(paused.beta.indexOf(AI_MAINTENANCE_NOTE) > paused.beta.indexOf("on Free and syncs your history"), "after the allowance");
+  it("no paid dollar prices on /pricing or the FAQ ($0 is allowed)", () => {
+    assert.doesNotMatch(rendered.pricing, /\$[1-9]/, "pricing has a paid dollar price");
+    assert.doesNotMatch(rendered.faq, /\$[1-9]/, "faq has a paid dollar price");
   });
 
-  it("the home invite says Pro isn't on sale, the free month, and that a link alone adds nothing", () => {
+  it("no 'on sale' or 'payments open' language anywhere", () => {
+    for (const name of ["beta", "pricing", "faq", "kit"] as const) {
+      assert.doesNotMatch(rendered[name], /on sale|payments open/i, `${name} has old sale language`);
+    }
+  });
+
+  it("the home invite says free for everyone, not gift months", () => {
     const invite = text(createElement(InviteFriend));
-    assert.match(invite, /Pro isn't on sale yet\. New accounts get a free month of Pro, and each friend you invite adds one\./);
-    assert.match(invite, /A link alone adds no Pro months\./);
-    assert.doesNotMatch(invite, OLD);
-    assert.equal(invite.match(/on sale/g)?.length, 1, "said once");
+    assert.match(invite, /free for everyone/i);
+    assert.doesNotMatch(invite, /free month of Pro/);
+    assert.doesNotMatch(invite, /gift code/);
   });
 });

@@ -142,7 +142,7 @@ const softwareJsonLd = {
     "@type": "Offer",
     price: "0",
     priceCurrency: "USD",
-    description: "Free at $0 per month. No API key or credit card required.",
+    description: "Free for everyone. Pro unlocks when you share feedback in the app. No card or API key.",
   },
 };
 

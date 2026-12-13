@@ -3,7 +3,6 @@ import type { ReactNode } from "react";
 import { faqItems } from "@/data/faq";
 import { explainLanguage, explainPages } from "@/lib/explainPages";
 import { breadcrumbJsonLd, jsonLdScript } from "@/lib/jsonLd";
-import { PRICING } from "@/lib/pricing";
 import { pricingCopy } from "@/lib/pricingCopy";
 import { SHORTCUTS } from "@/lib/shortcuts";
 import { USE_CASES_INDEX, pathForUseCase, useCases, type UseCase } from "@/lib/useCases";
@@ -115,7 +114,7 @@ export function UseCaseFacts({ paymentsOpen }: { paymentsOpen: boolean }) {
       {pro ? (
         <>
           <p>
-            <strong>Pro, ${PRICING.proMonthly} a month or ${PRICING.proAnnual} a year.</strong> {pro.detail}
+            <strong>Pro, free with feedback.</strong> {pro.detail}
           </p>
           <ul className="explain-notes">
             {pro.features.map((feature) => <li key={feature}>{feature}</li>)}

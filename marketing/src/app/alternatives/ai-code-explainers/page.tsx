@@ -6,7 +6,6 @@ import { ALLOWANCE, FREE_MONTHLY_ALLOWANCE, SIGNED_OUT_ALLOWANCE, TRIAL_ALLOWANC
 import { breadcrumbJsonLd, faqPageJsonLd, jsonLdScript } from "@/lib/jsonLd";
 import { pageMetadata } from "@/lib/pageMeta";
 import { fetchPaymentsOpen } from "@/lib/paymentsStatus";
-import { PRICING } from "@/lib/pricing";
 import { pricingCopy } from "@/lib/pricingCopy";
 import { SHORTCUTS } from "@/lib/shortcuts";
 import { SITE_URL } from "@/lib/siteUrl";
@@ -419,7 +418,7 @@ export default async function AlternativesAiCodeExplainersPage() {
           [
             "Paid",
             <>
-              Pro is ${PRICING.proMonthly} a month or ${PRICING.proAnnual} a year{pro?.note ? `; ${pro.note.toLowerCase()}` : ""}.
+              Free for everyone. There are no paid plans. Pro unlocks free when you share feedback.
             </>,
           ],
           [

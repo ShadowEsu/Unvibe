@@ -13,7 +13,7 @@ export async function generateMetadata(): Promise<Metadata> {
     path: "/pricing",
     card: OG_CARDS.pricing,
     // True whether payments are open or not; the description follows paymentsOpen through pricingCopy.
-    title: "Unvibe Pricing: Free, with Pro for Expert Depth",
+    title: "Unvibe Pricing: Free for Everyone",
     absolute: true,
     description: pricingCopy(await fetchPaymentsOpen()).description,
   });

@@ -3,7 +3,6 @@ import { STEPS } from "@/data/howItWorks";
 import { FREE_MONTHLY_ALLOWANCE, SIGNED_OUT_ALLOWANCE } from "@/lib/allowance";
 import { BETA_INSTALL_VERSION } from "@/lib/betaOffer";
 import { explainHeading, explainPages } from "@/lib/explainPages";
-import { PRICING } from "@/lib/pricing";
 import { proSentence } from "@/lib/proOffer";
 import { PRODUCT_FEATURES, PRODUCT_HOW, PRODUCT_SENTENCE } from "@/lib/productFacts";
 import { SITE_URL } from "@/lib/siteUrl";
@@ -23,7 +22,7 @@ function facts(): string[] {
   return [
     `- Platforms: macOS (Apple silicon or Intel) and Windows 10 and 11 (x64). Desktop app, not a browser extension.`,
     `- Current version: ${BETA_INSTALL_VERSION.replace(/^v/, "")}, a free public beta. Download: ${url("/beta")}`,
-    `- Price: Free is $0. Pro is $${PRICING.proMonthly} a month or $${PRICING.proAnnual} a year. ${proSentence()}`,
+    `- Price: Free for everyone. There are no paid plans. ${proSentence()}`,
     `- Free allowance: ${SIGNED_OUT_ALLOWANCE}, then ${FREE_MONTHLY_ALLOWANCE} when you sign in. No card and no API key.`,
     `- Explanations come from Anthropic's Claude API during the beta, or from your own provider (Gemini, OpenAI, Anthropic, Grok, DeepSeek or Kimi) if you add your own API key in Settings; that key stays encrypted on your computer and is never sent to Unvibe. AI explanations can be wrong; each one sits next to the code it describes so you can check it.`,
     `- What gets sent to the AI: ${answer("sent")} It never records your screen or uses OCR. Details: ${url("/privacy")}`,

@@ -6,7 +6,6 @@ import { FREE_MONTHLY_ALLOWANCE, SIGNED_OUT_ALLOWANCE } from "@/lib/allowance";
 import { breadcrumbJsonLd, faqPageJsonLd, jsonLdScript } from "@/lib/jsonLd";
 import { pageMetadata } from "@/lib/pageMeta";
 import { fetchPaymentsOpen } from "@/lib/paymentsStatus";
-import { PRICING } from "@/lib/pricing";
 import { pricingCopy } from "@/lib/pricingCopy";
 import { SHORTCUTS } from "@/lib/shortcuts";
 import { SITE_URL } from "@/lib/siteUrl";
@@ -318,8 +317,8 @@ export default async function VsCursorPage() {
           }
           unvibe={
             <>
-              Free, with no card and no API key: {SIGNED_OUT_ALLOWANCE}, then {FREE_MONTHLY_ALLOWANCE} when you sign in.
-              Pro is ${PRICING.proMonthly} a month or ${PRICING.proAnnual} a year{pro?.note ? `; ${pro.note.toLowerCase()}` : ""}.
+              Free for everyone, with no card and no API key: {SIGNED_OUT_ALLOWANCE}, then {FREE_MONTHLY_ALLOWANCE} when you sign in.
+              There are no paid plans. Pro unlocks free when you share feedback.
             </>
           }
         />

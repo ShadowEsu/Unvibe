@@ -26,14 +26,14 @@ export const D_NAV_CTA = "Download free";
 export const D_HERO = {
   /** Ledger 649 (Preston, 24 Nov): the "uncover your coding potential" message. Short enough to stay one line at desktop. */
   h1: "Uncover the coder in you.",
-  /** Ledger 649: the ledger-636 promise moves here word for word, so it still matches the share card (og-home). */
-  sub: "Understand the code your AI writes, well enough to question it.",
+  /** 692: free for everyone leads the sub. The ledger-636 promise follows. */
+  sub: "Free for everyone. Pro unlocks when you share feedback.",
   wordmark: "Unvibe",
   cta: "Download Unvibe for free",
   available: "Available for macOS and Windows",
   /** The web try under the tagline (Unvibe lead, 6 Nov: home had no visible way to /explain; Security 2033 GO). */
   tryIt: "Or try it in your browser first",
-  caption: "Unvibe 0.1.49 panel, recreated in HTML · sample code",
+  caption: "Unvibe 0.1.49 panel, recreated in HTML \u00b7 sample code",
 } as const;
 
 /** Numbers (mock 02): the GO'd labels (0118, 18:51Z) with one live fact line each. "No" never counts. */

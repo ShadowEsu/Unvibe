@@ -17,7 +17,6 @@ import { BETA_INSTALL_VERSION } from "@/lib/betaOffer";
 import { SUPPORT_EMAIL } from "@/lib/contact";
 import { pageMetadata } from "@/lib/pageMeta";
 import { fetchPaymentsOpen } from "@/lib/paymentsStatus";
-import { PRICING } from "@/lib/pricing";
 import { BtnDot } from "@/site/dia/effects";
 import { PhotoHead, PhotoPage, enterDelay } from "@/site/dia/PhotoPage";
 
@@ -135,8 +134,7 @@ export default async function InvestorsPage() {
           <li>As of 5 November 2026: 8 installs from outside the team since 18 October (an install counts once the app was used), 4 on their own code, 0 came back on a later day. 0 paying.</li>
           <li>The Mac build isn&apos;t notarized by Apple yet.</li>
           <li>
-            Free $0. Pro ${PRICING.proMonthly} a month or ${PRICING.proAnnual} a year. Teams ${PRICING.teamsSeatMonthly} a seat a month or ${PRICING.teamsSeatAnnual} a year ({PRICING.teamsMinSeats} to {PRICING.teamsMaxSeats} seats).
-            {paymentsOpen ? null : " Pro and Teams aren't on sale yet."}
+            Free for everyone. There are no paid plans. Pro unlocks free when you share feedback in the app. Teams is coming later.
           </li>
           <li>Cost to serve: about $0.01 per hosted explanation (November 2026), with hard daily and monthly spending caps.</li>
         </ul>
