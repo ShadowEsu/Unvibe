@@ -1,10 +1,7 @@
 /*
- * Bundled fonts, unmodified upstream OFL files (sources and sha256 in fonts/FONTS.md). Concatenated
- * into each renderer stylesheet by scripts/build.mjs, which copies fonts/ to dist/renderer/fonts/, so
- * the paths below are relative to the built dist/renderer/<window>/<window>.css. No font comes
- * from a CDN: the windows make no request to Google or anyone else for type. 0.1.49's families:
- * Bricolage Grotesque for headings, Inter for reading, Instrument Serif Italic for Vibe's notes and
- * accents, JetBrains Mono for code only.
+ * Bundled fonts (OFL): Inter for UI, Newsreader for summaries, JetBrains Mono for code.
+ * scripts/build.mjs concatenates this into each renderer stylesheet and copies fonts/ to
+ * dist/renderer/fonts/. No font comes from a CDN. v8 redesign (ledger 691).
  */
 @font-face {
   font-family: "Inter";
@@ -14,23 +11,9 @@
   font-display: swap;
 }
 @font-face {
-  font-family: "Bricolage Grotesque";
-  src: url("../fonts/bricolage-grotesque/BricolageGrotesque[opsz,wdth,wght].woff2") format("woff2-variations");
+  font-family: "Newsreader";
+  src: url("../fonts/newsreader/Newsreader-variable.ttf") format("truetype");
   font-weight: 200 800;
-  font-style: normal;
-  font-display: swap;
-}
-@font-face {
-  font-family: "Instrument Serif";
-  src: url("../fonts/instrument-serif/InstrumentSerif-Italic.woff2") format("woff2");
-  font-weight: 400;
-  font-style: italic;
-  font-display: swap;
-}
-@font-face {
-  font-family: "Instrument Serif";
-  src: url("../fonts/instrument-serif/InstrumentSerif-Regular.woff2") format("woff2");
-  font-weight: 400;
   font-style: normal;
   font-display: swap;
 }
@@ -41,28 +24,8 @@
   font-style: normal;
   font-display: swap;
 }
-/* 658 (Preston, ledger 666): the reading face for answers, lessons and Ask; 16 CSS px, 14 on screen at the 7/8 zoom.
-   Roman only: the copy rules use no italics, so an em falls back to the browser's slant. */
-@font-face {
-  font-family: "Source Serif 4";
-  src: url("../fonts/source-serif-4/SourceSerif4Variable-Roman.ttf.woff2") format("woff2-variations");
-  font-weight: 200 900;
-  font-style: normal;
-  font-display: swap;
-}
 /*
- * Inter, Bricolage Grotesque and Source Serif 4 carry an optical-size axis. 0.1.49's files were the opsz 14
- * cuts (Bricolage's own default, 96, sets headings about 10% narrower and re-wraps them), so it is pinned
- * at 14; that is also Source Serif's text cut at the 14 px it draws. Fonts without the axis ignore it.
- * !important because the `font:` shorthand resets it.
- */
-*, *::before, *::after {
-  font-variation-settings: "opsz" 14 !important;
-}
-/*
- * Code shows the characters a person would type: no `=>` drawn as one arrow glyph or `===` as one
- * bar, whichever monospace font the system picks (Design P3, every code block in every window).
- * !important because many code selectors set the `font:` shorthand, which resets ligatures.
+ * Code: no ligatures (Design P3, v8 §3.1). !important because `font:` shorthand resets them.
  */
 pre, code, kbd, samp {
   font-variant-ligatures: none !important;

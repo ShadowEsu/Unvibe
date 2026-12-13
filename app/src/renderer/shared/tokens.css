@@ -1,148 +1,185 @@
+/*
+ * Unvibe v8 flat design tokens (ledger 691, QUALITY.md). No shadows, no gradients, no glass, no blur.
+ * Surfaces are solid fills; edges are 1 px hairlines or fill steps. One accent #6E56F7.
+ *
+ * Names: --u-* is the Unvibe namespace used by all windows. New v8 names (--bg, --ink, etc.) are
+ * defined alongside --u-* aliases so existing code keeps working while windows migrate.
+ */
+
+/* ── Legacy size tokens (kept for windows that haven't migrated to the v8 type scale) ── */
 :root {
-  --uv-bg: #161616;
-  --uv-surface: rgba(24, 24, 24, 0.96);
-  --uv-surface-2: rgba(32, 32, 32, 0.96);
-  --uv-border: rgba(255, 255, 255, 0.1);
-  --uv-border-strong: rgba(255, 255, 255, 0.22);
-  --uv-text: #f4f3ef;
-  --uv-text-2: #c4c3be;
-  --uv-text-3: #a09f9a;
-  --uv-purple: #e6e4df;
-  --uv-purple-2: #e6e4df;
-  --uv-indigo: #d6d4cf;
-  --uv-blue: #4f7cff;
-  --uv-warm: #f5a524;
-  --uv-ok: #55c99c;
-  --uv-danger: #e08b82;
-  --uv-space-1: 4px;
-  --uv-space-2: 8px;
-  --uv-space-3: 12px;
-  --uv-space-4: 16px;
-  --uv-space-5: 20px;
-  --uv-space-6: 24px;
-  --uv-space-7: 32px;
-  --uv-radius-s: 8px;
-  --uv-radius-m: 14px;
-  --uv-radius-l: 16px;
-  --uv-radius-pill: 999px;
-  --uv-shadow: 0 10px 28px rgba(6, 4, 16, 0.28);
-  --uv-ease: cubic-bezier(0.16, 1, 0.3, 1);
-  --uv-fast: 140ms;
-  --uv-normal: 200ms;
-  --uv-slow: 280ms;
-  /* 0.1.49's type (shared/fonts.css): Inter for reading, Bricolage Grotesque for headings, mono for code only. */
-  --uv-font: "Inter", -apple-system, BlinkMacSystemFont, "Segoe UI", system-ui, sans-serif;
-  --uv-display: "Bricolage Grotesque", "Inter", -apple-system, BlinkMacSystemFont, sans-serif;
-  --uv-mono: "JetBrains Mono", ui-monospace, "SF Mono", Menlo, Consolas, monospace;
-  /* 658: the two smallest text sizes, the only ones that are tokens. Every window is drawn at 7/8 (main/windows.ts
-     UI_ZOOM), so these show at 10.06 and 10.5 px: nothing on screen is under 10 px. */
-  --u-text-xs: 11.5px; /* what was 9 to 10.5 px */
-  --u-text-s: 12px; /* what was 11 and 11.5 px */
+  --u-text-xs: 11px;
+  --u-text-s: 12px;
 }
 
-/*
- * Unvibe 0.1.51, round 2 (ledger 574, resumed under BOSS 584; Design requests/unvibe-app/20261107-1939-design-r2-options-glass.md):
- * glass. Design's app glass system (agents/design/app-0151-glass/DESIGN-SYSTEM.md) with Preston's 7 Nov direction:
- * calmer, less on screen, more translucency like unvibe.site. Every window sits on the brand aurora (the site's CC0
- * bubbles photo, violet duotone) under a veil; chrome is glass-1, cards and controls glass-2, anything you read sits
- * on a solid plate (≥ .88 alpha). Violet is every action; lime only marks the selected code line. Type: Inter for
- * the UI and display, Instrument Serif Italic only as Vibe's voice, JetBrains Mono for code and keycaps only.
- */
+/* ── v8 light theme ── */
 :root {
-  --u-ink: #15141a; /* 17.6:1 on white */
-  --u-ink-2: #4a4757; /* 8.6 */
-  --u-ink-3: #504d63; /* 8.6 on white, ≥ 4.5 on the veiled aurora (#cac0f4): meta, placeholders */
-  --u-paper: #f3f0fb; /* the ground's flat fallback (prefers-reduced-transparency) */
-  --u-veil: rgb(250 248 252 / 0.7); /* over the aurora; .7 keeps ink-2 and ink-3 at AA on the ground's darkest band */
-  --u-accent: #5a3fe0; /* every action: filled buttons, the active segment, toggles, focus, links */
-  --u-accent-on: #ffffff; /* 6.5:1 */
-  --u-accent-text: #4330c4; /* violet as text (4.9 on the veiled aurora); lilac in dark, where violet on dark glass is only 2.6:1 */
-  --u-mist: #eeeafd; /* violet tint: the active rail item, code-word chips, the Pro badge, the chosen answer */
-  --u-lilac: #b8a6ff; /* Vibe */
-  --u-blush: #fde7e4;
-  --u-sky: #e6f0ff;
-  --u-rim: linear-gradient(rgb(255 255 255 / 0.86), rgb(255 255 255 / 0.5)); /* the 1.5 px ring on floating glass */
-  --u-rim-line: rgb(255 255 255 / 0.86); /* the 1 px inner rim on every glass shape */
-  --u-hair: rgb(90 63 224 / 0.12); /* the outer hairline, dividers */
-  --u-glass-1: rgb(255 255 255 / 0.59); /* chrome: sidebar, rail, header */
-  --u-glass: rgb(255 255 255 / 0.77); /* glass-2: cards, buttons, menus */
-  --u-solid: rgb(255 255 255 / 0.93); /* reading surfaces */
-  --u-blur: blur(24px) saturate(1.6);
-  --u-chip: rgb(255 255 255 / 0.77);
-  --u-line: rgb(90 63 224 / 0.12); /* hairline */
-  --u-fill: rgb(90 63 224 / 0.06); /* tracks, quiet hovers */
-  --u-raised: #f6f4fb; /* wells, code */
-  --u-lime: #d6f45a; /* the selected code line, nothing else */
-  --u-amber: #b45309;
-  --u-amber-tint: #fef3e2;
-  --u-code-bg: #f6f4fb;
-  --u-shadow: 0 12px 32px -12px rgb(40 24 110 / 0.25); /* floating glass */
-  --u-shadow-sm: 0 4px 14px -8px rgb(40 24 110 / 0.3); /* buttons and chips */
-  --u-sheen: linear-gradient(rgb(255 255 255 / 0.22), transparent 35%); /* the soft top light on glass */
-  --u-card-rim: rgb(255 255 255 / 0.86); /* kept name: the inner rim */
-  --u-sheet: rgb(255 255 255 / 0.93);
-  --u-press: cubic-bezier(0.2, 0.6, 0.25, 1);
-  --u-font: "Inter", -apple-system, BlinkMacSystemFont, "Segoe UI", system-ui, sans-serif;
-  --u-font-display: "Inter", -apple-system, BlinkMacSystemFont, "Segoe UI", system-ui, sans-serif;
-  --u-font-hand: "Instrument Serif", "Iowan Old Style", Georgia, serif;
-  --u-font-mono: "JetBrains Mono", ui-monospace, "SF Mono", Menlo, Consolas, monospace;
+  /* §3.2 neutrals */
+  --bg: #FFFFFF;
+  --bg-2: #F8F8F7;
+  --bg-3: #F1F1EF;
+  --bg-4: #E9E9E6;
+  --line: #E6E5E2;
+  --line-2: #D4D3CF;
+  --ink: #1C1C1A;
+  --ink-2: #5B5A56;
+  --ink-3: #73726D;
+
+  /* §3.3 accent */
+  --accent: #6E56F7;
+  --on-accent: #FFFFFF;
+  --accent-ink: #5B3FE6;
+  --accent-soft: #F0EDFF;
+  --accent-soft-2: #E4DEFF;
+  --accent-line: #6E56F7;
+  --edge: var(--line);
+
+  /* §3.1 type */
+  --sans: "Inter", -apple-system, BlinkMacSystemFont, "Segoe UI", system-ui, sans-serif;
+  --serif: "Newsreader", Georgia, serif;
+  --mono: "JetBrains Mono", ui-monospace, "SF Mono", Menlo, Consolas, monospace;
+
+  /* §3.8 motion */
+  --ease-out: cubic-bezier(0.23, 1, 0.32, 1);
+  --dur-instant: 0ms;
+  --dur-fast: 120ms;
+  --dur-pop: 160ms;
+  --dur-exit: 100ms;
+  --dur-grow: 220ms;
+
+  /* §3.4 radius */
+  --r-sm: 4px;
+  --r-md: 6px;
+  --r-lg: 10px;
+  --r-xl: 12px;
+
+  /* syntax theme: Unvibe One Light (§ v8, ≥ 4.5:1 on --bg and --accent-soft-2) */
+  --sx-plain: #383A42;
+  --sx-kw: #A626A4;
+  --sx-str: #50A14F;
+  --sx-num: #986801;
+  --sx-fn: #4078F2;
+  --sx-prop: #C45B23;
+  --sx-op: #0184BC;
+  --sx-type: #986801;
+  --sx-comment: #9A9AA0;
+
+  /* status (unchanged from earlier) */
+  --danger: #D64545;
+  --amber: #B45309;
+  --amber-tint: #FEF3E2;
+
+  /* ── Aliases: --u-* names pointing at v8 tokens, so existing CSS doesn't break ── */
+  --u-ink: var(--ink);
+  --u-ink-2: var(--ink-2);
+  --u-ink-3: var(--ink-3);
+  --u-paper: var(--bg);
+  --u-accent: var(--accent);
+  --u-accent-on: var(--on-accent);
+  --u-accent-text: var(--accent-ink);
+  --u-mist: var(--accent-soft);
+  --u-line: var(--line);
+  --u-fill: var(--bg-3);
+  --u-code-bg: var(--bg-2);
+  --u-raised: var(--bg-2);
+  --u-hair: var(--line);
+  --u-chip: var(--bg);
+  --u-shadow: none;
+  --u-shadow-sm: none;
+  --u-glass: var(--bg);
+  --u-glass-1: var(--bg-2);
+  --u-solid: var(--bg);
+  --u-blur: none;
+  --u-rim: none;
+  --u-rim-line: var(--line);
+  --u-sheen: none;
+  --u-card-rim: var(--line);
+  --u-sheet: var(--bg);
+  --u-veil: transparent;
+  --u-lilac: #B4A6FF;
+  --u-blush: #FDE7E4;
+  --u-sky: #E6F0FF;
+  --u-lime: #D6F45A;
+  --u-amber: var(--amber);
+  --u-amber-tint: var(--amber-tint);
+  --u-danger: #D64545;
+  --u-font: var(--sans);
+  --u-font-display: var(--sans);
+  --u-font-hand: var(--serif);
+  --u-font-mono: var(--mono);
   --u-w-body: 400;
   --u-w-label: 600;
   --u-w-title: 700;
-  --u-radius-pane: 14px;
-  --u-radius-card: 14px;
-  --u-radius-chip: 999px; /* chips are pills */
-  --u-radius-field: 10px;
-  --u-ease: cubic-bezier(0.2, 0.6, 0.25, 1);
+  --u-radius-pane: var(--r-xl);
+  --u-radius-card: var(--r-lg);
+  --u-radius-chip: 999px;
+  --u-radius-field: var(--r-lg);
+  --u-ease: var(--ease-out);
+  --u-fast: var(--dur-fast);
+  --u-normal: 200ms;
+  --u-slow: var(--dur-grow);
+  --u-press: var(--ease-out);
+  --u-edge: var(--line);
+
   color-scheme: light;
 }
+
+/* ── v8 dark theme ── */
 :root[data-theme="dark"] {
-  --u-ink: #f3f1fa; /* 15.4:1 on #221d36 */
-  --u-ink-2: #c4bfd6; /* 9.6 */
-  --u-ink-3: #aeaac3; /* 6.3 on #221d36, ≥ 4.5 on the lightest aurora ground (#34344c): meta */
-  --u-paper: #16122a;
-  --u-veil: rgb(16 12 34 / 0.8);
-  --u-accent: #6a50f5;
-  --u-accent-on: #ffffff; /* 5.2:1 */
-  --u-accent-text: #b8a6ff;
-  --u-mist: #342c60;
-  --u-blush: #3a2430;
-  --u-sky: #1f2a44;
-  --u-rim: linear-gradient(rgb(255 255 255 / 0.22), rgb(255 255 255 / 0.08));
-  --u-rim-line: rgb(255 255 255 / 0.16);
-  --u-hair: rgb(184 166 255 / 0.14);
-  --u-glass-1: rgb(34 29 54 / 0.59);
-  --u-glass: rgb(40 35 62 / 0.75);
-  --u-solid: rgb(26 23 38 / 0.93);
-  --u-chip: rgb(40 35 62 / 0.75);
-  --u-line: rgb(184 166 255 / 0.14);
-  --u-fill: rgb(184 166 255 / 0.08);
-  --u-raised: #13111e;
-  --u-amber: #fbbf24;
-  --u-amber-tint: #422c0e;
-  --u-code-bg: #13111e;
-  --u-shadow: 0 12px 32px -12px rgb(0 0 0 / 0.45);
-  --u-shadow-sm: 0 4px 14px -8px rgb(0 0 0 / 0.5);
-  --u-sheen: linear-gradient(rgb(255 255 255 / 0.08), transparent 35%);
-  --u-card-rim: rgb(255 255 255 / 0.16);
-  --u-sheet: rgb(26 23 38 / 0.93);
+  --bg: #111113;
+  --bg-2: #18181B;
+  --bg-3: #1F1F23;
+  --bg-4: #27272C;
+  --line: #2A2A2F;
+  --line-2: #3A3A41;
+  --ink: #EDEDEF;
+  --ink-2: #A3A3AB;
+  --ink-3: #8B8B94;
+
+  --accent-ink: #B4A6FF;
+  --accent-soft: #221D3A;
+  --accent-soft-2: #2F2852;
+  --accent-line: #8B74FF;
+  --edge: var(--line-2);
+
+  /* syntax theme: Unvibe One Dark (≥ 4.5:1 on --bg and --accent-soft-2) */
+  --sx-plain: #ABB2BF;
+  --sx-kw: #C678DD;
+  --sx-str: #98C379;
+  --sx-num: #D19A66;
+  --sx-fn: #61AFEF;
+  --sx-prop: #E06C75;
+  --sx-op: #56B6C2;
+  --sx-type: #E5C07B;
+  --sx-comment: #7F848E;
+
+  --danger: #E08B82;
+  --amber: #FBBF24;
+  --amber-tint: #422C0E;
+
+  /* dark aliases that differ from light */
+  --u-accent: var(--accent);
+  --u-accent-text: var(--accent-ink);
+  --u-mist: var(--accent-soft);
+  --u-line: var(--line);
+  --u-fill: var(--bg-3);
+  --u-code-bg: var(--bg-2);
+  --u-raised: var(--bg-2);
+  --u-hair: var(--line);
+  --u-chip: var(--bg);
+  --u-glass: var(--bg);
+  --u-glass-1: var(--bg-2);
+  --u-solid: var(--bg);
+  --u-card-rim: var(--line-2);
+  --u-sheet: var(--bg);
+  --u-lime: #D6F45A;
+  --u-amber: var(--amber);
+  --u-amber-tint: var(--amber-tint);
+  --u-danger: var(--danger);
+
   color-scheme: dark;
 }
-/*
- * The iridescent rim on a rounded, translucent shape: a 1.5 px gradient ring drawn by a masked
- * ::before, so the glass inside stays see-through (a border-box gradient would show through it).
- * The element needs position: relative (or absolute/fixed) and its own border-radius.
- */
+
+/* ── The glass rim is gone: .u-rim is now a no-op so existing markup doesn't error ── */
 .u-rim { position: relative; }
-.u-rim::before {
-  content: "";
-  position: absolute;
-  inset: 0;
-  padding: 1.5px;
-  border-radius: inherit;
-  background: var(--u-rim);
-  -webkit-mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0);
-  -webkit-mask-composite: xor;
-  mask-composite: exclude;
-  pointer-events: none;
-}
+.u-rim::before { display: none; }
