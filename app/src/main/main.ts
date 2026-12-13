@@ -151,7 +151,7 @@ import { isProPlan } from '../core/plan';
 import { tableFitLine } from '../core/tableFit';
 import { refreshBubble, registerBubble } from './bubble';
 import { showInstantPanel, hideInstantPanel, expandInstantToWidget, fitInstantHeight, registerInstantPanel } from './instantPanel';
-import { showHoverCard, hideHoverCard, registerHoverCard } from './hoverCard';
+import { showHoverCard, registerHoverCard } from './hoverCard';
 
 function osUserName(): string {
   try {

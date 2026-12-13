@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState, useCallback } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { createRoot } from 'react-dom/client';
 import { renderInline } from '../shared/richText';
 
@@ -83,7 +83,7 @@ function App() {
     const unsub = window.unvibe.onHoverCardRequestText(() => {
       window.unvibe.hoverCardSave(text);
     });
-    return unsub;
+    return () => { unsub(); };
   }, [text]);
 
   // Tell main we're ready

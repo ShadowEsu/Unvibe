@@ -8,7 +8,7 @@
 import { BrowserWindow, ipcMain, screen } from 'electron';
 import path from 'node:path';
 import { randomUUID } from 'node:crypto';
-import { secureWebPrefs, applyUiZoom, lockNavigation } from './windows';
+import { secureWebPrefs, lockNavigation } from './windows';
 import { settings } from './settings';
 import { initWidget, runReview, type ReviewSession } from './review';
 import type { ExplanationLevel } from '../core/protocol';
@@ -164,7 +164,8 @@ export function clearDismissTimer(): void {
 /** "Open" button: expand to the full panel and close the card. */
 export function expandHoverToWidget(): void {
   if (!session || !expandFn) return;
-  const { code, sourceApp } = session;
+  const code = session.code ?? '';
+  const sourceApp = session.sourceApp ?? '';
   hideHoverCard();
   expandFn(code, sourceApp);
 }
@@ -184,7 +185,7 @@ ipcMain.on('hoverCard:ready', () => { /* handled by onReady above */ });
 ipcMain.on('hoverCard:dismiss', () => hideHoverCard());
 ipcMain.on('hoverCard:open', () => expandHoverToWidget());
 ipcMain.on('hoverCard:save', (_e, text: string) => {
-  if (session && saveFn) saveFn(session.code, session.sourceApp, text);
+  if (session && saveFn) saveFn(session.code ?? '', session.sourceApp ?? '', text);
   hideHoverCard();
 });
 ipcMain.on('hoverCard:fitHeight', (_e, height: number) => fitHoverCardHeight(height));

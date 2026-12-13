@@ -9,7 +9,7 @@ import { Chat } from './chat';
 import { Gift } from './gift';
 import { configureTones, playTone, playUiTone } from '../shared/tones';
 import { defaultShortcut, prettyShortcut, shortcutCaps } from '../shared/prettyShortcut';
-import { giftStatusLine, paidStatusLine, proCard, resetLabel } from '../shared/planStatus';
+import { giftStatusLine, paidStatusLine, resetLabel } from '../shared/planStatus';
 import { deviceName, isMac, isWindows, modKey, platformAttr, reviewKeyHint } from '../shared/platform';
 import { SearchPalette, type SearchPaletteGroup } from './searchPalette';
 import { GoogleMark } from '../shared/googleMark';
@@ -157,13 +157,6 @@ function asPlanId(value: string | undefined): PlanId {
   return 'free';
 }
 
-/** Shown after the plan name; the free plan has none. */
-function planPriceLabel(plan: PlanId, interval: 'monthly' | 'annual' | null): string | null {
-  if (plan === 'full') return 'Included';
-  if (plan === 'pro') return interval === 'annual' ? '$81/yr' : '$9/mo';
-  if (plan === 'teams') return interval === 'annual' ? '$72/seat/yr' : '$8/seat';
-  return null;
-}
 
 function percentLeft(remaining: number, limit: number): number {
   if (limit <= 0) return 100;
@@ -984,16 +977,9 @@ function PlanUsageBoard({ compact = false, signedIn, onSignedIn }: {
 }) {
   const [overview, setOverview] = useState<BillingOverview | null>(null);
   const [localUsage, setLocalUsage] = useState<AppUsageLine | null>(null);
-  const [available, setAvailable] = useState(false);
-  const [teamsAvailable, setTeamsAvailable] = useState(false);
-  const [seats, setSeats] = useState(3);
-  const [teamName, setTeamName] = useState('');
-  const [interval, setInterval] = useState<'monthly' | 'annual'>('monthly');
-  // Signed out there is no cloud plan to load, so nothing says "Loading plan…" (only the local usage line fills in).
   const [message, setMessage] = useState(compact || !signedIn ? '' : 'Loading plan…');
   const [busy, setBusy] = useState(false);
-  const [paymentsOpen, setPaymentsOpen] = useState(true);
-  // Public checkout status (GET /api/v1/billing/status). Until it says open, Pro reads "opens soon".
+  // Public checkout status (GET /api/v1/billing/status).
   const [proOpen, setProOpen] = useState(false);
   // 692: Pro granted via feedback
   const [feedbackPro, setFeedbackPro] = useState(false);
@@ -1002,7 +988,6 @@ function PlanUsageBoard({ compact = false, signedIn, onSignedIn }: {
     void window.unvibe.billingStatus().then((status) => setProOpen(status.paymentsOpen));
     if (!signedIn) {
       setOverview(null);
-      setAvailable(false);
       setMessage('');
     }
     const usage = await window.unvibe.usageGet() as { ok: boolean; data?: AppUsageLine };
@@ -1015,11 +1000,7 @@ function PlanUsageBoard({ compact = false, signedIn, onSignedIn }: {
       return;
     }
     setOverview(result.data.overview);
-    setAvailable(result.data.checkoutAvailable);
-    setPaymentsOpen(result.data.paymentsOpen !== false);
-    setTeamsAvailable(Boolean(result.data.teamsAvailable));
     setFeedbackPro(result.data.feedbackProGranted === true);
-    if (result.data.overview.subscription.interval) setInterval(result.data.overview.subscription.interval);
     setMessage('');
   };
   useEffect(() => {
@@ -1029,58 +1010,7 @@ function PlanUsageBoard({ compact = false, signedIn, onSignedIn }: {
     return () => window.removeEventListener('focus', onFocus);
   }, [signedIn]);
 
-  const checkout = async () => {
-    if (!signedIn) {
-      setMessage('Sign in to upgrade. Google approval happens in the browser.');
-      return;
-    }
-    setBusy(true); setMessage('');
-    const result = await window.unvibe.startBillingCheckout({ plan: 'pro', interval, seats: 1 }) as { ok: boolean; error?: string };
-    if (!result.ok) setMessage(result.error ?? 'Checkout could not start.');
-    setBusy(false);
-  };
-
-  const teamsCheckout = async () => {
-    if (!signedIn) {
-      setMessage('Sign in to start a team. Google approval happens in the browser.');
-      return;
-    }
-    setBusy(true); setMessage('');
-    const result = await window.unvibe.startBillingCheckout({ plan: 'teams', interval, seats, workspaceName: teamName.trim() || 'My team' }) as { ok: boolean; error?: string };
-    if (!result.ok) setMessage(result.error ?? 'Teams checkout could not start.');
-    setBusy(false);
-  };
-  const teamsTotal = interval === 'annual' ? seats * 72 : seats * 8;
-  const teamsCard = proOpen ? (
-    <article className="plan-pick__card plan-pick__card--teams">
-      <span>For clubs, classes and small teams</span>
-      <h2>Teams $8/seat{interval === 'annual' ? ' · $72/yr' : '/mo'}</h2>
-      <p>One shared workspace, invites, and who reviewed what. 2 to 20 seats. Each person keeps their explanations on their own computer.</p>
-      <div className="teams-form">
-        <label>Team name<input value={teamName} maxLength={60} placeholder="My team" onChange={(e) => setTeamName(e.target.value)} /></label>
-        <label>Seats
-          <span className="seat-step">
-            <button type="button" aria-label="Fewer seats" onClick={() => setSeats((n) => Math.max(2, n - 1))} disabled={seats <= 2}>−</button>
-            <b aria-live="polite">{seats}</b>
-            <button type="button" aria-label="More seats" onClick={() => setSeats((n) => Math.min(20, n + 1))} disabled={seats >= 20}>+</button>
-          </span>
-        </label>
-      </div>
-      <p className="plan-pick__terms">${teamsTotal} {interval === 'annual' ? 'per year' : 'per month'} for {seats} seats, until canceled. Change seats later from this page.</p>
-      {teamsAvailable ? (
-        <button type="button" className="primary-btn" onClick={() => void teamsCheckout()} disabled={busy}>{signedIn ? 'Start Teams' : 'Sign in to start Teams'}</button>
-      ) : (
-        <button type="button" className="soft-btn" onClick={() => void window.unvibe.openUrl(`https://unvibe.site/pricing#teams`)}>Request Teams seats</button>
-      )}
-    </article>
-  ) : (
-    <article className="plan-pick__card plan-pick__card--teams">
-      <span>Teams opens soon</span>
-      <h2>Teams</h2>
-      <p>One shared workspace, invites, and who reviewed what. 2 to 20 seats. Each person keeps their explanations on their own computer.</p>
-      <button type="button" className="soft-btn" onClick={() => void window.unvibe.openUrl(`https://unvibe.site/pricing#teams`)}>Request Teams seats</button>
-    </article>
-  );
+  // 692: checkout and teams are disabled.
 
   const portal = async () => {
     if (!overview) return;
@@ -1091,7 +1021,6 @@ function PlanUsageBoard({ compact = false, signedIn, onSignedIn }: {
   };
 
   const currentPlan = asPlanId(overview?.subscription.plan ?? localUsage?.plan);
-  const currentInterval = overview?.subscription.interval ?? null;
   const gifted = currentPlan === 'pro' && overview && !overview.hasBillingAccount && !feedbackPro;
   const paid = Boolean(overview?.hasBillingAccount && (currentPlan === 'pro' || currentPlan === 'teams'));
   const canPortal = Boolean(overview?.canManageBilling && overview.hasBillingAccount);
@@ -1151,7 +1080,7 @@ function PlanUsageBoard({ compact = false, signedIn, onSignedIn }: {
           <SignInForm onDone={onSignedIn ?? (() => undefined)} />
         </div>
       )}
-      {proOpen && signedIn && !available && upgradeIsPro && <div className="plan-message quiet">{paymentsOpen ? 'Checkout is disabled until billing is configured on the server.' : 'Payments open soon. Your Free plan keeps working until then.'}</div>}
+      {/* 692: checkout disabled, no upgrade prompt */}
 
       <div className="plan-usage-block">
         <h3>Usage this month</h3>
