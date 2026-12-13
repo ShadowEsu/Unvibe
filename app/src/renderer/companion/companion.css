@@ -52,65 +52,11 @@ body {
   overflow: hidden;
   isolation: isolate;
 }
-body::before,
-body::after {
-  content: "";
-  position: fixed;
-  pointer-events: none;
-  opacity: 0;
-  transition: opacity 520ms var(--ease-emphatic);
-}
-body::before {
-  inset: -20%;
-  z-index: -2;
-  background: url("./dusk-field.webp") 62% 40% / cover no-repeat;
-  transform: scale(1.22);
-  filter: blur(38px) saturate(1.7) contrast(1.1) brightness(0.78);
-}
-body::after {
-  inset: 0;
-  z-index: -1;
-  background:
-    radial-gradient(880px 520px at 14% 6%, rgb(255 150 196 / 0.24), transparent 58%),
-    radial-gradient(760px 480px at 50% 44%, rgb(139 92 246 / 0.2), transparent 64%),
-    radial-gradient(920px 560px at 90% 96%, rgb(79 124 255 / 0.22), transparent 60%),
-    linear-gradient(180deg, rgb(255 196 150 / 0.1) 0%, rgb(140 190 255 / 0.08) 52%, rgb(12 14 30 / 0.16) 100%);
-}
+/* v8: flat, no aurora/dusk backgrounds */
+body::before, body::after { display: none; }
 :root[data-theme="light"] body { background: #ffffff; }
-
-/* Dusk wash: the licensed dusk-field.webp image plus a fog veil. */
-.sanFranWash {
-  position: absolute;
-  inset: 0;
-  overflow: hidden;
-  pointer-events: none;
-  z-index: 0;
-}
-.sanFranWash::before {
-  content: "";
-  position: absolute;
-  inset: -22%;
-  background: url("./dusk-field.webp") 62% 40% / cover no-repeat;
-  filter: blur(36px) saturate(1.45) contrast(1.06) brightness(0.72);
-  transform: scale(1.18);
-  animation: duskDrift 36s ease-in-out alternate infinite;
-}
-.sanFranWash::after {
-  content: "";
-  position: absolute;
-  inset: 0;
-  background:
-    radial-gradient(880px 520px at 14% 6%, rgb(255 150 196 / 0.26), transparent 58%),
-    radial-gradient(760px 480px at 50% 44%, rgb(139 92 246 / 0.22), transparent 64%),
-    radial-gradient(920px 560px at 90% 96%, rgb(79 124 255 / 0.24), transparent 60%),
-    linear-gradient(180deg, rgb(255 196 150 / 0.12) 0%, rgb(140 190 255 / 0.08) 52%, rgb(10 12 28 / 0.14) 100%);
-}
-:root[data-theme="light"] .sanFranWash::before {
-  filter: blur(40px) saturate(1.25) contrast(1.02) brightness(1.38);
-}
-:root[data-theme="light"] .sanFranWash::after {
-  background: linear-gradient(180deg, rgb(255 220 190 / 0.38) 0%, rgb(210 225 255 / 0.18) 46%, rgb(255 255 255 / 0.62) 100%);
-}
+:root[data-theme="dark"] body { background: var(--bg, #111113); }
+.sanFranWash { display: none; }
 button, input { font-family: inherit; }
 button { transition: background-color .16s ease, border-color .16s ease, color .16s ease, transform .16s ease; }
 button:not(:disabled):active { transform: translateY(1px); }
@@ -2400,3 +2346,19 @@ h2 { font-family: var(--font-display); font-size: 24px; font-weight: 600; letter
   .acct-menu { animation: none; }
 }
 
+
+/* ── 692: What's New banner ── */
+.whats-new {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  padding: 16px 20px;
+  margin: 0 0 16px;
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  background: var(--accent-soft, var(--accent-soft));
+}
+.whats-new__content { flex: 1; min-width: 0; }
+.whats-new__content strong { display: block; font-size: 15px; font-weight: 600; margin-bottom: 4px; }
+.whats-new__content p { margin: 0; color: var(--muted); font-size: 13px; line-height: 1.4; }
+.whats-new__actions { display: flex; gap: 8px; flex: none; }

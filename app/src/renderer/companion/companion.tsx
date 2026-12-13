@@ -995,6 +995,8 @@ function PlanUsageBoard({ compact = false, signedIn, onSignedIn }: {
   const [paymentsOpen, setPaymentsOpen] = useState(true);
   // Public checkout status (GET /api/v1/billing/status). Until it says open, Pro reads "opens soon".
   const [proOpen, setProOpen] = useState(false);
+  // 692: Pro granted via feedback
+  const [feedbackPro, setFeedbackPro] = useState(false);
 
   const load = async () => {
     void window.unvibe.billingStatus().then((status) => setProOpen(status.paymentsOpen));
@@ -1006,7 +1008,7 @@ function PlanUsageBoard({ compact = false, signedIn, onSignedIn }: {
     const usage = await window.unvibe.usageGet() as { ok: boolean; data?: AppUsageLine };
     if (usage.ok && usage.data) setLocalUsage(usage.data);
     if (!signedIn) return;
-    const result = await window.unvibe.billingOverview() as { ok: boolean; data?: { overview: BillingOverview; checkoutAvailable: boolean; teamsAvailable?: boolean; paymentsOpen?: boolean }; error?: string };
+    const result = await window.unvibe.billingOverview() as { ok: boolean; data?: { overview: BillingOverview; checkoutAvailable: boolean; teamsAvailable?: boolean; paymentsOpen?: boolean; feedbackProGranted?: boolean }; error?: string };
     if (!result.ok || !result.data) {
       setOverview(null);
       setMessage(result.error ?? 'Could not load cloud plan. Local limits still apply.');
@@ -1016,6 +1018,7 @@ function PlanUsageBoard({ compact = false, signedIn, onSignedIn }: {
     setAvailable(result.data.checkoutAvailable);
     setPaymentsOpen(result.data.paymentsOpen !== false);
     setTeamsAvailable(Boolean(result.data.teamsAvailable));
+    setFeedbackPro(result.data.feedbackProGranted === true);
     if (result.data.overview.subscription.interval) setInterval(result.data.overview.subscription.interval);
     setMessage('');
   };
@@ -1089,15 +1092,14 @@ function PlanUsageBoard({ compact = false, signedIn, onSignedIn }: {
 
   const currentPlan = asPlanId(overview?.subscription.plan ?? localUsage?.plan);
   const currentInterval = overview?.subscription.interval ?? null;
-  const gifted = currentPlan === 'pro' && overview && !overview.hasBillingAccount;
+  const gifted = currentPlan === 'pro' && overview && !overview.hasBillingAccount && !feedbackPro;
   const paid = Boolean(overview?.hasBillingAccount && (currentPlan === 'pro' || currentPlan === 'teams'));
   const canPortal = Boolean(overview?.canManageBilling && overview.hasBillingAccount);
-  const showUpgrade = currentPlan !== 'teams';
-  const upgradeIsPro = currentPlan === 'free' || currentPlan === 'local' || currentPlan === 'trial';
+  // 692: no paid upgrades. Pro is free with feedback. Teams hidden.
+  const showUpgrade = !feedbackPro && currentPlan !== 'pro' && currentPlan !== 'teams';
   const meters = collectUsageMeters(overview, localUsage);
   const resetIso = meters[0]?.resetsAt ?? localUsage?.resetsAt;
   const unlimited = currentPlan === 'full';
-  const pro = proCard(proOpen, interval, localUsage);
 
   return (
     <section className={`plan-board${compact ? ' plan-board--compact' : ''}`} aria-label="Plan and usage">
@@ -1105,8 +1107,8 @@ function PlanUsageBoard({ compact = false, signedIn, onSignedIn }: {
         <div className="page-head">
           <div>
             <div className="eyebrow">Plan & usage</div>
-            <h1><InkTitle text="Start free. Grow when your projects do." /></h1>
-            <p>Your AI model access is included. You never need to paste in your own provider API key.</p>
+            <h1><InkTitle text="Unvibe is free for everyone." /></h1>
+            <p>Pro unlocks free when you share feedback. No card needed.</p>
           </div>
         </div>
       )}
@@ -1116,54 +1118,31 @@ function PlanUsageBoard({ compact = false, signedIn, onSignedIn }: {
       <div className="plan-pick">
         <article className="plan-pick__card is-current">
           <span>Current plan</span>
-          <h2>{[planLabel(currentPlan), planPriceLabel(currentPlan, currentInterval)].filter(Boolean).join(' ')}</h2>
+          <h2>{feedbackPro ? 'Pro' : planLabel(currentPlan)}</h2>
           <p>
-            {gifted && overview ? giftStatusLine(overview.subscription.currentPeriodEnd)
-              : unlimited ? 'This build is not metered locally.'
-                : (paid && overview && paidStatusLine(overview.subscription, planLabel(currentPlan)))
-                  || (resetIso ? resetLabel(resetIso, currentPlan)
-                    : `Monthly explanation limits apply to this ${deviceName}.`)}
+            {feedbackPro ? 'Unlocked with your feedback. Thank you.'
+              : gifted && overview ? giftStatusLine(overview.subscription.currentPeriodEnd)
+                : unlimited ? 'This build is not metered locally.'
+                  : (paid && overview && paidStatusLine(overview.subscription, planLabel(currentPlan)))
+                    || (resetIso ? resetLabel(resetIso, currentPlan)
+                      : `Monthly explanation limits apply to this ${deviceName}.`)}
           </p>
-          {canPortal
+          {canPortal && !feedbackPro
             ? <button type="button" className="soft-btn" onClick={() => void portal()} disabled={busy}>Manage billing</button>
-            : <button type="button" className="soft-btn" disabled>{gifted ? 'Included with a gift' : paid ? 'Active' : 'Included'}</button>}
+            : <button type="button" className="soft-btn" disabled>{feedbackPro ? 'Unlocked' : gifted ? 'Included with a gift' : paid ? 'Active' : 'Included'}</button>}
         </article>
 
-        {showUpgrade && upgradeIsPro && (
+        {showUpgrade && (
           <article className="plan-pick__card is-upgrade">
-            <span>{pro.open ? 'Upgrade available' : 'Pro opens soon'}</span>
-            {pro.open ? (
-              <>
-                <h2>Pro {pro.price}</h2>
-                <p>Unlock git diffs, nearby files, and 100 explanations each month.</p>
-                <div className="plan-toggle" aria-label="Billing interval">
-                  <button type="button" className={interval === 'monthly' ? 'on' : ''} onClick={() => setInterval('monthly')} aria-pressed={interval === 'monthly'}>Monthly</button>
-                  <button type="button" className={interval === 'annual' ? 'on' : ''} onClick={() => setInterval('annual')} aria-pressed={interval === 'annual'}>Annual<span>Save 25%</span></button>
-                </div>
-                <p className="plan-pick__terms" id="pro-renewal-terms">
-                  {pro.terms}
-                  {' '}Review today’s total and any promotion in Stripe Checkout. Manage or cancel later from this page.
-                </p>
-                <button
-                  type="button"
-                  className="primary-btn"
-                  onClick={() => void checkout()}
-                  disabled={busy || (signedIn && !available)}
-                  aria-describedby="pro-renewal-terms"
-                >
-                  {signedIn ? 'Upgrade to Pro' : 'Sign in to upgrade'}
-                </button>
-              </>
-            ) : (
-              <>
-                <h2>Pro</h2>
-                <p>Unlock git diffs, nearby files, and 100 explanations each month.</p>
-                <p>{pro.line}</p>
-              </>
-            )}
+            <span>Unlock Pro</span>
+            <h2>Pro</h2>
+            <p>200 explanations a month, git diffs and nearby files. Free when you share feedback.</p>
+            {signedIn
+              ? <p>Submit the feedback survey in the app to unlock Pro.</p>
+              : <p>Sign in first, then share your feedback to unlock Pro.</p>}
           </article>
         )}
-        {currentPlan !== 'teams' && !compact ? teamsCard : null}
+        {/* 692: Teams hidden. Coming later. */}
       </div>
 
       {!signedIn && (
@@ -1227,6 +1206,24 @@ function Explainer({ page, shortcut }: { page: PageDef; shortcut: string }) {
         <button className="stub__cta" onClick={() => window.unvibe.companionReview()}>Review some code</button>
       </div>
     </>
+  );
+}
+
+/** 692: What's New banner shown on the Home page after the 0.1.58 update. */
+function WhatsNewBanner({ onPlan }: { onPlan: () => void }) {
+  const [dismissed, setDismissed] = useState(false);
+  if (dismissed) return null;
+  return (
+    <div className="whats-new" role="region" aria-label="What is new">
+      <div className="whats-new__content">
+        <strong>Unvibe is free for everyone</strong>
+        <p>Pro unlocks free when you share feedback. No card, no trial, no catch.</p>
+      </div>
+      <div className="whats-new__actions">
+        <button type="button" className="primary-btn" onClick={onPlan}>See your plan</button>
+        <button type="button" className="soft-btn" onClick={() => setDismissed(true)}>Got it</button>
+      </div>
+    </div>
   );
 }
 
@@ -2293,7 +2290,7 @@ function App() {
           <div className="content__main">
           <div className={`page${fillPage ? ' page--learn' : ''}${page === 'Home' ? ' page--home' : ''}`} tabIndex={0} role="region" aria-labelledby={topBar ? undefined : 'companion-page-title'} aria-label={topBar ? pageLabel(page === 'Study' || page === 'History' ? 'Learn' : page) : undefined}>
             <FadeIn animKey={page} stagger={!fillPage}>
-              {page === 'Home' ? <Home shortcut={shortcutLabel} shortcutKeys={shortcutKeys} userName={info.user} reviews={profile?.reviews ?? 0} understood={profile?.understood ?? 0} stats={{ reviews: profile?.reviews ?? 0, linesReviewed: profile?.linesReviewed ?? 0, linesUnderstood: profile?.linesUnderstood ?? 0 }} history={history} usage={usageLine} onPlan={() => setPage('Plan')} onLibrary={() => setPage('Learn')} onBriefs={() => setPage('Briefings')} onQuiz={() => setPage('Quiz')} onAsk={() => { setAskSeed(''); setPage('Chat'); }} />
+              {page === 'Home' ? <><WhatsNewBanner onPlan={() => setPage('Plan')} /><Home shortcut={shortcutLabel} shortcutKeys={shortcutKeys} userName={info.user} reviews={profile?.reviews ?? 0} understood={profile?.understood ?? 0} stats={{ reviews: profile?.reviews ?? 0, linesReviewed: profile?.linesReviewed ?? 0, linesUnderstood: profile?.linesUnderstood ?? 0 }} history={history} usage={usageLine} onPlan={() => setPage('Plan')} onLibrary={() => setPage('Learn')} onBriefs={() => setPage('Briefings')} onQuiz={() => setPage('Quiz')} onAsk={() => { setAskSeed(''); setPage('Chat'); }} /></>
                 : isLearnPage ? <Learn
                   key={`${page}:${lessonSeedId ?? ''}:${lessonSeedRevision}`}
                   history={history}
