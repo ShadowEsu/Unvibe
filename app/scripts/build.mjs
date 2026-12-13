@@ -48,7 +48,7 @@ await build({
 });
 
 // Renderers (browser/iife) + static html/css
-for (const name of ['bar', 'widget', 'companion', 'ghost', 'instant']) {
+for (const name of ['bar', 'widget', 'companion', 'ghost', 'instant', 'hoverCard']) {
   await build({
     entryPoints: [`src/renderer/${name}/${name}.tsx`],
     outfile: `dist/renderer/${name}/${name}.js`,

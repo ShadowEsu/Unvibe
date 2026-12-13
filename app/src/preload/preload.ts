@@ -194,6 +194,20 @@ const api = {
     return () => ipcRenderer.removeListener('instant:theme', listener);
   },
 
+  // hover card (691)
+  hoverCardReady: () => ipcRenderer.send('hoverCard:ready'),
+  hoverCardDismiss: () => ipcRenderer.send('hoverCard:dismiss'),
+  hoverCardOpen: () => ipcRenderer.send('hoverCard:open'),
+  hoverCardSave: (text: string) => ipcRenderer.send('hoverCard:save', text),
+  hoverCardFitHeight: (height: number) => ipcRenderer.send('hoverCard:fitHeight', height),
+  hoverCardPointerEnter: () => ipcRenderer.send('hoverCard:pointerEnter'),
+  hoverCardPointerLeave: () => ipcRenderer.send('hoverCard:pointerLeave'),
+  onHoverCardRequestText: (cb: () => void) => {
+    const listener = () => cb();
+    ipcRenderer.on('hoverCard:requestText', listener);
+    return () => ipcRenderer.removeListener('hoverCard:requestText', listener);
+  },
+
   // permissions
   accessibility: () => ipcRenderer.invoke('perms:accessibility'),
   promptAccessibility: () => ipcRenderer.invoke('perms:promptAccessibility'),
