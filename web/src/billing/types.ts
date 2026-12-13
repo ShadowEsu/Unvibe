@@ -80,6 +80,7 @@ export interface BillingOverview {
   canManageBilling: boolean;
   canManageMembers: boolean;
   hasBillingAccount?: boolean;
+  feedbackProGranted?: boolean;
 }
 
 export interface UsageReservation {
@@ -216,4 +217,8 @@ export interface BillingStore {
   /** Both stop rows for a Checkout session, read in one query. */
   checkoutStopAudits(stripeCheckoutSessionId: string): Promise<CheckoutStopAudits>;
   deleteUserBilling(userId: string): Promise<void>;
+  /** 692: grant permanent Pro to a user who submitted feedback. Idempotent. */
+  grantFeedbackPro(userId: string): Promise<void>;
+  /** 692: whether the user has a feedback Pro grant. */
+  hasFeedbackProGrant(userId: string): Promise<boolean>;
 }
