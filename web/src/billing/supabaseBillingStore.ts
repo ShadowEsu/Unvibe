@@ -18,7 +18,7 @@ import type {
   WorkspaceRole,
 } from './types';
 import type { TokenUsage } from '@/ai/provider';
-import { CHECKOUT_INTENT_TTL_MS, monthWindow, planLimit, USAGE_TOKEN_WINDOW_MS } from './plans';
+import { CHECKOUT_INTENT_TTL_MS, monthWindow, USAGE_TOKEN_WINDOW_MS } from './plans';
 import { CheckoutPendingError } from './checkoutPending';
 import { TEAM_WORKSPACE_LIMIT_MESSAGE, TeamWorkspaceLimitError } from './teamWorkspaceLimit';
 
@@ -89,6 +89,7 @@ export class SupabaseBillingStore implements BillingStore {
       minimumBillableSeats: Number(row.minimum_billable_seats),
       canManageBilling: Boolean(row.can_manage_billing),
       canManageMembers: Boolean(row.can_manage_members),
+      feedbackProGranted: Boolean(row.feedback_pro_granted),
     };
   }
 
@@ -117,28 +118,7 @@ export class SupabaseBillingStore implements BillingStore {
   async overview(userId: string, workspaceId?: string): Promise<BillingOverview> {
     const { data, error } = await this.db.rpc('billing_overview', { p_user_id: userId, p_workspace_id: workspaceId ?? null });
     this.require(error, 'load overview');
-    const overview = this.mapOverview(data);
-    return this.applyFeedbackProGrant(userId, overview);
-  }
-
-  /**
-   * 692: if the user has a row in feedback_pro_grants and their current plan is 'free',
-   * upgrade to 'pro' with Pro limits. Teams is higher and kept as-is.
-   */
-  private async applyFeedbackProGrant(userId: string, overview: BillingOverview): Promise<BillingOverview> {
-    if (overview.subscription.plan !== 'free') return overview;
-    const { data, error } = await this.db.from('feedback_pro_grants').select('user_id').eq('user_id', userId).maybeSingle();
-    if (error || !data) return overview;
-    const { resetsAt } = monthWindow();
-    return {
-      ...overview,
-      subscription: { ...overview.subscription, plan: 'pro', status: 'active' },
-      usage: overview.usage.map((line) => {
-        const limit = planLimit('pro', line.kind as UsageKind, 1);
-        return { ...line, limit, remaining: Math.max(0, limit - line.used), resetsAt };
-      }),
-      feedbackProGranted: true,
-    };
+    return this.mapOverview(data);
   }
 
   async reserveUsage(userId: string, kind: UsageKind, workspaceId?: string): Promise<UsageReservation> {

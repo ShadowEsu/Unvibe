@@ -63,3 +63,38 @@ test('feedback grant does not downgrade a Teams user', async () => {
   // feedbackProGranted should be falsy because plan was not free
   assert.ok(!overview.feedbackProGranted);
 });
+
+test('feedback-granted user can reserve request 51 (beyond Free limit of 50)', async () => {
+  const store = new MemoryBillingStore();
+  const userId = 'feedback-usage-user';
+  await store.ensurePersonalWorkspace(userId);
+  await store.grantFeedbackPro(userId);
+
+  // Use 50 explanations (the Free limit)
+  for (let i = 0; i < 50; i++) {
+    const reservation = await store.reserveUsage(userId, 'ai_explanation');
+    assert.equal(reservation.allowed, true, `request ${i + 1} should be allowed`);
+  }
+
+  // Request 51: would fail on Free (limit 50), must succeed on feedback Pro (limit 200)
+  const r51 = await store.reserveUsage(userId, 'ai_explanation');
+  assert.equal(r51.allowed, true, 'request 51 must be allowed for feedback Pro');
+  assert.equal(r51.line.used, 51);
+  assert.equal(r51.line.limit, 200);
+  assert.equal(r51.line.remaining, 149);
+});
+
+test('a Free user WITHOUT feedback grant is refused at request 51', async () => {
+  const store = new MemoryBillingStore();
+  const userId = 'no-feedback-user';
+  await store.ensurePersonalWorkspace(userId);
+
+  for (let i = 0; i < 50; i++) {
+    const reservation = await store.reserveUsage(userId, 'ai_explanation');
+    assert.equal(reservation.allowed, true);
+  }
+
+  const r51 = await store.reserveUsage(userId, 'ai_explanation');
+  assert.equal(r51.allowed, false, 'request 51 must be refused on Free');
+  assert.equal(r51.reason, 'limit_reached');
+});
