@@ -42,7 +42,7 @@
 :root .ob .ob-head { cursor: grab; touch-action: none; user-select: none; }
 :root .ob .ob-head:active { cursor: grabbing; }
 :root .ob .ob-head:focus-visible { outline: 2px solid var(--u-focus); outline-offset: -2px; }
-:root .ob .ob-head__close { cursor: pointer; }
+:root .ob .ob-head__close { cursor: default; }
 
 /* Tabs, 36 px under the header: four equal columns, icon 14 + label 12 semibold. Active: text colour with a 2 px
    underline 12 px in from each side; others grey; not available yet at 35 %. A hairline under the row. */
@@ -101,7 +101,7 @@
   color: var(--u-ink-2);
   font: 400 13px/18px var(--u-font);
   white-space: nowrap;
-  cursor: pointer;
+  cursor: default;
 }
 :root .ob .ob-level__value { color: var(--u-accent-tint); font-weight: 600; }
 :root .ob .ob-level__chev { width: 6px; height: 6px; margin: -3px 0 0 4px; border-right: 1.5px solid currentColor; border-bottom: 1.5px solid currentColor; color: var(--u-accent-tint); transform: rotate(45deg); }
@@ -137,7 +137,7 @@
   font: 400 13px/18px var(--u-font);
   text-align: left;
   white-space: nowrap;
-  cursor: pointer;
+  cursor: default;
 }
 :root .ob .ob-level__item:hover:not(.is-on):not([aria-disabled="true"]) { background: var(--u-sunken); }
 :root .ob .ob-level__item.is-on { background: var(--u-mist); color: var(--u-accent-tint); font-weight: 600; }
@@ -264,7 +264,7 @@
 :root .ob .ob-question {
   display: flex; flex: 0 0 auto; align-items: center; height: 32px; padding: 0 8px; border: 0; border-radius: 999px;
   background: transparent; color: var(--u-ink); font: 400 13px/18px var(--u-font); text-align: left;
-  box-shadow: inset 0 0 0 1px var(--u-action); cursor: pointer;
+  box-shadow: inset 0 0 0 1px var(--u-action); cursor: default;
 }
 :root .ob .ob-question:hover:not(:disabled),
 :root .ob .ob-question:is(:active:not(:disabled), [aria-pressed="true"]) { background: var(--u-accent-soft); }

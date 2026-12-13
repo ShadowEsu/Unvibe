@@ -14,7 +14,7 @@
 /* ── The top bar: the root in grey (hover: the text colour), a chevron, the lesson's name semibold. ── */
 :root[data-ui="v3"][data-v7] .layout .mles-bar { display: flex; align-items: center; gap: 8px; flex: 1; min-width: 0; height: 100%; color: var(--u-ink); font: 400 14px/20px var(--u-font); }
 /* 658: the root's box reaches 28 CSS px (24.5 drawn) through padding the negative margin takes back. */
-:root[data-ui="v3"][data-v7] .layout .mles-bar__root { flex: none; margin: -4px 0; padding: 4px 0; border: 0; background: none; color: var(--u-ink-2); font: inherit; cursor: pointer; }
+:root[data-ui="v3"][data-v7] .layout .mles-bar__root { flex: none; margin: -4px 0; padding: 4px 0; border: 0; background: none; color: var(--u-ink-2); font: inherit; cursor: default; }
 :root[data-ui="v3"][data-v7] .layout .mles-bar__root:hover { color: var(--u-ink); }
 :root[data-ui="v3"][data-v7] .layout .mles-bar__chev { flex: none; width: 14px; height: 14px; fill: none; stroke: var(--u-ink-2); stroke-width: 1.5; }
 :root[data-ui="v3"][data-v7] .layout .mles-bar__lesson { min-width: 0; overflow: hidden; font-weight: 600; text-overflow: ellipsis; white-space: nowrap; }
@@ -41,7 +41,7 @@
 /* Remove: a 28 px grey icon button, 12 px left of the segmented control. */
 :root[data-ui="v3"][data-v7] .layout .mles-head .row-trash {
   display: grid; place-items: center; flex: none; width: 28px; height: 28px; margin: 0; padding: 0; border: 0; border-radius: 999px;
-  background: transparent; box-shadow: none; color: var(--u-ink-2); opacity: 1; cursor: pointer;
+  background: transparent; box-shadow: none; color: var(--u-ink-2); opacity: 1; cursor: default;
 }
 :root[data-ui="v3"][data-v7] .layout .mles-head .row-trash:hover { background: var(--u-sunken); color: var(--u-ink); }
 :root[data-ui="v3"][data-v7] .layout .mles-head .row-trash svg { width: 16px; height: 16px; }

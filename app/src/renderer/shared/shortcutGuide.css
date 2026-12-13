@@ -19,7 +19,7 @@
 .shortcut-guide__steps b { font-weight: 700; }
 .shortcut-guide__wait { margin: 0; }
 .shortcut-guide__fix { font: 500 13px/1.45 var(--font-sans); }
-.shortcut-guide__fix summary { cursor: pointer; font-weight: 650; }
+.shortcut-guide__fix summary { cursor: default; font-weight: 650; }
 .shortcut-guide__fix p { margin: 6px 0 0; }
 .shortcut-guide__acts { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 10px; }
 

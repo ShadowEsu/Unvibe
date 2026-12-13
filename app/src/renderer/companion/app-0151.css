@@ -244,7 +244,7 @@
 
 /* The one action: a glass-2 card with the keys on the right; the whole card is the button. */
 :root[data-ui="v3"][data-v7] .layout .home-cta {
-  display: flex; align-items: center; gap: 16px; width: 100%; margin: 0; padding: 20px 22px; text-align: left; cursor: pointer;
+  display: flex; align-items: center; gap: 16px; width: 100%; margin: 0; padding: 20px 22px; text-align: left; cursor: default;
   border-radius: var(--u-radius-card); color: var(--u-ink); transform: none;
   transition: transform 160ms var(--u-press), box-shadow 160ms var(--u-press);
 }
@@ -276,7 +276,7 @@
 :root[data-ui="v3"][data-v7] .layout .home-list :is(ul, ol) { display: grid; grid-template-columns: minmax(0, 1fr); gap: 0; margin: 0; padding: 0; list-style: none; }
 :root[data-ui="v3"][data-v7] .layout :is(.home-step, .home-row) {
   display: flex; align-items: center; gap: 10px; width: 100%; min-height: 44px; margin: 0; padding: 8px 8px; border: 0; border-radius: 10px;
-  background: transparent; color: var(--u-ink-2); text-align: left; cursor: pointer; box-shadow: none; transform: none;
+  background: transparent; color: var(--u-ink-2); text-align: left; cursor: default; box-shadow: none; transform: none;
   transition: background 120ms ease, transform 160ms var(--u-press);
 }
 :root[data-ui="v3"][data-v7] .layout .home-list li + li :is(.home-step, .home-row) { box-shadow: 0 -1px 0 var(--u-hair); border-radius: 0; }
@@ -327,7 +327,7 @@
 :root[data-ui="v3"][data-v7][data-theme="dark"] .layout :is(.learn-filters, .briefings__scopes) button:is(.on, [aria-pressed="true"], [aria-selected="true"]) { background: rgb(184 166 255 / 0.18); }
 :root[data-ui="v3"][data-v7] .layout .history-continue {
   display: flex; align-items: center; gap: 16px; width: 100%; margin: 0 0 20px; padding: 16px 16px 16px 20px;
-  border-radius: var(--u-radius-card); text-align: left; text-decoration: none; white-space: normal; cursor: pointer;
+  border-radius: var(--u-radius-card); text-align: left; text-decoration: none; white-space: normal; cursor: default;
   color: var(--u-ink); font: inherit; transform: none;
   transition: transform 160ms var(--u-press), box-shadow 160ms var(--u-press);
 }
@@ -469,7 +469,7 @@
 :root[data-ui="v3"][data-v7] .onboard__back,
 :root[data-ui="v3"][data-v7] .onboard__outline {
   display: inline-flex; align-items: center; justify-content: center; gap: 8px; margin: 0; border: 0; border-radius: 999px;
-  font: var(--u-w-label) 14.5px/1 var(--u-font); letter-spacing: 0; white-space: nowrap; cursor: pointer; transform: none; transition: none;
+  font: var(--u-w-label) 14.5px/1 var(--u-font); letter-spacing: 0; white-space: nowrap; cursor: default; transform: none; transition: none;
 }
 /* Spectral: the one forward action is a filled accent pill; no lip, no press drop. */
 :root[data-ui="v3"][data-v7] .onboard__primary { height: 44px; padding: 0 20px; background: var(--u-accent); color: var(--u-accent-on); box-shadow: 0 8px 18px -10px color-mix(in srgb, var(--u-accent) 70%, transparent); }
@@ -550,7 +550,7 @@
   :root[data-ui="v3"][data-v7] .onboard--step-0 .onboard__form { gap: 16px; margin-top: 20px; }
   :root[data-ui="v3"][data-v7] .onboard--step-0 .onboard__foot { padding: 18px 0 20px; }
 }
-:root[data-ui="v3"][data-v7] .onboard__more summary { color: var(--u-ink-2); font: 500 13px/1.4 var(--u-sans); cursor: pointer; }
+:root[data-ui="v3"][data-v7] .onboard__more summary { color: var(--u-ink-2); font: 500 13px/1.4 var(--u-sans); cursor: default; }
 :root[data-ui="v3"][data-v7] .onboard__more summary:hover { color: var(--u-ink); }
 /* Q11: the Google disclosure sits right under Let's go, quiet ink-2 13 px; open, its form lines up on the right. */
 :root[data-ui="v3"][data-v7] .onboard__google { display: grid; justify-items: end; gap: 10px; text-align: right; }
@@ -806,7 +806,7 @@
 :root[data-ui="v3"][data-v7] .modal .kbd-cap.rec,
 :root[data-ui="v3"][data-v7] .modal .kbd-cap.rec:is(:hover, :active):not(:disabled) { background: var(--u-accent); color: var(--u-accent-on); box-shadow: none; }
 :root[data-ui="v3"][data-v7] .modal :is(.act, .toggle, .mside button, .settings-close, .location-grid button):focus-visible { outline: 2px solid var(--u-accent); outline-offset: 2px; }
-:root[data-ui="v3"][data-v7] .modal .link-btn { padding: 0; border: 0; background: none; color: var(--u-accent-text); font: inherit; text-decoration: underline; text-underline-offset: 2px; cursor: pointer; }
+:root[data-ui="v3"][data-v7] .modal .link-btn { padding: 0; border: 0; background: none; color: var(--u-accent-text); font: inherit; text-decoration: underline; text-underline-offset: 2px; cursor: default; }
 
 /* Status chips: neutral; Accessibility's "Allowed" takes the accent on mist (lime is only the code selection). */
 :root[data-ui="v3"][data-v7] .modal :is(.perm-chip, .setting-status) {
@@ -1125,7 +1125,7 @@ html[data-r2] {
 :root[data-ui="v3"][data-v7] .layout .chat-error { display: flex; align-items: center; gap: 12px; margin: 8px 0 0; padding: 12px 14px; border-radius: var(--u-radius-card); background: var(--u-glass); box-shadow: inset 0 0 0 1px var(--u-rim-line), 0 0 0 1px var(--u-hair); }
 :root[data-ui="v3"][data-v7] .layout .chat-error__mark { display: grid; place-items: center; flex: none; width: 24px; height: 24px; border-radius: 50%; background: var(--u-amber-tint); color: var(--u-amber); font: 700 13px/1 var(--u-font); }
 :root[data-ui="v3"][data-v7] .layout .chat-error p { flex: 1 1 auto; margin: 0; color: var(--u-ink); font: 500 13px/1.45 var(--u-font); }
-:root[data-ui="v3"][data-v7] .layout .chat-error__retry { flex: none; height: 32px; padding: 0 14px; border: 0; border-radius: 999px; background: var(--u-accent); color: var(--u-accent-on); font: 600 13px/1 var(--u-font); cursor: pointer; }
+:root[data-ui="v3"][data-v7] .layout .chat-error__retry { flex: none; height: 32px; padding: 0 14px; border: 0; border-radius: 999px; background: var(--u-accent); color: var(--u-accent-on); font: 600 13px/1 var(--u-font); cursor: default; }
 
 @media (prefers-reduced-motion: reduce) {
   :root[data-ui="v3"][data-v7] :is(.layout .fade-in, .layout .fade-in *, .layout--arrive *, .sharks-intro__lockup, .m-burst i, .acct-menu, .search-palette, .toast, .layout .quiz-options button, .layout :is(.side-usage__bar i, .plan-usage-row > i > em)) { animation-duration: 1ms !important; animation-delay: 0ms !important; }

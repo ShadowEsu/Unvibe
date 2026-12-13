@@ -22,7 +22,6 @@ button { font: inherit; }
   border: 1px solid rgba(255,255,255,.13);
   border-top: 0;
   border-radius: 0 0 13px 13px;
-  box-shadow: 0 8px 24px rgba(0,0,0,.32), inset 0 -1px 0 rgba(255,255,255,.035);
   -webkit-user-select: none;
   user-select: none;
   overflow: hidden;
@@ -47,11 +46,11 @@ button { font: inherit; }
 .island__wing--left { grid-column: 1; justify-content: flex-start; }
 .island__wing--right { grid-column: 3; justify-content: flex-end; }
 .island__notch { width: 100%; height: 100%; pointer-events: none; }
-.island__mark { width: 18px; height: 18px; display: grid; place-items: center; filter: drop-shadow(0 0 5px rgba(139,92,246,.28)); flex: 0 0 auto; }
+.island__mark { width: 18px; height: 18px; display: grid; place-items: center; flex: 0 0 auto; }
 .island__tool {
   width: 21px; height: 21px; padding: 0; border-radius: 50%;
   border: 1px solid rgba(255,255,255,.13); background: #111114; color: #8d8d96;
-  display: grid; place-items: center; cursor: pointer; transition: color 150ms ease, border-color 150ms ease, background 150ms ease;
+  display: grid; place-items: center; cursor: default; transition: color 150ms ease, border-color 150ms ease, background 150ms ease;
 }
 .island__tool:hover { color: #fff; border-color: rgba(167,139,250,.5); background: #17151e; }
 .island__left { display: flex; align-items: baseline; gap: 4px; font-size: 13px; font-weight: 650; white-space: nowrap; }
@@ -80,7 +79,7 @@ button { font: inherit; }
 .island__header strong { font-size: 17px; line-height: 25px; font-weight: 650; letter-spacing: 0; }
 .island__header div:first-child span { color: #9999a2; font-size: 12px; font-weight: 500; white-space: nowrap; }
 .island__header-actions { display:flex; align-items:center; gap:13px; flex:0 0 auto; }
-.island__settings { display:grid;place-items:center;width:26px;height:26px;padding:0;border:1px solid rgba(255,255,255,.17);border-radius:7px;background:#101012;color:#b8b8c0;cursor:pointer; }
+.island__settings { display:grid;place-items:center;width:26px;height:26px;padding:0;border:1px solid rgba(255,255,255,.17);border-radius:7px;background:#101012;color:#b8b8c0;cursor:default; }
 .island__settings:hover { background:#1e1a27;color:#fff;border-color:#8e74e2; }
 .island__metrics { display: grid; grid-template-columns: repeat(4, auto); justify-content: space-between; gap: 5px; padding: 10px 0 8px; font-size: 12px; color: #b0b0b8; white-space: nowrap; }
 .island__metrics b { color: #f7f7f8; font-size: 17px; font-weight: 650; letter-spacing: 0; }
@@ -100,7 +99,7 @@ button { font: inherit; }
 .island__actions button {
   height: 29px; padding: 0 10px; border-radius: 8px; border: 1px solid rgba(255,255,255,.18);
   background: #0e0e10; color: #f3f3f4; font-size: 12px; font-weight: 600; letter-spacing: 0;
-  cursor: pointer; transition: background 150ms ease, border-color 150ms ease, transform 120ms ease;
+  cursor: default; transition: background 150ms ease, border-color 150ms ease, transform 120ms ease;
 }
 .island__actions button:hover { background: #17151d; border-color: rgba(167,139,250,.5); }
 .island__actions button:active { transform: translateY(1px); }
@@ -148,7 +147,6 @@ button { font: inherit; }
 :root { font-family: "JetBrains Mono", ui-monospace, "SF Mono", Menlo, Consolas, monospace; font-weight: 430; }
 .island {
   background: rgb(26 24 34 / 0.92); border-color: rgb(255 255 255 / 0.12);
-  -webkit-backdrop-filter: blur(30px) saturate(1.8); backdrop-filter: blur(30px) saturate(1.8);
 }
 .island__mark { width: 22px; height: 22px; filter: none; }
 .island__mark .buddy { --vibe-ink: #0b0b0a; }
@@ -169,8 +167,8 @@ button { font: inherit; }
 .island__activity i[data-level="3"] { background: #c9b6ff; }
 .island__allowance b { font-weight: 650; }
 .island__note { color: #ededed; }
-.island__actions button { border-radius: 999px; background: rgb(255 255 255 / 0.08); border-color: rgb(255 255 255 / 0.12); font-weight: 520; box-shadow: none; }
-.island__actions button:first-child { background: #6a52e6; border-color: #6a52e6; color: #fff; box-shadow: 0 8px 18px -10px rgb(106 82 230 / 0.8); } /* white on it 5.3:1 */
+.island__actions button { border-radius: 999px; background: rgb(255 255 255 / 0.08); border-color: rgb(255 255 255 / 0.12); font-weight: 520; }
+.island__actions button:first-child { background: #6a52e6; border-color: #6a52e6; color: #fff; } /* white on it 5.3:1 */
 .island__actions button:hover { border-color: rgb(201 182 255 / 0.6); }
 .island__actions button:active { transform: none; }
 .island__actions button:focus-visible, .island__tool:focus-visible, .island__settings:focus-visible { outline-color: #c9b6ff; }
@@ -194,7 +192,7 @@ button { font: inherit; }
 
 /* G1 (Design S-1 whole-app MUST 9): the Island reads in Inter like the rest of the app, figures in Inter with tabular
    numerals; mono is for the keycaps only. The status line keeps its case. */
-:root { font-family: "Inter", -apple-system, BlinkMacSystemFont, "Segoe UI", system-ui, sans-serif; font-weight: 450; }
+:root { font-family: var(--sans); font-weight: 450; }
 .island__status { text-transform: none; }
 .island__allowance b, .island__metrics b { font-family: inherit; font-variant-numeric: tabular-nums; }
 .island kbd { font-family: "JetBrains Mono", ui-monospace, "SF Mono", Menlo, Consolas, monospace; }

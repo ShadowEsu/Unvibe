@@ -43,11 +43,11 @@
 
 /* Row 2: Review first (tick boxes) and What matters (files, line counts, the one-line reason). */
 :root[data-ui="v3"][data-v7] .layout .mbr-checks { display: flex; flex-direction: column; gap: 16px; margin: 0; list-style: none; }
-:root[data-ui="v3"][data-v7] .layout .mbr-checks label { display: flex; align-items: flex-start; gap: 12px; color: var(--u-ink); font: 400 14px/22px var(--u-font); cursor: pointer; }
+:root[data-ui="v3"][data-v7] .layout .mbr-checks label { display: flex; align-items: flex-start; gap: 12px; color: var(--u-ink); font: 400 14px/22px var(--u-font); cursor: default; }
 :root[data-ui="v3"][data-v7] .layout .mbr-checks label.is-done span { color: var(--u-ink-2); }
 :root[data-ui="v3"][data-v7] .layout .mbr-checks input {
   -webkit-appearance: none; appearance: none; display: grid; place-items: center; flex: none; width: 18px; height: 18px; margin: 2px 0 0;
-  border: 1.5px solid var(--u-border-control); border-radius: 5px; background: transparent; box-shadow: none; cursor: pointer;
+  border: 1.5px solid var(--u-border-control); border-radius: 5px; background: transparent; box-shadow: none; cursor: default;
 }
 :root[data-ui="v3"][data-v7] .layout .mbr-checks input:checked { border-color: var(--u-action); background: var(--u-action); }
 :root[data-ui="v3"][data-v7] .layout .mbr-checks input:checked::after { content: ""; width: 4px; height: 8px; margin-top: -2px; border: solid var(--u-action-on); border-width: 0 2px 2px 0; transform: rotate(45deg); }
@@ -76,7 +76,7 @@
 :root[data-ui="v3"][data-v7] .layout .mbr-file { display: flex; flex-direction: column; align-items: stretch; justify-content: center; }
 :root[data-ui="v3"][data-v7] .layout .mbr-file__open {
   display: flex; align-items: center; justify-content: space-between; gap: 12px; width: 100%; min-height: 52px; padding: 0;
-  border: 0; border-radius: 0; background: none; box-shadow: none; color: var(--u-ink); text-align: left; cursor: pointer;
+  border: 0; border-radius: 0; background: none; box-shadow: none; color: var(--u-ink); text-align: left; cursor: default;
 }
 :root[data-ui="v3"][data-v7] .layout .mbr-file__open code { overflow: hidden; padding: 0; background: none; color: var(--u-ink); font: 400 12px/18px var(--u-font-mono); white-space: nowrap; text-overflow: ellipsis; }
 :root[data-ui="v3"][data-v7] .layout .mbr-file__kind { margin: -8px 0 14px; color: var(--u-ink-2); font: 400 12px/17px var(--u-font); }

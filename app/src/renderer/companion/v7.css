@@ -152,7 +152,7 @@
   & .topbar__spacer { flex: 1; }
   & .topbar__explain {
     display: inline-flex; align-items: center; gap: 7px; height: 32px; padding: 0 9px; border: 1.5px solid var(--v-line);
-    border-radius: var(--v-radius-sm); background: var(--v-surface); color: var(--v-muted); font: 600 13px var(--font-sans); cursor: pointer;
+    border-radius: var(--v-radius-sm); background: var(--v-surface); color: var(--v-muted); font: 600 13px var(--font-sans); cursor: default;
     transition: transform 200ms var(--press), box-shadow 200ms var(--press), border-color 120ms ease;
   }
   & .topbar kbd { padding: 0 5px; border: 1px solid var(--v-line); border-radius: 5px; background: var(--v-sunken); color: var(--v-muted); font: 600 var(--u-text-s)/18px var(--font-sans); }
@@ -399,10 +399,10 @@
   & .agent-review__checks, & .agent-review__files, & .agent-review__stale { list-style: none; margin: 0; padding: 0; display: grid; gap: 6px; }
   & .agent-review__checks label {
     display: flex; gap: 10px; align-items: flex-start; padding: 9px 11px; border: 1.5px solid var(--v-line); border-radius: 12px;
-    font-size: 13.5px; line-height: 1.45; cursor: pointer; transition: border-color 120ms ease, background 120ms ease, transform 200ms var(--press);
+    font-size: 13.5px; line-height: 1.45; cursor: default; transition: border-color 120ms ease, background 120ms ease, transform 200ms var(--press);
   }
   & .agent-review__checks label:hover { border-color: var(--v-edge-hi); transform: translateX(2px); }
-  & .agent-review__checks input { appearance: none; width: 18px; height: 18px; flex: 0 0 auto; margin-top: 1px; border: 1.5px solid var(--v-edge); border-radius: 6px; background: var(--v-surface); display: grid; place-items: center; cursor: pointer; }
+  & .agent-review__checks input { appearance: none; width: 18px; height: 18px; flex: 0 0 auto; margin-top: 1px; border: 1.5px solid var(--v-edge); border-radius: 6px; background: var(--v-surface); display: grid; place-items: center; cursor: default; }
   & .agent-review__checks input:checked { background: var(--lime); }
   & .agent-review__checks input:checked::after { content: "✓"; font: 800 12px/1 var(--font-sans); color: var(--v-ink); }
   & .agent-review__checks label.is-done { background: var(--v-sunken); color: var(--v-faint); }
@@ -434,13 +434,13 @@
 :root[data-ui="v3"][data-v7] {
   & .fbk-overlay { position: fixed; inset: 0; z-index: 80; display: grid; place-items: center; padding: 20px; background: rgb(20 20 20 / 0.35); }
   & .fbk { position: relative; width: min(440px, 100%); padding: 22px 22px 18px; border: 1.5px solid var(--v-edge); border-radius: 20px; background: var(--v-surface); box-shadow: 6px 6px 0 var(--v-edge); animation: v7Pop 320ms var(--press) both; }
-  & .fbk__close { position: absolute; top: 10px; right: 12px; width: 28px; height: 28px; border: 1.5px solid var(--v-edge); border-radius: 50%; background: var(--v-surface); cursor: pointer; }
+  & .fbk__close { position: absolute; top: 10px; right: 12px; width: 28px; height: 28px; border: 1.5px solid var(--v-edge); border-radius: 50%; background: var(--v-surface); cursor: default; }
   & .fbk__head { display: flex; align-items: center; gap: 12px; margin-bottom: 12px; }
   & .fbk h2 { margin: 0; font: 800 24px var(--font-display); letter-spacing: -0.035em; }
   & .fbk h2 em { font: var(--v-hand-style) 400 1.1em var(--font-hand); }
   & .fbk__head p { margin: 2px 0 0; color: var(--v-muted); font-size: 13px; }
   & .fbk__stars { display: flex; gap: 6px; margin-bottom: 12px; }
-  & .fbk__stars button { width: 42px; height: 42px; border: 1.5px solid var(--v-edge); border-radius: 10px; background: var(--v-surface); color: #d9d4c8; font-size: 22px; cursor: pointer; transition: transform 200ms var(--press); }
+  & .fbk__stars button { width: 42px; height: 42px; border: 1.5px solid var(--v-edge); border-radius: 10px; background: var(--v-surface); color: #d9d4c8; font-size: 22px; cursor: default; transition: transform 200ms var(--press); }
   & .fbk__stars button.is-on { background: var(--sun); color: var(--v-ink); transform: translateY(-2px) rotate(-6deg); }
   & .fbk textarea { width: 100%; padding: 10px 12px; border-radius: 12px; font: 14px/1.5 var(--font-sans); resize: vertical; }
   & .fbk__count { margin: 4px 0 0; text-align: right; color: var(--v-faint); font-size: 12px; }
@@ -462,7 +462,7 @@
 :root[data-ui="v3"][data-v7] .update-card__bar { display: block; height: 6px; border-radius: 99px; background: var(--v-sunken); overflow: hidden; }
 :root[data-ui="v3"][data-v7] .update-card__bar b { display: block; height: 100%; background: var(--v-sel); transition: width .3s; }
 :root[data-ui="v3"][data-v7] .update-card__actions { display: grid; gap: 4px; justify-items: center; }
-:root[data-ui="v3"][data-v7] .update-card__later { border: 0; background: none; color: var(--v-muted); font-size: 12px; cursor: pointer; }
+:root[data-ui="v3"][data-v7] .update-card__later { border: 0; background: none; color: var(--v-muted); font-size: 12px; cursor: default; }
 
 /* Sign in: readable note and a big code to compare with the browser */
 :root[data-ui="v3"][data-v7] .login .field-note,
@@ -497,7 +497,7 @@
 .voice-tip ol { margin: 0 0 6px; padding-left: 18px; }
 .voice-tip p { margin: 0; color: var(--v-muted); }
 .voice-tip kbd { padding: 1px 6px; border: 1px solid var(--v-edge); border-radius: 5px; background: var(--v-surface); font: 600 12px ui-monospace, Menlo, monospace; }
-.chat-mic { margin-left: auto; margin-right: 8px; padding: 5px 10px; border: 1.5px solid var(--v-edge); border-radius: 999px; background: var(--v-surface); color: var(--v-ink); font: 700 12px/1 inherit; cursor: pointer; }
+.chat-mic { margin-left: auto; margin-right: 8px; padding: 5px 10px; border: 1.5px solid var(--v-edge); border-radius: 999px; background: var(--v-surface); color: var(--v-ink); font: 700 12px/1 inherit; cursor: default; }
 .chat-mic[aria-pressed="true"] { background: var(--v-sel); }
 
 /* No extra box around the text you are typing in: the dock or composer border already shows focus. */
@@ -514,7 +514,7 @@
 .plan-pick__card--teams .teams-form label { display: grid; gap: 4px; font-size: 12px; font-weight: 700; color: var(--v-muted); }
 .plan-pick__card--teams .teams-form input { width: 180px; padding: 7px 10px; border: 1.5px solid var(--v-edge); border-radius: 9px; background: var(--v-surface); color: var(--v-ink); font: inherit; font-weight: 500; }
 .plan-pick__card--teams .seat-step { display: inline-flex; align-items: center; gap: 10px; }
-.plan-pick__card--teams .seat-step button { width: 30px; height: 30px; border: 1.5px solid var(--v-edge); border-radius: 8px; background: var(--v-surface); color: var(--v-ink); font-weight: 800; cursor: pointer; }
+.plan-pick__card--teams .seat-step button { width: 30px; height: 30px; border: 1.5px solid var(--v-edge); border-radius: 8px; background: var(--v-surface); color: var(--v-ink); font-weight: 800; cursor: default; }
 .plan-pick__card--teams .seat-step button:disabled { opacity: .4; cursor: default; }
 .plan-pick__card--teams .seat-step b { min-width: 22px; text-align: center; font-size: 16px; }
 /* The model picker lives in the composer bar; its menu opens upward there. */
@@ -536,7 +536,7 @@
   & .modal:focus { outline: none; }
   & .settings-close {
     position: absolute; top: 14px; right: 18px; z-index: 2; display: grid; place-items: center; width: 40px; height: 40px; padding: 0;
-    border: 1.5px solid var(--v-edge); border-radius: 12px; background: var(--v-surface); color: var(--v-ink); cursor: pointer;
+    border: 1.5px solid var(--v-edge); border-radius: 12px; background: var(--v-surface); color: var(--v-ink); cursor: default;
     transition: background-color 120ms ease, transform 160ms var(--press);
   }
   & .settings-close:hover { background: var(--v-hover); }

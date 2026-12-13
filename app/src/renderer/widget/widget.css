@@ -455,7 +455,7 @@ button:disabled, [aria-disabled="true"] { cursor: default; }
 .pmf-card__q { display: grid; gap: 6px; min-width: 0; padding: 0; border: 0; font-weight: 620; }
 .pmf-card__q legend { padding: 0; margin-bottom: 8px; }
 .pmf-card__options { display: grid; gap: 6px; }
-.pmf-card .opt { display: flex; align-items: flex-start; gap: 8px; padding: 8px 10px; border: 1px solid var(--u-line); border-radius: var(--u-radius-field); font-weight: var(--u-w-body); cursor: pointer; }
+.pmf-card .opt { display: flex; align-items: flex-start; gap: 8px; padding: 8px 10px; border: 1px solid var(--u-line); border-radius: var(--u-radius-field); font-weight: var(--u-w-body); cursor: default; }
 .pmf-card .opt.sel { border-color: var(--u-accent); background: var(--u-mist); }
 .pmf-card .opt input { margin: 3px 0 0; accent-color: var(--u-accent); }
 .pmf-card__field { display: block; width: 100%; padding: 8px 10px; border: 1px solid var(--u-line); border-radius: var(--u-radius-field); background: var(--u-chip); font-weight: var(--u-w-body); }
