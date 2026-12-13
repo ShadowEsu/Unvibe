@@ -30,6 +30,11 @@ export default function AccountDeletionPage() {
           <li>Revokes your authentication tokens, so previous tokens stop working.</li>
           <li>Wipes your local learning store and credentials on the device.</li>
           <li>Returns the app to a clean, signed-out state.</li>
+          <li>
+            Leaves the Markdown files in a folder you chose for your Library (from version 0.1.57,
+            Settings › Learning › Markdown copy of your Library). They are yours; delete them like
+            any other file.
+          </li>
         </ul>
       </LegalSection>
 
@@ -50,8 +55,10 @@ export default function AccountDeletionPage() {
 
       <LegalSection heading="If you never made an account">
         <p>
-          Then your lessons and history live only on your computer. To remove them, delete
-          the app&apos;s data folder. Our server keeps only a random install ID with a few
+          Then your lessons and history live only on your computer, plus the Markdown copy of
+          your Library if you chose a folder for it (a folder that iCloud, OneDrive or Dropbox
+          syncs uploads those files). To remove them, delete the app&apos;s data folder and those
+          Markdown files. Our server keeps only a random install ID with a few
           dates and usage counts, never your code or prompts. Email us below if you want that
           record removed too.
         </p>
