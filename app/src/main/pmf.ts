@@ -35,6 +35,12 @@ export interface PmfDeps {
   /** Null when this build has no trial token, so answers could never be sent: the card stays hidden. */
   post: ((body: PmfRequestBody) => Promise<number | null>) | null;
   appVersion: string;
+  /** 692: session token for authenticated feedback submission. Null when not signed in. */
+  sessionToken?: () => string | null;
+  /** 692: authenticated feedback submission. Returns proGranted status. */
+  submitAuthenticated?: (installId: string, token: string, body: PmfRequestBody) => Promise<{ ok: boolean; proGranted: boolean }>;
+  /** 692: called when the server grants Pro after feedback. Refresh billing. */
+  onProGranted?: () => void;
 }
 
 export interface PmfCardState {
@@ -44,7 +50,7 @@ export interface PmfCardState {
 
 /** A failure names the flagged answer for a secret block; `retry` marks a network failure. */
 export type PmfSendResult =
-  | { ok: true; installId: string }
+  | { ok: true; installId: string; proGranted?: boolean }
   | { ok: false; error: string; field?: PmfTextKey; retry?: true };
 
 export const PMF_SEND_FAILED = 'Could not send. Your answers are still here, so you can try again.';
@@ -81,6 +87,9 @@ export function dismissPmf(deps: PmfDeps): void {
  * them once. 201 stores them; 409 means this install already answered within 90 days and the
  * server kept that answer. Either way the survey is done. Anything else keeps the draft for a
  * retry the person starts.
+ *
+ * 692: when the user is signed in and `submitAuthenticated` is available, sends the Bearer token
+ * with the request. On `proGranted: true`, calls `onProGranted()` to refresh billing.
  */
 export async function sendPmfAnswer(input: unknown, deps: PmfDeps): Promise<PmfSendResult> {
   const status = deps.status();
@@ -93,13 +102,26 @@ export async function sendPmfAnswer(input: unknown, deps: PmfDeps): Promise<PmfS
   const field = pmfSecretField(draft);
   if (field) return { ok: false, error: PMF_SECRET_BLOCKED, field };
   if (Buffer.byteLength(JSON.stringify(body)) > PMF_MAX_BODY_BYTES) return { ok: false, error: 'Your answers are a little too long. Shorten them and try again.' };
+
+  // 692: try authenticated submission first when signed in
+  const token = deps.sessionToken?.();
+  if (token && deps.submitAuthenticated) {
+    const result = await deps.submitAuthenticated(deps.installId(), token, body).catch(() => ({ ok: false, proGranted: false }));
+    if (result.ok) {
+      deps.saveDraft({ ...EMPTY_PMF_DRAFT });
+      deps.setStatus('sent');
+      if (result.proGranted) deps.onProGranted?.();
+      return { ok: true, installId: deps.installId(), proGranted: result.proGranted };
+    }
+    // Fall through to the anonymous path on failure
+  }
+
   const code = await deps.post(body).catch(() => null);
   if (code === 201 || code === 409) {
     deps.saveDraft({ ...EMPTY_PMF_DRAFT });
     deps.setStatus('sent');
     return { ok: true, installId: deps.installId() };
   }
-  // The app checks everything the server does, so a 400 is almost always its own key detector.
   if (code === 400) return { ok: false, error: 'Unvibe could not accept these answers. Take out anything that looks like a key or password and try again.' };
   if (code === 429) return { ok: false, error: 'Too many answers from this network right now. Your answers are still here; try again later.', retry: true };
   return { ok: false, error: PMF_SEND_FAILED, retry: true };

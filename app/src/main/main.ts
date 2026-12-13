@@ -107,6 +107,7 @@ import {
   networkFetch,
   aiAuthHeaders,
   postPmfAnswer,
+  submitPmfFeedback,
 } from './backend';
 import { dismissPmf, PMF_SEND_FAILED, pmfCardState, savePmfDraft, sendPmfAnswer, type PmfDeps } from './pmf';
 import { completedExplanations, EMPTY_PMF_DRAFT, latestIsSample } from '../core/pmf';
@@ -1578,6 +1579,15 @@ app.whenReady().then(() => {
     installId: () => store().installId(),
     post: trialBuildEnabled() ? (body) => postPmfAnswer(body, aiAuthHeaders(null)) : null,
     appVersion: app.getVersion(),
+    // 692: authenticated feedback for Pro grant
+    sessionToken: () => store().token() ?? null,
+    submitAuthenticated: (installId, token, body) => submitPmfFeedback(installId, token, body),
+    onProGranted: () => {
+      const token = store().token();
+      if (token) void billingOverview(token).then(({ overview }) => {
+        companion?.webContents.send('billing:refreshed', overview);
+      }).catch(() => undefined);
+    },
   });
   ipcMain.handle('pmf:state', () => {
     try {

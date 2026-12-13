@@ -82,6 +82,37 @@ export function postPmfAnswer(body: unknown, headers: Record<string, string>): P
   return postForStatus('/api/v1/feedback/pmf', body, headers);
 }
 
+/**
+ * 692: submit PMF feedback with optional Bearer token. When signed in, the server grants Pro.
+ * Returns `{ ok, proGranted }`. Falls back to the old code-path shape on network error.
+ */
+export async function submitPmfFeedback(
+  installId: string,
+  token: string | null,
+  body: unknown,
+): Promise<{ ok: boolean; proGranted: boolean }> {
+  const headers: Record<string, string> = {
+    'content-type': 'application/json',
+    'x-unvibe-install-id': installId,
+  };
+  if (token) headers.authorization = `Bearer ${token}`;
+  try {
+    const res = await request(`${BACKEND}/api/v1/feedback/pmf`, {
+      method: 'POST',
+      headers,
+      body: JSON.stringify(body),
+    });
+    if (res.status === 201 || res.status === 409) {
+      const data = await res.json().catch(() => ({})) as Record<string, unknown>;
+      return { ok: true, proGranted: data.proGranted === true };
+    }
+    await res.body?.cancel().catch(() => undefined);
+    return { ok: false, proGranted: false };
+  } catch {
+    return { ok: false, proGranted: false };
+  }
+}
+
 async function postForStatus(route: string, body: unknown, headers: Record<string, string>): Promise<number | null> {
   if (!headers.authorization) return null;
   const res = await request(`${BACKEND}${route}`, {
@@ -182,7 +213,7 @@ export interface BillingOverview {
   hasBillingAccount: boolean;
 }
 
-export async function billingOverview(token: string): Promise<{ overview: BillingOverview; checkoutAvailable: boolean; teamsAvailable?: boolean; paymentsOpen?: boolean }> {
+export async function billingOverview(token: string): Promise<{ overview: BillingOverview; checkoutAvailable: boolean; teamsAvailable?: boolean; paymentsOpen?: boolean; feedbackProGranted?: boolean }> {
   return json(await request(`${BACKEND}/api/v1/billing/overview`, { headers: { authorization: `Bearer ${token}` } }));
 }
 
