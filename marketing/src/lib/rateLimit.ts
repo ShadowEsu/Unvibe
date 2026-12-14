@@ -27,9 +27,29 @@ function limitFromEnv(name: string, fallback: number): number {
   return Number.isFinite(n) && n > 0 ? Math.floor(n) : fallback;
 }
 
+/**
+ * Venue allowlist: a shared public IP (NAT) at an event like DVC Hacks (300+ people) needs a
+ * higher per-network daily limit. Set `VENUE_NETWORKS` to a comma-separated list of the venue's
+ * public IPv4 addresses (or IPv6 /64 prefixes, matching the format `clientNetwork` returns).
+ * The venue limit reads `SIGNUP_IP_DAILY_LIMIT_VENUE` (default 300).
+ */
+function venueNetworks(): ReadonlySet<string> {
+  const raw = process.env.VENUE_NETWORKS?.trim();
+  if (!raw) return new Set();
+  return new Set(raw.split(",").map((s) => s.trim().toLowerCase()).filter(Boolean));
+}
+
+export function isVenueNetwork(network: string): boolean {
+  return venueNetworks().has(network.toLowerCase());
+}
+
 /** One client network (see `clientNetwork`) per UTC day, across both forms. */
-export function signupIpDailyRule(): RateLimitRule {
-  return { name: "signup-ip-day", windowSeconds: 86_400, max: limitFromEnv("SIGNUP_IP_DAILY_LIMIT", 30) };
+export function signupIpDailyRule(network?: string): RateLimitRule {
+  const isVenue = network !== undefined && isVenueNetwork(network);
+  const max = isVenue
+    ? limitFromEnv("SIGNUP_IP_DAILY_LIMIT_VENUE", 300)
+    : limitFromEnv("SIGNUP_IP_DAILY_LIMIT", 30);
+  return { name: "signup-ip-day", windowSeconds: 86_400, max };
 }
 
 /**

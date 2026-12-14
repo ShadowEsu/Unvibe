@@ -43,7 +43,7 @@ export async function POST(request: Request) {
   const network = clientNetwork(request);
   const ipLimited = rateLimitRejection(await consumeRateLimit(IP_LIMIT, network), TOO_MANY);
   if (ipLimited) return ipLimited;
-  const ipDayLimited = rateLimitRejection(await consumeRateLimit(signupIpDailyRule(), network), DAILY_LIMIT_MESSAGE);
+  const ipDayLimited = rateLimitRejection(await consumeRateLimit(signupIpDailyRule(network), network), DAILY_LIMIT_MESSAGE);
   if (ipDayLimited) return ipDayLimited;
   const parsed = schema.safeParse(await request.json().catch(() => null));
   if (!parsed.success) return NextResponse.json({ error: "Enter a valid email." }, { status: 422 });
