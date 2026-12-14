@@ -1,4 +1,5 @@
 import { NextResponse } from "next/server";
+import { rejectUnauthorizedAdmin } from "@/lib/adminAuth";
 import { getBetaInstallCounts } from "@/lib/betaInstallStats";
 import { getSiteStats } from "@/lib/siteStatsStore";
 import { getPublicAnalytics } from "@/lib/publicAnalyticsStore";
@@ -14,6 +15,10 @@ export async function GET(req: Request) {
     // The normal admin dashboard only needs traffic totals. Funnel aggregates
     // are opt-in to avoid loading waitlist storage for every dashboard refresh.
     const includeWaitlist = new URL(req.url).searchParams.get("include") === "waitlist";
+    if (includeWaitlist) {
+      const rejected = await rejectUnauthorizedAdmin(req);
+      if (rejected) return rejected;
+    }
     const publicAnalytics = includeWaitlist ? await getPublicAnalytics() : undefined;
     const installs = includeWaitlist ? await getBetaInstallCounts() : undefined;
     const funnel = includeWaitlist ? await getGrowthFunnel() : undefined;

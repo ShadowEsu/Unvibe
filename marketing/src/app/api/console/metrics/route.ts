@@ -1,5 +1,5 @@
 import { NextResponse } from "next/server";
-import { isWaitlistAdminAuthorized } from "@/lib/adminAuth";
+import { rejectUnauthorizedAdmin } from "@/lib/adminAuth";
 import { getAppUserStats } from "@/lib/appUserStats";
 
 export const runtime = "nodejs";
@@ -9,8 +9,7 @@ const HEADERS = { "Cache-Control": "no-store, private", "X-Robots-Tag": "noindex
 
 /** Console-only app user counts. Requires the WAITLIST_ADMIN_TOKEN bearer. */
 export async function GET(request: Request) {
-  if (!isWaitlistAdminAuthorized(request.headers.get("authorization"))) {
-    return NextResponse.json({ error: "Unauthorized" }, { status: 401, headers: HEADERS });
-  }
+  const rejected = await rejectUnauthorizedAdmin(request);
+  if (rejected) return rejected;
   return NextResponse.json({ ok: true, appUsers: await getAppUserStats() }, { headers: HEADERS });
 }

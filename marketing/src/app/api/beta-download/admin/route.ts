@@ -1,14 +1,13 @@
 import { NextResponse } from "next/server";
-import { isWaitlistAdminAuthorized } from "@/lib/adminAuth";
+import { rejectUnauthorizedAdmin } from "@/lib/adminAuth";
 import { betaDownloadCount, deleteBetaDownload } from "@/lib/betaDownloadStore";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
 
 export async function GET(request: Request) {
-  if (!isWaitlistAdminAuthorized(request.headers.get("authorization"))) {
-    return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
-  }
+  const rejected = await rejectUnauthorizedAdmin(request);
+  if (rejected) return rejected;
   try {
     return NextResponse.json(
       { uniqueBetaRequests: await betaDownloadCount(), generatedAt: new Date().toISOString() },
@@ -21,9 +20,8 @@ export async function GET(request: Request) {
 }
 
 export async function DELETE(request: Request) {
-  if (!isWaitlistAdminAuthorized(request.headers.get("authorization"))) {
-    return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
-  }
+  const rejected = await rejectUnauthorizedAdmin(request);
+  if (rejected) return rejected;
   const body = await request.json().catch(() => null) as { email?: unknown; release?: unknown } | null;
   if (typeof body?.email !== "string" || !body.email.includes("@") || typeof body.release !== "string" || body.release.length > 80) {
     return NextResponse.json({ error: "A valid email and release are required" }, { status: 422 });
