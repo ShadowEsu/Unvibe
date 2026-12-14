@@ -1,10 +1,13 @@
 /**
  * Page loads per Pacific day, by the utm_source of the link that brought them (E1 PR-C; Security file
  * requests/security/20261105-2342-unvibe-e1-counters-consent.md) and, from migration 0016, by which public page was
- * loaded (653 site idea 3). Counted server-side in the middleware on the document request the browser makes anyway,
- * so it needs no consent: nothing is read from or written to the device, no ID, IP address, user agent, referrer,
- * query string or exact time is stored or logged. Only utm_source is read from the query, and the page is stored
- * only when it is one of the site's own public pages (countedPages.json), else as "other". Edge-safe: no Node imports.
+ * loaded (653 site idea 3). From migration 0018 (BOSS 679), the referrer hostname, in-app browser tag and a bot flag
+ * are also recorded so the 95 % "none" source traffic splits into real origins.
+ *
+ * Counted server-side in the middleware on the document request the browser makes anyway, so it needs no consent:
+ * no ID, IP address, full user-agent or full referrer URL is stored or logged. Only utm_source is read from the
+ * query; the referrer host is mapped to a closed allowlist (never the full URL); the browser tag and bot flag are
+ * derived from the user-agent in memory. Edge-safe: no Node imports.
  */
 import COUNTED_PAGES from "@/lib/countedPages.json";
 
@@ -211,6 +214,142 @@ export function isBotUserAgent(ua: string): boolean {
   });
 }
 
+// ---------------------------------------------------------------------------
+// Visibility: referrer host, in-app browser tag, bot flag (migration 0018, BOSS 679)
+// ---------------------------------------------------------------------------
+
+/**
+ * Referrer hosts we recognise (migration 0018 seeds the same list into site_load_referrers, and a test
+ * keeps them equal). The Referer header's hostname is mapped here; anything not on the list becomes
+ * "other"; an empty or same-origin referrer becomes "direct". Never the full URL.
+ */
+export const SITE_LOAD_REFERRERS = [
+  "google", "bing", "duckduckgo", "yahoo", "baidu", "yandex", "ecosia",
+  "instagram", "youtube", "linkedin", "x", "facebook", "threads", "tiktok",
+  "reddit", "pinterest", "whatsapp", "telegram", "discord", "mastodon",
+  "github", "stackoverflow", "medium", "devto", "hackernews", "producthunt",
+] as const;
+
+export type SiteLoadReferrer = (typeof SITE_LOAD_REFERRERS)[number] | "direct" | "other";
+
+/** Map a hostname (lowercase, no port) to a known referrer label. */
+const HOST_TO_REFERRER: ReadonlyMap<string, SiteLoadReferrer> = (() => {
+  const m = new Map<string, SiteLoadReferrer>();
+  // Search engines: match any subdomain (www.google.com, www.google.co.uk, etc.)
+  const searchEngines: Array<[string[], SiteLoadReferrer]> = [
+    [["google"], "google"], [["bing"], "bing"], [["duckduckgo"], "duckduckgo"],
+    [["yahoo"], "yahoo"], [["baidu"], "baidu"], [["yandex"], "yandex"], [["ecosia"], "ecosia"],
+  ];
+  for (const [keywords, label] of searchEngines) {
+    for (const kw of keywords) m.set(kw, label);
+  }
+  // Social and developer: exact domains and common subdomains.
+  const exact: Array<[string[], SiteLoadReferrer]> = [
+    [["instagram.com", "l.instagram.com", "www.instagram.com"], "instagram"],
+    [["youtube.com", "www.youtube.com", "m.youtube.com", "youtu.be"], "youtube"],
+    [["linkedin.com", "www.linkedin.com", "lnkd.in"], "linkedin"],
+    [["x.com", "www.x.com", "twitter.com", "www.twitter.com", "t.co"], "x"],
+    [["facebook.com", "www.facebook.com", "m.facebook.com", "l.facebook.com", "lm.facebook.com"], "facebook"],
+    [["threads.net", "www.threads.net"], "threads"],
+    [["tiktok.com", "www.tiktok.com", "vm.tiktok.com"], "tiktok"],
+    [["reddit.com", "www.reddit.com", "old.reddit.com"], "reddit"],
+    [["pinterest.com", "www.pinterest.com"], "pinterest"],
+    [["web.whatsapp.com", "whatsapp.com"], "whatsapp"],
+    [["web.telegram.org", "t.me", "telegram.org"], "telegram"],
+    [["discord.com", "discordapp.com"], "discord"],
+    [["mastodon.social"], "mastodon"],
+    [["github.com", "www.github.com"], "github"],
+    [["stackoverflow.com", "www.stackoverflow.com"], "stackoverflow"],
+    [["medium.com"], "medium"],
+    [["dev.to"], "devto"],
+    [["news.ycombinator.com"], "hackernews"],
+    [["producthunt.com", "www.producthunt.com"], "producthunt"],
+  ];
+  for (const [hosts, label] of exact) {
+    for (const h of hosts) m.set(h, label);
+  }
+  return m;
+})();
+
+/** Keywords matched anywhere in the hostname for search engines (google.co.uk, yandex.ru, etc.). */
+const SEARCH_KEYWORDS: ReadonlyArray<readonly [string, SiteLoadReferrer]> = [
+  ["google", "google"], ["bing", "bing"], ["duckduckgo", "duckduckgo"],
+  ["yahoo", "yahoo"], ["baidu", "baidu"], ["yandex", "yandex"], ["ecosia", "ecosia"],
+];
+
+function referrerFromHost(host: string): SiteLoadReferrer {
+  const direct = HOST_TO_REFERRER.get(host);
+  if (direct) return direct;
+  for (const [keyword, label] of SEARCH_KEYWORDS) {
+    if (host.includes(keyword)) return label;
+  }
+  return "other";
+}
+
+/**
+ * The referrer label for a request. Reads the Referer header; if it is missing or same-origin, returns
+ * "direct". The full URL is never stored — only the mapped label from the closed allowlist.
+ */
+export function siteLoadReferrer(req: { header: (name: string) => string | null }): SiteLoadReferrer {
+  const referer = req.header("referer");
+  if (!referer) return "direct";
+  try {
+    const url = new URL(referer);
+    const host = url.hostname.toLowerCase();
+    // Same-origin referrer (e.g. navigating between pages on unvibe.site) is "direct".
+    const ownHost = (req.header("x-forwarded-host") ?? req.header("host"))?.split(",")[0].trim().toLowerCase();
+    if (ownHost && host === ownHost) return "direct";
+    return referrerFromHost(host);
+  } catch {
+    return "other";
+  }
+}
+
+/**
+ * In-app browser webview markers (migration 0018 seeds the same list into site_load_browsers, and a test
+ * keeps them equal). Detected from the user-agent string, never stored as the full UA.
+ */
+export const SITE_LOAD_BROWSERS = [
+  "instagram", "youtube", "linkedin", "x", "facebook", "tiktok",
+] as const;
+
+export type SiteLoadBrowser = (typeof SITE_LOAD_BROWSERS)[number] | "normal";
+
+/** UA substrings that identify in-app webviews. Order matters: first match wins. */
+const BROWSER_UA_MARKERS: ReadonlyArray<readonly [RegExp, SiteLoadBrowser]> = [
+  [/Instagram/i, "instagram"],
+  [/\bYouTube\b/i, "youtube"],       // YouTube's in-app browser
+  [/LinkedInApp/i, "linkedin"],
+  [/\bTwitter\b/i, "x"],             // X/Twitter in-app browser still says "Twitter"
+  [/\bFBAN\b|\bFBAV\b|FB_IAB/i, "facebook"],
+  [/musical_ly|BytedanceWebview|TikTok/i, "tiktok"],
+];
+
+/** The in-app browser tag for a user-agent string. */
+export function siteLoadBrowser(ua: string): SiteLoadBrowser {
+  for (const [pattern, tag] of BROWSER_UA_MARKERS) {
+    if (pattern.test(ua)) return tag;
+  }
+  return "normal";
+}
+
+/** Visibility metadata extracted from a request's headers. */
+export interface SiteLoadVisibility {
+  referrer: SiteLoadReferrer;
+  browser: SiteLoadBrowser;
+  isBot: boolean;
+}
+
+/** Extract all visibility fields from a request. */
+export function siteLoadVisibility(req: { header: (name: string) => string | null }): SiteLoadVisibility {
+  const ua = req.header("user-agent") ?? "";
+  return {
+    referrer: siteLoadReferrer(req),
+    browser: siteLoadBrowser(ua),
+    isBot: isBotUserAgent(ua),
+  };
+}
+
 export interface DocumentRequest {
   method: string;
   pathname: string;
@@ -220,7 +359,10 @@ export interface DocumentRequest {
 
 /**
  * Whether this request is a page load to count: a GET for an HTML document from a browser, not a
- * prefetch or client-side navigation, not our own `?notrack=1` visit, not a bot, not a skipped page.
+ * prefetch or client-side navigation, not our own `?notrack=1` visit, not a skipped page. Bots are no
+ * longer dropped here (migration 0018): they are counted with `is_bot = true` in the visibility table,
+ * and the existing source/page counters still skip them (the middleware checks `isBot` before posting
+ * to those). The only loads still dropped are non-document requests, RSC navigations and prefetches.
  */
 export function isCountedLoad(req: DocumentRequest): boolean {
   if (req.method !== "GET") return false;
@@ -233,7 +375,7 @@ export function isCountedLoad(req: DocumentRequest): boolean {
   const purpose = req.header("purpose") ?? req.header("sec-purpose") ?? "";
   if (purpose.includes("prefetch")) return false;
   const ua = req.header("user-agent") ?? "";
-  if (!ua || isBotUserAgent(ua)) return false;
+  if (!ua) return false;
   return true;
 }
 
@@ -267,7 +409,10 @@ export function siteLoadHour(now = new Date()): number {
 }
 
 /** Posts one increment. Injected in tests; in production a PostgREST RPC call with the service role. */
-export type SiteLoadPost = (day: string, hour: number, page: string, source: SiteLoadSource) => Promise<boolean>;
+export type SiteLoadPost = (
+  day: string, hour: number, page: string, source: SiteLoadSource,
+  referrer: SiteLoadReferrer, browser: SiteLoadBrowser, isBot: boolean,
+) => Promise<boolean>;
 
 export function usableEnv(value: string | undefined): string | undefined {
   const trimmed = value?.trim();
@@ -275,16 +420,19 @@ export function usableEnv(value: string | undefined): string | undefined {
   return trimmed;
 }
 
-/** The service-role RPC call (`record_site_load`, migrations 0013, 0015 and 0016), or null when storage isn't configured. */
+/** The service-role RPC call (`record_site_load`, migrations 0013, 0015, 0016 and 0018), or null when storage isn't configured. */
 export function supabaseSiteLoadPost(): SiteLoadPost | null {
   const url = usableEnv(process.env.SUPABASE_URL);
   const key = usableEnv(process.env.SUPABASE_SERVICE_ROLE_KEY);
   if (!url || !key) return null;
-  return async (day, hour, page, source) => {
+  return async (day, hour, page, source, referrer, browser, isBot) => {
     const res = await fetch(`${url}/rest/v1/rpc/record_site_load`, {
       method: "POST",
       headers: { apikey: key, Authorization: `Bearer ${key}`, "Content-Type": "application/json" },
-      body: JSON.stringify({ p_day: day, p_hour: hour, p_page: page, p_source: source }),
+      body: JSON.stringify({
+        p_day: day, p_hour: hour, p_page: page, p_source: source,
+        p_referrer: referrer, p_browser: browser, p_is_bot: isBot,
+      }),
       cache: "no-store",
     });
     return res.ok;
@@ -294,16 +442,24 @@ export function supabaseSiteLoadPost(): SiteLoadPost | null {
 /**
  * Count one page load. Never throws; logs only a fixed string (Security E1-4). Runs inside
  * `event.waitUntil`, after the response is on its way, so it never delays or changes the page.
+ *
+ * When `visibility.isBot` is true the existing source/page/hour counters are still written (the 7-parameter
+ * RPC writes all four tables), so bot traffic is visible everywhere. If Security later wants bots excluded
+ * from the legacy counters, the RPC can gate on `p_is_bot` without a site deploy.
  */
 export async function recordSiteLoad(
   page: string,
   source: SiteLoadSource,
+  visibility: SiteLoadVisibility,
   post: SiteLoadPost | null = supabaseSiteLoadPost(),
   now = new Date(),
 ): Promise<boolean> {
   if (!post) return false;
   try {
-    if (await post(siteLoadDay(now), siteLoadHour(now), page, source)) return true;
+    if (await post(
+      siteLoadDay(now), siteLoadHour(now), page, source,
+      visibility.referrer, visibility.browser, visibility.isBot,
+    )) return true;
   } catch {
     // Fall through to the fixed log line.
   }

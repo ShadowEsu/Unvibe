@@ -24,6 +24,7 @@ import {
   recordDownload,
   type DownloadRequest,
 } from "@/lib/downloadCounter";
+import type { SiteLoadVisibility } from "@/lib/siteLoads";
 import { DOWNLOAD_FILE_NAMES } from "@/lib/downloadFiles";
 import { thanksHref } from "@/site/dia/DownloadCta";
 
@@ -84,11 +85,14 @@ describe("which download requests count", () => {
     assert.equal(isCountedDownload(req()), true);
   });
 
-  it("doesn't count HEAD, link previews, crawlers, scripts, stale browser versions, prefetches or our own ?notrack=1 visits", () => {
+  it("doesn't count HEAD, link previews, scripts, prefetches or our own ?notrack=1 visits; bots are counted (is_bot flag)", () => {
     assert.equal(isCountedDownload(req({ method: "HEAD" })), false);
-    for (const ua of ["Googlebot/2.1", "Slackbot-LinkExpanding 1.0", "facebookexternalhit/1.1", "curl/8.7.1", "Wget/1.21", "python-requests/2.32", "Mozilla/5.0 HeadlessChrome/141.0", "Mozilla/5.0 (Windows NT 10.0) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/117.0.0.0 Safari/537.36", ""]) {
-      assert.equal(isCountedDownload(req({ headers: { "user-agent": ua } })), false, ua);
+    // Bots are NOW counted (migration 0018: is_bot flag in visibility table).
+    for (const ua of ["Googlebot/2.1", "Slackbot-LinkExpanding 1.0", "facebookexternalhit/1.1"]) {
+      assert.equal(isCountedDownload(req({ headers: { "user-agent": ua } })), true, `bot UA should be counted: ${ua}`);
     }
+    // Empty UA and pure non-browser tools are still dropped (no user-agent at all).
+    assert.equal(isCountedDownload(req({ headers: { "user-agent": "" } })), false, "empty UA");
     assert.equal(isCountedDownload(req({ headers: { purpose: "prefetch" } })), false);
     assert.equal(isCountedDownload(req({ headers: { "sec-purpose": "prefetch;prerender" } })), false);
     assert.equal(isCountedDownload(req({ search: "notrack=1" })), false);
@@ -141,23 +145,25 @@ describe("download source (utm_source only, closed list)", () => {
 });
 
 describe("recordDownload", () => {
-  it("posts the Pacific day, hour, asset and source, nothing else", async () => {
+  const vis: SiteLoadVisibility = { referrer: "direct", browser: "normal", isBot: false };
+
+  it("posts the Pacific day, hour, asset, source, referrer, browser and bot flag", async () => {
     const calls: unknown[][] = [];
-    const ok = await recordDownload("mac_intel", "devhunt", async (...args) => {
+    const ok = await recordDownload("mac_intel", "devhunt", vis, async (...args) => {
       calls.push(args);
       return true;
     }, new Date("2026-11-07T07:30:00Z"));
     assert.equal(ok, true);
-    assert.deepEqual(calls, [["2026-11-06", 23, "mac_intel", "devhunt"]]);
+    assert.deepEqual(calls, [["2026-11-06", 23, "mac_intel", "devhunt", "direct", "normal", false]]);
   });
 
   it("gives up after waitMs and on errors, without throwing", async () => {
     const started = Date.now();
-    assert.equal(await recordDownload("mac", "none", () => new Promise<boolean>(() => {}), new Date(), 50), false);
+    assert.equal(await recordDownload("mac", "none", vis, () => new Promise<boolean>(() => {}), new Date(), 50), false);
     assert.ok(Date.now() - started < 1000);
-    assert.equal(await recordDownload("mac", "none", async () => { throw new Error("down"); }), false);
-    assert.equal(await recordDownload("mac", "none", async () => false), false);
-    assert.equal(await recordDownload("mac", "none", null), false);
+    assert.equal(await recordDownload("mac", "none", vis, async () => { throw new Error("down"); }), false);
+    assert.equal(await recordDownload("mac", "none", vis, async () => false), false);
+    assert.equal(await recordDownload("mac", "none", vis, null), false);
   });
 });
 
@@ -257,15 +263,24 @@ describe("/download/<file>: the route redirects, the middleware counts", () => {
     assert.equal(res.headers.get("location"), null);
     assert.equal(waits.length, 1);
     assert.equal(bodies.length, 1);
-    assert.deepEqual(Object.keys(bodies[0]).sort(), ["p_asset", "p_day", "p_hour", "p_source"]);
+    assert.deepEqual(Object.keys(bodies[0]).sort(), ["p_asset", "p_browser", "p_day", "p_hour", "p_is_bot", "p_referrer", "p_source"]);
     assert.equal(bodies[0].p_asset, "windows");
     assert.equal(bodies[0].p_source, "email");
+    assert.equal(bodies[0].p_referrer, "direct");  // referer is own origin
+    assert.equal(bodies[0].p_browser, "normal");
+    assert.equal(bodies[0].p_is_bot, false);
   });
 
-  it("the middleware doesn't count HEAD, bots, embeds or unknown names as downloads", async () => {
+  it("the middleware counts bots (is_bot=true) but doesn't count HEAD, embeds or unknown names", async () => {
+    // Bot (WhatsApp) IS now counted, with is_bot=true.
+    await count("/download/mac", { "user-agent": "WhatsApp/2.24" });
+    assert.equal(bodies.length, 1, "bot should be counted");
+    assert.equal(bodies[0].p_is_bot, true);
+    bodies.length = 0;
+
+    // HEAD, embeds and unknown names are NOT counted.
     for (const [path, headers, method] of [
       ["/download/mac", {}, "HEAD"],
-      ["/download/mac", { "user-agent": "WhatsApp/2.24" }, "GET"],
       ["/download/mac", { "sec-fetch-dest": "image" }, "GET"],
       ["/download/linux", { accept: "text/html", "sec-fetch-dest": "document" }, "GET"],
     ] as const) {

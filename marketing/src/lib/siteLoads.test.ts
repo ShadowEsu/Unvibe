@@ -9,13 +9,20 @@ import COUNTED_PAGES from "@/lib/countedPages.json";
 import { countedPagesFromSource } from "@/lib/countedPagesSource";
 import {
   SITE_LOAD_SOURCES,
+  SITE_LOAD_REFERRERS,
+  SITE_LOAD_BROWSERS,
   isCountedLoad,
+  isBotUserAgent,
   recordSiteLoad,
   siteLoadDay,
   siteLoadHour,
   siteLoadPage,
   siteLoadSource,
+  siteLoadReferrer,
+  siteLoadBrowser,
+  siteLoadVisibility,
   type DocumentRequest,
+  type SiteLoadVisibility,
 } from "@/lib/siteLoads";
 
 const CHROME = "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/141.0 Safari/537.36";
@@ -86,10 +93,12 @@ describe("which requests count as a page load", () => {
     assert.equal(isCountedLoad(doc({ headers: { accept: "*/*" } })), false);
   });
 
-  it("skips our own ?notrack=1 visits, bots and headless browsers, and private pages", () => {
+  it("skips our own ?notrack=1 visits and empty UAs, but counts bots and private pages are still skipped", () => {
     assert.equal(isCountedLoad(doc({ search: "notrack=1&utm_source=github" })), false);
-    for (const ua of ["Googlebot/2.1", "Mozilla/5.0 HeadlessChrome/141.0", "curl/8.7.1", "facebookexternalhit/1.1", "Chrome-Lighthouse", ""]) {
-      assert.equal(isCountedLoad(doc({ headers: { "user-agent": ua } })), false, ua);
+    // Empty UA is dropped; bots are NOW counted (migration 0018: is_bot flag in visibility table).
+    assert.equal(isCountedLoad(doc({ headers: { "user-agent": "" } })), false, "empty UA");
+    for (const ua of ["Googlebot/2.1", "Mozilla/5.0 HeadlessChrome/141.0", "curl/8.7.1", "facebookexternalhit/1.1", "Chrome-Lighthouse"]) {
+      assert.equal(isCountedLoad(doc({ headers: { "user-agent": ua } })), true, `bot UA should be counted: ${ua}`);
     }
     const cubot = "Mozilla/5.0 (Linux; Android 12; CUBOT X50) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/141.0 Mobile Safari/537.36";
     assert.equal(isCountedLoad(doc({ headers: { "user-agent": cubot } })), true);
@@ -101,7 +110,7 @@ describe("which requests count as a page load", () => {
     }
   });
 
-  it("skips browser versions two or more years old and keeps current ones, at the exact cut", () => {
+  it("detects stale browser versions as bots (isBotUserAgent) but still counts them in isCountedLoad", () => {
     const stale = [
       "Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 Chrome/116.0.0.0 Safari/537.36",
       "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/129.0.0.0 Safari/537.36",
@@ -111,7 +120,10 @@ describe("which requests count as a page load", () => {
       "Mozilla/5.0 (Windows NT 10.0; Win64; x64; rv:119.0) Gecko/20100101 Firefox/119.0",
       "Mozilla/5.0 (Linux; Android 14; SM-S928B) AppleWebKit/537.36 (KHTML, like Gecko) SamsungBrowser/26.0 Chrome/122.0.0.0 Mobile Safari/537.36",
     ];
-    for (const ua of stale) assert.equal(isCountedLoad(doc({ headers: { "user-agent": ua } })), false, ua);
+    for (const ua of stale) {
+      assert.equal(isCountedLoad(doc({ headers: { "user-agent": ua } })), true, `should be counted: ${ua}`);
+      assert.equal(isBotUserAgent(ua), true, `should be flagged as bot: ${ua}`);
+    }
     const current = [
       "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/130.0.0.0 Safari/537.36",
       "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/148.0.0.0 Safari/537.36 Edg/148.0.0.0",
@@ -120,7 +132,10 @@ describe("which requests count as a page load", () => {
       "Mozilla/5.0 (Macintosh; Intel Mac OS X 10.15; rv:120.0) Gecko/20100101 Firefox/120.0",
       "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/26.1 Safari/605.1.15",
     ];
-    for (const ua of current) assert.equal(isCountedLoad(doc({ headers: { "user-agent": ua } })), true, ua);
+    for (const ua of current) {
+      assert.equal(isCountedLoad(doc({ headers: { "user-agent": ua } })), true, ua);
+      assert.equal(isBotUserAgent(ua), false, `should not be flagged as bot: ${ua}`);
+    }
   });
 });
 
@@ -167,17 +182,18 @@ describe("site load day and storage", () => {
     for (const [iso, hour] of cases) assert.equal(siteLoadHour(new Date(iso)), hour, iso);
   });
 
-  it("stores only the day, the hour, the page and the source, and never throws when storage fails", async () => {
+  it("stores the day, hour, page, source, referrer, browser and bot flag, and never throws when storage fails", async () => {
     const calls: unknown[][] = [];
     const ok = async (...args: unknown[]) => {
       calls.push(args);
       return true;
     };
-    assert.equal(await recordSiteLoad("/pricing", "youtube", ok, new Date("2026-11-06T07:30:00Z")), true);
-    assert.deepEqual(calls, [["2026-11-05", 23, "/pricing", "youtube"]]);
-    assert.equal(await recordSiteLoad("/", "none", async () => false), false);
-    assert.equal(await recordSiteLoad("/", "none", () => Promise.reject(new Error("network down"))), false);
-    assert.equal(await recordSiteLoad("/", "none", null), false);
+    const vis: SiteLoadVisibility = { referrer: "google", browser: "normal", isBot: false };
+    assert.equal(await recordSiteLoad("/pricing", "youtube", vis, ok, new Date("2026-11-06T07:30:00Z")), true);
+    assert.deepEqual(calls, [["2026-11-05", 23, "/pricing", "youtube", "google", "normal", false]]);
+    assert.equal(await recordSiteLoad("/", "none", vis, async () => false), false);
+    assert.equal(await recordSiteLoad("/", "none", vis, () => Promise.reject(new Error("network down"))), false);
+    assert.equal(await recordSiteLoad("/", "none", vis, null), false);
   });
 });
 
@@ -211,15 +227,131 @@ describe("middleware never changes the response", () => {
     await Promise.all(waits);
   });
 
-  it("does not count a bot or a prefetch, and still passes it through", () => {
-    const cases: Record<string, string>[] = [
-      { accept: "text/html", "user-agent": "Googlebot/2.1" },
-      { accept: "text/html", "user-agent": CHROME, "next-router-prefetch": "1" },
-    ];
-    for (const headers of cases) {
-      const { res, waits } = run("https://unvibe.site/pricing", headers);
-      assert.equal(res.headers.get("x-middleware-next"), "1");
-      assert.equal(waits.length, 0);
+  it("counts a bot (is_bot flag) but does not count a prefetch, and still passes both through", () => {
+    // Bots are now counted (migration 0018: is_bot flag in visibility table).
+    const botHeaders = { accept: "text/html", "user-agent": "Googlebot/2.1" };
+    const botResult = run("https://unvibe.site/pricing", botHeaders);
+    assert.equal(botResult.res.headers.get("x-middleware-next"), "1");
+    assert.equal(botResult.waits.length, 1, "bots should be counted with is_bot=true");
+
+    // Prefetches are still not counted.
+    const prefetchHeaders = { accept: "text/html", "user-agent": CHROME, "next-router-prefetch": "1" };
+    const prefetchResult = run("https://unvibe.site/pricing", prefetchHeaders);
+    assert.equal(prefetchResult.res.headers.get("x-middleware-next"), "1");
+    assert.equal(prefetchResult.waits.length, 0, "prefetches should not be counted");
+  });
+});
+
+// ---------------------------------------------------------------------------
+// Visibility: referrer host, in-app browser tag, bot flag (migration 0018)
+// ---------------------------------------------------------------------------
+
+describe("referrer host detection (migration 0018: closed allowlist, never the full URL)", () => {
+  function header(referer?: string, host = "unvibe.site"): { header: (n: string) => string | null } {
+    const h: Record<string, string> = { host };
+    if (referer !== undefined) h["referer"] = referer;
+    return { header: (n: string) => h[n] ?? null };
+  }
+
+  it("maps known search engines, including international TLDs", () => {
+    assert.equal(siteLoadReferrer(header("https://www.google.com/search?q=unvibe")), "google");
+    assert.equal(siteLoadReferrer(header("https://www.google.co.uk/search?q=test")), "google");
+    assert.equal(siteLoadReferrer(header("https://www.bing.com/search?q=unvibe")), "bing");
+    assert.equal(siteLoadReferrer(header("https://duckduckgo.com/?q=unvibe")), "duckduckgo");
+    assert.equal(siteLoadReferrer(header("https://search.yahoo.com/search?p=unvibe")), "yahoo");
+    assert.equal(siteLoadReferrer(header("https://www.ecosia.org/search?q=unvibe")), "ecosia");
+  });
+
+  it("maps known social and developer platforms", () => {
+    assert.equal(siteLoadReferrer(header("https://l.instagram.com/redirect")), "instagram");
+    assert.equal(siteLoadReferrer(header("https://www.youtube.com/watch?v=abc")), "youtube");
+    assert.equal(siteLoadReferrer(header("https://www.linkedin.com/feed/")), "linkedin");
+    assert.equal(siteLoadReferrer(header("https://t.co/abc123")), "x");
+    assert.equal(siteLoadReferrer(header("https://x.com/someone/status/123")), "x");
+    assert.equal(siteLoadReferrer(header("https://www.reddit.com/r/programming")), "reddit");
+    assert.equal(siteLoadReferrer(header("https://github.com/ShadowEsu/Unvibe")), "github");
+    assert.equal(siteLoadReferrer(header("https://news.ycombinator.com/item?id=123")), "hackernews");
+    assert.equal(siteLoadReferrer(header("https://www.producthunt.com/posts/unvibe")), "producthunt");
+  });
+
+  it("returns direct for missing, empty or same-origin referrer", () => {
+    assert.equal(siteLoadReferrer(header(undefined)), "direct");
+    assert.equal(siteLoadReferrer(header("")), "direct");
+    assert.equal(siteLoadReferrer(header("https://unvibe.site/pricing")), "direct");
+  });
+
+  it("returns other for unknown referrers", () => {
+    assert.equal(siteLoadReferrer(header("https://example.com/")), "other");
+    assert.equal(siteLoadReferrer(header("https://random-blog.dev/post/1")), "other");
+  });
+
+  it("never stores the full URL — only the label", () => {
+    // The function returns a fixed label, not the hostname or URL.
+    const result = siteLoadReferrer(header("https://www.google.com/search?q=secret+search+term&oq=secret"));
+    assert.equal(result, "google");
+    assert.equal(typeof result, "string");
+    assert.ok(result.length <= 20, "label should be short");
+  });
+});
+
+describe("in-app browser detection (migration 0018: UA markers)", () => {
+  it("detects Instagram, YouTube, LinkedIn, X, Facebook and TikTok webviews", () => {
+    assert.equal(siteLoadBrowser("Mozilla/5.0 (iPhone; CPU iPhone OS 18_1 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Mobile/22B83 Instagram 358.0.0.24.106"), "instagram");
+    assert.equal(siteLoadBrowser("Mozilla/5.0 (Linux; Android 14) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0 YaBrowser/24.1 Safari/537.36 YouTube/19.49.34"), "youtube");
+    assert.equal(siteLoadBrowser("Mozilla/5.0 (iPhone; CPU iPhone OS 18_1 like Mac OS X) AppleWebKit/605.1.15 LinkedInApp/9.30.5188"), "linkedin");
+    assert.equal(siteLoadBrowser("Mozilla/5.0 (iPhone; CPU iPhone OS 18_1 like Mac OS X) AppleWebKit/605.1.15 Mobile/22B83 Twitter for iPhone/10.73"), "x");
+    assert.equal(siteLoadBrowser("Mozilla/5.0 (iPhone; CPU iPhone OS 18_1 like Mac OS X) AppleWebKit/605.1.15 Mobile/22B83 [FBAN/FBIOS;FBAV/450.0.0.44.109]"), "facebook");
+    assert.equal(siteLoadBrowser("Mozilla/5.0 (Linux; Android 14) AppleWebKit/537.36 Chrome/131.0 Mobile Safari/537.36 BytedanceWebview/d8a21c6"), "tiktok");
+  });
+
+  it("returns normal for standard browsers", () => {
+    assert.equal(siteLoadBrowser(CHROME), "normal");
+    assert.equal(siteLoadBrowser("Mozilla/5.0 (iPhone; CPU iPhone OS 18_1 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/18.1 Mobile/15E148 Safari/604.1"), "normal");
+    assert.equal(siteLoadBrowser(""), "normal");
+  });
+});
+
+describe("siteLoadVisibility combines referrer, browser and bot", () => {
+  it("detects an Instagram webview visit from Google", () => {
+    const h: Record<string, string> = {
+      host: "unvibe.site",
+      referer: "https://l.instagram.com/redirect",
+      "user-agent": "Mozilla/5.0 (iPhone; CPU iPhone OS 18_1 like Mac OS X) AppleWebKit/605.1.15 Mobile/22B83 Instagram 358.0",
+    };
+    const vis = siteLoadVisibility({ header: (n: string) => h[n] ?? null });
+    assert.equal(vis.referrer, "instagram");
+    assert.equal(vis.browser, "instagram");
+    assert.equal(vis.isBot, false);
+  });
+
+  it("flags a bot", () => {
+    const h: Record<string, string> = { host: "unvibe.site", "user-agent": "Googlebot/2.1 (+http://www.google.com/bot.html)" };
+    const vis = siteLoadVisibility({ header: (n: string) => h[n] ?? null });
+    assert.equal(vis.isBot, true);
+    assert.equal(vis.browser, "normal");
+  });
+});
+
+describe("visibility allowlists match migration 0018", () => {
+  const migrationFile = readFileSync(path.join(process.cwd(), "supabase/migrations/0018_site_load_visibility.sql"), "utf8");
+
+  it("SITE_LOAD_REFERRERS matches the referrer values seeded in 0018", () => {
+    const seeded = migrationFile
+      .match(/insert into public\.site_load_referrers[\s\S]*?;/)?.[0] ?? "";
+    for (const ref of SITE_LOAD_REFERRERS) {
+      assert.ok(seeded.includes(`'${ref}'`), `migration 0018 must seed referrer '${ref}'`);
     }
+    // 'direct' and 'other' are also seeded but not in the code array.
+    assert.ok(seeded.includes("'direct'"), "migration 0018 must seed 'direct'");
+    assert.ok(seeded.includes("'other'"), "migration 0018 must seed 'other'");
+  });
+
+  it("SITE_LOAD_BROWSERS matches the browser values seeded in 0018", () => {
+    const seeded = migrationFile
+      .match(/insert into public\.site_load_browsers[\s\S]*?;/)?.[0] ?? "";
+    for (const b of SITE_LOAD_BROWSERS) {
+      assert.ok(seeded.includes(`'${b}'`), `migration 0018 must seed browser '${b}'`);
+    }
+    assert.ok(seeded.includes("'normal'"), "migration 0018 must seed 'normal'");
   });
 });
