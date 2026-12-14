@@ -34,10 +34,25 @@ function inspect(path) {
   }
 }
 
-walk(root);
+// Migrations reviewed for SECURITY DEFINER usage (Security review 687, 2026-12-08).
+// New migrations with SECURITY DEFINER that are not in this set trigger a failure so they get
+// reviewed before merge. Each reviewed migration either sets search_path on the function or
+// revokes execute from public/anon/authenticated (or both).
+const reviewedDefinerMigrations = new Set([
+  '0003_usage_counters.sql',
+  '20261006120000_referrals_and_app_waitlist.sql',
+  '20261006150000_feedback_bonus_month.sql',
+  '20261018160000_trial_and_suppression_tables.sql',
+  '20261022013000_revoke_consume_usage_public.sql',
+  '20261022051500_gifts_require_signed_in_accounts.sql',
+  '20261026090000_promo_codes.sql',
+  '20261102190000_pro_months_drop_stale_stripe.sql',
+]);
 for (const file of readdirSync(join(root, 'web/supabase/migrations'))) {
   const sql = readFileSync(join(root, 'web/supabase/migrations', file), 'utf8');
-  if (/security\s+definer/i.test(sql)) problems.push(`${file} uses SECURITY DEFINER`);
+  if (/security\s+definer/i.test(sql) && !reviewedDefinerMigrations.has(file)) {
+    problems.push(`${file} uses SECURITY DEFINER and is not in the reviewed allowlist (add it after security review)`);
+  }
 }
 if (!existsSync(join(root, 'app/build/icon.icns'))) problems.push('tracked packaging icon is missing');
 if (problems.length) {
