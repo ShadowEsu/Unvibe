@@ -53,8 +53,8 @@ export async function POST(req: Request) {
   }
   const emailLimited = rateLimitRejection(await consumeRateLimit(SIGNUP_EMAIL_LIMIT, email), TOO_MANY);
   if (emailLimited) return emailLimited;
-  const ceiling = emailCeilingRejection(await consumeRateLimit(signupEmailDailyCeiling(), GLOBAL_KEY));
-  if (ceiling) return ceiling;
+  // The global send ceiling is checked after the save, only for non-duplicate signups that send an email (F9).
+  // Duplicates and newsletter-only signups never consume it, so throwaway re-submissions can't exhaust it.
   // Always the HMAC of the posted email, never the stored code: the answer is then the same for a listed and an
   // unlisted email, so it tells nothing about membership (Security F1). A member from before the HMAC change who
   // posts again sees a new code; their old ?ref= link still attributes (referredBy is stored as given).
@@ -98,13 +98,17 @@ export async function POST(req: Request) {
       });
       // Newsletter signups get no email until the newsletter has a postal address (CAN-SPAM).
       if (!entry.newsletterConsent) {
-        const welcome = await sendWelcomeEmail({ email, referralCode });
-        await recordWaitlistBetaEmail(email, {
-          status: welcome.sent ? "sent" : "failed",
-          at: new Date().toISOString(),
-          messageId: welcome.messageId,
-          error: welcome.error,
-        }).catch((error) => console.error("welcome email status write failed", error));
+        // Check the global send ceiling before sending (F9): only non-duplicate sends consume a slot.
+        const ceiling = emailCeilingRejection(await consumeRateLimit(signupEmailDailyCeiling(), GLOBAL_KEY));
+        if (!ceiling) {
+          const welcome = await sendWelcomeEmail({ email, referralCode });
+          await recordWaitlistBetaEmail(email, {
+            status: welcome.sent ? "sent" : "failed",
+            at: new Date().toISOString(),
+            messageId: welcome.messageId,
+            error: welcome.error,
+          }).catch((error) => console.error("welcome email status write failed", error));
+        }
       }
     }
     // Counted only when this browser allowed analytics (Security U-L1); otherwise nothing about the
@@ -123,8 +127,8 @@ export async function POST(req: Request) {
         stored.duplicate ? undefined : recordGrowthFunnelEvent("waitlist_completed", referralCode),
       ]);
     }
-    // The same answer whether or not the email was already listed, so this is no membership check.
-    return NextResponse.json({ saved: true, referralCode });
+    // Never return the referral code in the response: it is sent in the welcome email (F8).
+    return NextResponse.json({ saved: true });
   } catch (error) {
     console.error("waitlist signup failed", error);
     const failure = publicWaitlistFailure(error);

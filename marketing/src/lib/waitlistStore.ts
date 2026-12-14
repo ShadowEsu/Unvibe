@@ -705,6 +705,15 @@ export async function getWaitlistFunnelSummary(): Promise<WaitlistFunnelSummary>
 export async function referralProgress(code: string): Promise<{ joinedReferrals: number }> {
   const normalized = code.trim().toLowerCase();
   if (!/^[a-f0-9]{8}$/.test(normalized)) return { joinedReferrals: 0 };
+  if (supabaseConfigured()) {
+    const { data, error } = await supabaseClient()
+      .from("waitlist_entries")
+      .select("id")
+      .eq("referred_by", normalized);
+    if (error) throw new Error(`Supabase referral count failed: ${error.message}`);
+    return { joinedReferrals: data?.length ?? 0 };
+  }
+  // Dev/test fallback: scan local entries.
   const entries = await listWaitlistEntries(10_000);
   return { joinedReferrals: entries.filter((entry) => entry.referredBy?.trim().toLowerCase() === normalized).length };
 }

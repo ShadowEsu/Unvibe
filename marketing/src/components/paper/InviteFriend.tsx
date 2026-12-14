@@ -2,7 +2,6 @@
 
 import { useState, type FormEvent } from "react";
 import { delight } from "@/lib/delight";
-import { track } from "@/lib/analytics";
 import { storedRef } from "@/lib/referral";
 import { browserTrackingDisabled } from "@/lib/trackingOptOut";
 import { GIFT_LINK_NOTE } from "@/lib/giftOffer";
@@ -13,7 +12,6 @@ export function InviteFriend() {
   const [link, setLink] = useState("");
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
-  const [copied, setCopied] = useState(false);
 
   const submit = async (event: FormEvent) => {
     event.preventDefault();
@@ -25,9 +23,9 @@ export function InviteFriend() {
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ email, firstName: "", lastName: "", referredBy: storedRef(), analytics: !browserTrackingDisabled() }),
       });
-      const body = (await response.json().catch(() => ({}))) as { referralCode?: string; error?: string };
-      if (!response.ok || !body.referralCode) throw new Error(body.error || "Could not make your link.");
-      setLink(`${window.location.origin}/?ref=${body.referralCode}`);
+      const body = (await response.json().catch(() => ({}))) as { saved?: boolean; error?: string };
+      if (!response.ok || !body.saved) throw new Error(body.error || "Could not make your link.");
+      setLink("sent");
       delight();
     } catch (reason) {
       setError(reason instanceof Error ? reason.message : "Could not make your link.");
@@ -36,28 +34,6 @@ export function InviteFriend() {
     }
   };
 
-  const copy = async () => {
-    try {
-      await navigator.clipboard.writeText(link);
-      setCopied(true);
-      delight();
-      track("referral_copied", { surface: "invite_section" });
-      window.setTimeout(() => setCopied(false), 1600);
-    } catch {
-      setError("Copy failed. Select the link and copy it yourself.");
-    }
-  };
-
-  const share = async () => {
-    const data = { title: "Unvibe", text: "Unvibe explains the code AI writes for you. Free for Mac and Windows.", url: link };
-    try {
-      if (navigator.share) await navigator.share(data);
-      else await copy();
-      track("referral_shared", { surface: "invite_section" });
-    } catch {
-      /* share sheet closed */
-    }
-  };
 
   return (
     <div className="invite">
@@ -70,11 +46,7 @@ export function InviteFriend() {
       </div>
       {link ? (
         <div className="invite__result" role="status">
-          <code>{link}</code>
-          <div className="invite__actions">
-            <button type="button" onClick={() => void copy()}>{copied ? "Copied!" : "Copy link"}</button>
-            <button type="button" className="is-ink" onClick={() => void share()}>Share</button>
-          </div>
+          <p>Check your email for your personal invite link.</p>
         </div>
       ) : (
         <form className="invite__form" onSubmit={submit}>
