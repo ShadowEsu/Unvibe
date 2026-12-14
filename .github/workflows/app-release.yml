@@ -64,6 +64,16 @@ jobs:
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
 
+      # F3: Refuse to publish from branches other than main or release tags. Without this,
+      # workflow_dispatch with publish=true from any branch could sign and upload a release.
+      # Follow-up: move MAC_SELF_SIGN_P12 and MAC_SELF_SIGN_PASSWORD into a protected GitHub
+      # Environment limited to main and app-v* tags, so the secrets are never exposed at all.
+      - name: Refuse publish from unprotected refs
+        if: inputs.publish == true && github.ref != 'refs/heads/main' && !startsWith(github.ref, 'refs/tags/app-v')
+        run: |
+          echo "::error::Publishing is only allowed from main or app-v* tags (ref: ${{ github.ref }}). Create a tag or merge to main first."
+          exit 1
+
       - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4.4.0
         with:
           # @electron/fuses, used by scripts/afterPackHook.cjs, needs Node 22.12 or later.
@@ -120,7 +130,7 @@ jobs:
           MAC_SELF_SIGN_P12: ${{ secrets.MAC_SELF_SIGN_P12 }}
           MAC_SELF_SIGN_PASSWORD: ${{ secrets.MAC_SELF_SIGN_PASSWORD }}
           MAC_CSC_LINK: ${{ secrets.MAC_CSC_LINK }}
-          PUBLISH: ${{ startsWith(github.ref, 'refs/tags/app-v') || inputs.publish == true }}
+          PUBLISH: ${{ (startsWith(github.ref, 'refs/tags/app-v') || inputs.publish == true) && (github.ref == 'refs/heads/main' || startsWith(github.ref, 'refs/tags/')) }}
         run: |
           # With MAC_CSC_LINK set, electron-builder re-signs the app with that Developer ID, a
           # different certificate. The app's updater and install.sh refuse such a build, so Mac
@@ -130,10 +140,10 @@ jobs:
             exit 1
           fi
           # Only a publishing run imports the signing identity: a tag push, or a manual run with
-          # publish set to true. A manual run can start from any branch, so any branch can produce and
-          # publish a build signed with the pinned certificate. Follow-up, the owner's decision: move
-          # MAC_SELF_SIGN_P12 and MAC_SELF_SIGN_PASSWORD into a protected environment so only an
-          # approved release run can read them.
+          # publish set to true. The "Refuse publish from unprotected refs" step above blocks
+          # dispatch from non-main branches; this guard is defence-in-depth. Follow-up: move
+          # MAC_SELF_SIGN_P12 and MAC_SELF_SIGN_PASSWORD into a protected GitHub Environment
+          # (main + app-v* tags only) so the secrets are never exposed to other branches at all.
           if [ "$PUBLISH" != "true" ]; then
             echo "Not publishing, so the stable signing identity is not imported; builds use ad-hoc signing."
             exit 0
@@ -182,7 +192,7 @@ jobs:
           node -e "const f=require('fs'),c=require('crypto');for(const n of f.readdirSync('native/dist'))console.log('sha256', c.createHash('sha256').update(f.readFileSync('native/dist/'+n)).digest('hex'), n)"
 
       - name: Package (publish to release)
-        if: startsWith(github.ref, 'refs/tags/app-v') || inputs.publish == true
+        if: (startsWith(github.ref, 'refs/tags/app-v') || inputs.publish == true) && (github.ref == 'refs/heads/main' || startsWith(github.ref, 'refs/tags/'))
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
           # Upload into a hidden draft. Security's R-1 and QA's packaged check read the draft, then a
@@ -236,7 +246,7 @@ jobs:
       # SHA-256 for every installer, uploaded next to it, so people (and install.sh) can verify
       # the download before running it.
       - name: Publish checksums
-        if: startsWith(github.ref, 'refs/tags/app-v') || inputs.publish == true
+        if: (startsWith(github.ref, 'refs/tags/app-v') || inputs.publish == true) && (github.ref == 'refs/heads/main' || startsWith(github.ref, 'refs/tags/'))
         shell: bash
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
@@ -267,7 +277,7 @@ jobs:
         if: matrix.os == 'macos-latest'
         shell: bash
         env:
-          PUBLISH: ${{ startsWith(github.ref, 'refs/tags/app-v') || inputs.publish == true }}
+          PUBLISH: ${{ (startsWith(github.ref, 'refs/tags/app-v') || inputs.publish == true) && (github.ref == 'refs/heads/main' || startsWith(github.ref, 'refs/tags/')) }}
           SMOKE_ID: ${{ needs.preflag.outputs.smoke-id }}
         run: |
           set -euo pipefail
