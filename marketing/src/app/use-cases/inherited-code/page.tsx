@@ -2,7 +2,6 @@ import type { Metadata } from "next";
 import { ExplainDownload } from "@/components/paper/ExplainParts";
 import { UseCaseFacts, UseCaseHead, UseCaseMore, UseCaseSample, UseCaseSteps } from "@/components/paper/UseCaseParts";
 import { pageMetadata } from "@/lib/pageMeta";
-import { fetchPaymentsOpen } from "@/lib/paymentsStatus";
 import { SHORTCUTS } from "@/lib/shortcuts";
 import { findUseCase, pathForUseCase } from "@/lib/useCases";
 import { D_STATEMENT } from "@/site/dia/content";
@@ -11,9 +10,6 @@ import "../../explain/explain.css";
 import "../../code-explainer.css";
 
 const page = findUseCase("inherited-code");
-
-/** Re-read the payments status at most every 5 minutes, as /pricing does, for the Free and Pro card. */
-export const revalidate = 300;
 
 export const metadata: Metadata = pageMetadata({ path: pathForUseCase(page), title: page.title, description: page.description });
 
@@ -27,8 +23,7 @@ const FUNCTION = `export function normalizeEmail(raw) {
 }`;
 
 /** Search intent: I have to change a file in a codebase I did not write; how do I understand it first? */
-export default async function InheritedCodePage() {
-  const paymentsOpen = await fetchPaymentsOpen();
+export default function InheritedCodePage() {
   return (
     <article className={`explain-page explain-page--uc ${explainMono.variable}`}>
       <UseCaseHead useCase={page} heading="Understand code you didn't write before you change it">
@@ -123,7 +118,7 @@ export default async function InheritedCodePage() {
         </p>
       </UseCaseSteps>
 
-      <UseCaseFacts paymentsOpen={paymentsOpen} />
+      <UseCaseFacts />
 
       <ExplainDownload surface="use_cases" />
 

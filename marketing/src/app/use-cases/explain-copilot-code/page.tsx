@@ -3,7 +3,6 @@ import Image from "next/image";
 import Link from "next/link";
 import { UseCaseFacts, UseCaseHead, UseCaseMore, UseCaseSample, UseCaseSteps } from "@/components/paper/UseCaseParts";
 import { pageMetadata } from "@/lib/pageMeta";
-import { fetchPaymentsOpen } from "@/lib/paymentsStatus";
 import { SHORTCUTS } from "@/lib/shortcuts";
 import { findUseCase, pathForUseCase } from "@/lib/useCases";
 import { D_NAV_CTA, D_STATEMENT } from "@/site/dia/content";
@@ -13,9 +12,6 @@ import "../../explain/explain.css";
 import "../../code-explainer.css";
 
 const page = findUseCase("explain-copilot-code");
-
-/** Re-read the payments status at most every 5 minutes, as /pricing does, for the Free and Pro card. */
-export const revalidate = 300;
 
 export const metadata: Metadata = pageMetadata({ path: pathForUseCase(page), title: page.title, description: page.description });
 
@@ -48,8 +44,7 @@ def parse_duration(text: str) -> int:
 /** Search intent: Copilot suggested this; what does it do, and is it right? Same fold as /use-cases/explain-cursor-code
  *  (Design, 7 Nov): the job, one line, a real screenshot and one Download free button; the same button ends the page.
  *  Copilot's own /explain: docs.github.com/en/copilot/reference/chat-cheat-sheet, as of 11 Nov 2026. */
-export default async function ExplainCopilotCodePage() {
-  const paymentsOpen = await fetchPaymentsOpen();
+export default function ExplainCopilotCodePage() {
   return (
     <article className={`explain-page explain-page--uc ${explainMono.variable}`}>
       <UseCaseHead useCase={page} heading="Explain the code GitHub Copilot wrote">
@@ -139,7 +134,7 @@ export default async function ExplainCopilotCodePage() {
         </p>
       </UseCaseSteps>
 
-      <UseCaseFacts paymentsOpen={paymentsOpen} />
+      <UseCaseFacts />
 
       <section className="explain-card explain-get" aria-labelledby="copilot-get">
         <h2 id="copilot-get">Explain the next thing Copilot writes</h2>

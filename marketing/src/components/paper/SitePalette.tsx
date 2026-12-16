@@ -39,7 +39,7 @@ export function siteCommands(push: (href: string) => void): Command[] {
     { id: "copy", label: "Copy the Mac install command", hint: "Terminal", run: () => { void navigator.clipboard?.writeText(BETA_INSTALL_COMMAND).catch(() => undefined); } },
     { id: "home", label: "Home", hint: "/", run: go("/") },
     { id: "demo", label: "Watch the demo", hint: "Real recording", run: go("/#tour") },
-    { id: "pricing", label: "Pricing", hint: "Free, Pro, Teams", keywords: "price cost plans pay subscription lifetime", run: go("/pricing") },
+    { id: "pricing", label: "Pricing", hint: "Free, and Pro with feedback", keywords: "price cost plans free pro feedback", run: go("/pricing") },
     { id: "resources", label: "Resources and guides", hint: "Depths, shortcuts, privacy", run: go("/resources") },
     { id: "help", label: "Help", hint: "Install, shortcut and sign-in fixes", keywords: "support stuck login google windows smartscreen troubleshoot accessibility contact", run: go("/help") },
     { id: "changelog", label: "Changelog", hint: "What shipped", keywords: "change log releases", run: go("/releases") },

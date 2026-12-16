@@ -14,7 +14,7 @@ export function publicWaitlistFailure(error: unknown): WaitlistFailure {
   if (/Durable waitlist storage is not configured/i.test(message)) {
     return {
       code: "waitlist_storage_setup_required",
-      error: "The private beta list is being configured. Please try again shortly.",
+      error: "The waitlist is being configured. Please try again shortly.",
       status: 503,
     };
   }
@@ -22,7 +22,7 @@ export function publicWaitlistFailure(error: unknown): WaitlistFailure {
   if (/waitlist storage|supabase|fetch failed|timeout/i.test(message)) {
     return {
       code: "waitlist_storage_unavailable",
-      error: "The private beta list is temporarily unavailable. Please try again shortly.",
+      error: "The waitlist is temporarily unavailable. Please try again shortly.",
       status: 503,
     };
   }

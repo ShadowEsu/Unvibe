@@ -3,14 +3,14 @@ import type { ReactNode } from "react";
 import { faqItems } from "@/data/faq";
 import { explainLanguage, explainPages } from "@/lib/explainPages";
 import { breadcrumbJsonLd, jsonLdScript } from "@/lib/jsonLd";
-import { pricingCopy } from "@/lib/pricingCopy";
+import { PRICING_COPY } from "@/lib/pricingCopy";
 import { SHORTCUTS } from "@/lib/shortcuts";
 import { USE_CASES_INDEX, pathForUseCase, useCases, type UseCase } from "@/lib/useCases";
 
 /**
  * The parts every /use-cases/<slug> page shares. Every product sentence here is the site's own:
  * the steps restate HowItWorks.tsx and the FAQ, What is sent is the FAQ answer, and Free and Pro
- * are /pricing's plan cards (pricingCopy), so a change there changes these pages too.
+ * are /pricing's plan cards (PRICING_COPY), so a change there changes these pages too.
  */
 
 const accuracyAnswer = faqItems.find((item) => item.id === "accuracy")?.answer ?? "";
@@ -89,9 +89,9 @@ export function UseCaseSteps({ select, ask, children }: { select: ReactNode; ask
   );
 }
 
-/** What is sent, and Free and Pro in /pricing's words for the current payments state. */
-export function UseCaseFacts({ paymentsOpen }: { paymentsOpen: boolean }) {
-  const { plans } = pricingCopy(paymentsOpen);
+/** What is sent, and Free and Pro in /pricing's words. */
+export function UseCaseFacts() {
+  const { plans } = PRICING_COPY;
   const free = plans.find((plan) => plan.id === "free");
   const pro = plans.find((plan) => plan.id === "pro");
   return (

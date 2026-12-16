@@ -5,8 +5,6 @@ import { UseCaseFacts } from "@/components/paper/UseCaseParts";
 import { ALLOWANCE, FREE_MONTHLY_ALLOWANCE, SIGNED_OUT_ALLOWANCE, TRIAL_ALLOWANCE } from "@/lib/allowance";
 import { breadcrumbJsonLd, faqPageJsonLd, jsonLdScript } from "@/lib/jsonLd";
 import { pageMetadata } from "@/lib/pageMeta";
-import { fetchPaymentsOpen } from "@/lib/paymentsStatus";
-import { pricingCopy } from "@/lib/pricingCopy";
 import { SHORTCUTS } from "@/lib/shortcuts";
 import { SITE_URL } from "@/lib/siteUrl";
 import { D_NAV_CTA } from "@/site/dia/content";
@@ -84,9 +82,6 @@ const description =
 
 export const metadata: Metadata = pageMetadata({ path: PATH, title, absolute: true, description });
 
-/** Re-read the payments status at most every 5 minutes, as /pricing does, for Unvibe's Pro line and Free and Pro. */
-export const revalidate = 300;
-
 /** Questions and answers, shown on the page word for word and in its FAQPage data. */
 const FAQ = [
   {
@@ -125,9 +120,7 @@ function Tool({ id, name, intro, facts }: { id: string; name: string; intro: Rea
   );
 }
 
-export default async function AlternativesAiCodeExplainersPage() {
-  const paymentsOpen = await fetchPaymentsOpen();
-  const pro = pricingCopy(paymentsOpen).plans.find((plan) => plan.id === "pro");
+export default function AlternativesAiCodeExplainersPage() {
   const { mac, windows } = SHORTCUTS;
   const notListed = (vendor: string) => <>not listed on the {vendor} pages in Sources below (as of {CHECKED}).</>;
   return (
@@ -418,7 +411,7 @@ export default async function AlternativesAiCodeExplainersPage() {
           [
             "Paid",
             <>
-              Free for everyone. There are no paid plans. Pro unlocks free when you share feedback.
+              None. Unvibe is free for everyone, and Pro unlocks free when you share feedback in the app.
             </>,
           ],
           [
@@ -450,7 +443,7 @@ export default async function AlternativesAiCodeExplainersPage() {
         ))}
       </section>
 
-      <UseCaseFacts paymentsOpen={paymentsOpen} />
+      <UseCaseFacts />
 
       <section className="explain-card" aria-labelledby="alt-next">
         <h2 id="alt-next">Read next</h2>

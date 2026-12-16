@@ -3,83 +3,90 @@ import { spawnSync } from "node:child_process";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 import { describe, it } from "node:test";
-import React, { createElement } from "react";
-import { renderToStaticMarkup } from "react-dom/server";
-import { InviteFriend } from "@/components/paper/InviteFriend";
-import { proSentence, proTryToday } from "./proOffer";
-
-Object.assign(globalThis, { React });
-
-/** Visible text: tags dropped, the apostrophe React escapes put back. */
-const text = (element: React.ReactElement) =>
-  renderToStaticMarkup(element).replace(/<[^>]+>/g, "").replace(/&#x27;/g, "'").replace(/\s+/g, " ");
+import { PRO_SENTENCE } from "./proOffer";
 
 const marketingRoot = fileURLToPath(new URL("../..", import.meta.url));
 
+type Surface = "home" | "beta" | "pricing" | "faq" | "kit" | "llms" | "llmsFull" | "terms" | "refund" | "invite";
+
 /**
- * Render the Pro surfaces in a subprocess so the AI_MAINTENANCE env var is read fresh.
- * With 692 (free for everyone) there are no paid plans; the flag state no longer matters
- * for the Pro sentence, but the surfaces still render it.
+ * Render the surfaces that talk about plans in a subprocess so the AI_MAINTENANCE env var is read fresh
+ * (it changes the kit's call to action), as visible text.
  */
-function surfaces(): Record<"beta" | "pricing" | "faq" | "kit", string> {
+function surfaces(): Record<Surface, string> {
   const script = [
     'const React = require("react");',
     'const { renderToStaticMarkup } = require("react-dom/server");',
     "Object.assign(globalThis, { React });",
-    'const text = (el) => renderToStaticMarkup(el).replace(/<[^>]+>/g, " ").replace(/&#x27;/g, "\'").replace(/\\s+/g, " ");',
+    'const text = (el) => renderToStaticMarkup(el).replace(/<[^>]+>/g, " ").replace(/&#x27;/g, "\'").replace(/&quot;/g, "\\"").replace(/\\s+/g, " ");',
+    'const { Home } = require("@/site/dia/Home");',
+    'const { PRICING_COPY } = require("@/lib/pricingCopy");',
     'const Beta = require("@/app/beta/page").default;',
+    'const Terms = require("@/app/terms/page").default;',
+    'const Refund = require("@/app/refund/page").default;',
     'const { PricingPlans } = require("@/components/redesign/PricingPlans");',
+    'const { InviteFriend } = require("@/components/paper/InviteFriend");',
     'const { faqItems } = require("@/data/faq");',
     'const { kitMarkdown } = require("@/lib/kit");',
+    'const { llmsTxt, llmsFullTxt } = require("@/lib/llmsText");',
     "process.stdout.write(JSON.stringify({",
+    "  home: text(React.createElement(Home, { copy: PRICING_COPY, faq: [], explain: [] })),",
     "  beta: text(React.createElement(Beta)),",
-    "  pricing: text(React.createElement(PricingPlans, { paymentsOpen: false })),",
-    '  faq: faqItems.find((item) => item.id === "pro-annual").answer,',
+    "  pricing: text(React.createElement(PricingPlans)),",
+    '  faq: faqItems.filter((item) => item.category === "pricing" || item.id === "teams").map((item) => item.question + " " + item.answer).join("\\n"),',
     "  kit: kitMarkdown(),",
+    "  llms: llmsTxt(),",
+    "  llmsFull: llmsFullTxt(),",
+    "  terms: text(React.createElement(Terms)),",
+    "  refund: text(React.createElement(Refund)),",
+    "  invite: text(React.createElement(InviteFriend)),",
     "}));",
   ].join("\n");
   const run = spawnSync(path.join(marketingRoot, "node_modules/.bin/tsx"), ["-e", script], {
     cwd: marketingRoot,
     env: { ...process.env, NEXT_PUBLIC_AI_MAINTENANCE: "" },
     encoding: "utf8",
+    maxBuffer: 64 * 1024 * 1024,
   });
   assert.equal(run.status, 0, run.stderr);
   return JSON.parse(run.stdout);
 }
 
 const rendered = surfaces();
+const names = Object.keys(rendered) as Surface[];
 
-describe("the Pro sentence (692: free for everyone)", () => {
-  it("says Pro unlocks free when you share feedback in the app", () => {
-    assert.equal(proSentence(), "Pro unlocks free when you share feedback in the app.");
-    assert.equal(proTryToday(), null);
+describe("free for everyone on every plan surface (692)", () => {
+  it("the home hero leads with the free banner", () => {
+    assert.match(rendered.home, /Unvibe is free\. For everyone\. Pro unlocks free when you share feedback\./);
   });
 
-  it("appears on /beta, the FAQ and the kit", () => {
-    for (const name of ["beta", "faq", "kit"] as const) {
-      assert.ok(rendered[name].includes(proSentence()), `${name} lacks the Pro sentence`);
+  it("the Pro sentence is on /beta, the FAQ, the kit and llms.txt", () => {
+    for (const name of ["beta", "faq", "kit", "llms", "llmsFull"] as const) {
+      assert.ok(rendered[name].includes(PRO_SENTENCE), `${name} lacks the Pro sentence`);
     }
   });
 
-  it("no proTryToday on /pricing (returns null)", () => {
-    assert.equal(proTryToday(), null);
+  it("llms.txt states the price as free, with no paid plans", () => {
+    assert.match(rendered.llms, /^- Price: Free for everyone\. There are no paid plans and no payments\./m);
   });
 
-  it("no paid dollar prices on /pricing or the FAQ ($0 is allowed)", () => {
-    assert.doesNotMatch(rendered.pricing, /\$[1-9]/, "pricing has a paid dollar price");
-    assert.doesNotMatch(rendered.faq, /\$[1-9]/, "faq has a paid dollar price");
-  });
-
-  it("no 'on sale' or 'payments open' language anywhere", () => {
-    for (const name of ["beta", "pricing", "faq", "kit"] as const) {
-      assert.doesNotMatch(rendered[name], /on sale|payments open/i, `${name} has old sale language`);
+  it("no Unvibe price, paid plan, Teams plan or checkout anywhere", () => {
+    for (const name of names) {
+      // The kit lists startup-program support amounts, which are not Unvibe prices, so only plan wording is checked there.
+      if (name !== "kit") assert.doesNotMatch(rendered[name], /\$\s?[0-9]/, `${name} shows a dollar amount`);
+      assert.doesNotMatch(rendered[name], /\/month|per seat|billed|on sale|payments open|coming later|upgrade to|checkout|Stripe|donat/i, `${name} has paid-plan language`);
+      assert.doesNotMatch(rendered[name], /Teams (is coming|workspace)|Teams:|private beta/i, `${name} offers Teams or a private beta`);
     }
   });
 
-  it("the home invite says free for everyone, not gift months", () => {
-    const invite = text(createElement(InviteFriend));
-    assert.match(invite, /free for everyone/i);
-    assert.doesNotMatch(invite, /free month of Pro/);
-    assert.doesNotMatch(invite, /gift code/);
+  it("stays inside the wording limits", () => {
+    for (const name of names) {
+      assert.doesNotMatch(rendered[name], /non-?profit|open[- ]source|\bfounder\b|\bCEO\b/i, `${name} breaks a wording limit`);
+    }
+  });
+
+  it("the legal pages say there are no paid plans now", () => {
+    assert.match(rendered.terms, /There are no paid plans now, and Unvibe takes no payments\./);
+    assert.match(rendered.refund, /There are no paid plans now, and Unvibe takes no payments\./);
   });
 });

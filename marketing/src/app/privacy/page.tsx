@@ -13,7 +13,7 @@ export default function PrivacyPage() {
   return (
     <LegalLayout
       title="Privacy"
-      updated="29 November 2026"
+      updated="17 December 2026"
       intro="Unvibe is a desktop app that helps you understand code. This page describes what it processes and why, in plain language. It reflects how the product actually behaves. It is a summary, not a substitute for the full policy."
     >
       <LegalSection heading="What Unvibe processes">
@@ -278,9 +278,9 @@ export default function PrivacyPage() {
           <li><strong>Vercel</strong> hosts the website and API.</li>
           <li><strong>Supabase</strong> stores accounts and synced learning records.</li>
           <li>
-            <strong>Stripe</strong> processes payments. Unvibe never sees your full card number. When you
-            delete your Unvibe account, Stripe keeps its own customer and payment records, as tax and
-            fraud-prevention laws require.
+            <strong>Stripe</strong>: there are no paid plans now, and Unvibe takes no payments. If you paid
+            through Stripe before, Stripe keeps its own customer and payment records after you delete your
+            Unvibe account, as tax and fraud-prevention laws require.
           </li>
           <li><strong>Resend</strong> delivers sign-in and product emails.</li>
           <li><strong>GitHub</strong> hosts the installer downloads.</li>

@@ -6,7 +6,7 @@ import { FREE_MONTHLY_ALLOWANCE, TRIAL_ALLOWANCE } from "@/lib/allowance";
 import { MAC_SHA256_URL, WINDOWS_META, WINDOWS_SHA256_URL } from "@/lib/downloadMeta";
 import { SHORTCUTS } from "@/lib/shortcuts";
 import { OG_CARDS, pageMetadata } from "@/lib/pageMeta";
-import { proSentence } from "@/lib/proOffer";
+import { PRO_SENTENCE } from "@/lib/proOffer";
 import { AI_MAINTENANCE, AI_MAINTENANCE_NOTE } from "@/lib/aiMaintenance";
 
 export const metadata: Metadata = {
@@ -204,7 +204,7 @@ export default function BetaDownloadsPage() {
             <details>
               <summary>You can start without signing in</summary>
               <p>
-                Unvibe works without an account, and you get {TRIAL_ALLOWANCE}. Signing in gives you {FREE_MONTHLY_ALLOWANCE} on Free and syncs your history across devices: click your name (or initials) at the bottom of Unvibe’s sidebar, then <strong>Sign in to sync</strong> and <strong>Continue with Google</strong>. The page that opens in your browser also lets you sign in with email. {proSentence()}
+                Unvibe works without an account, and you get {TRIAL_ALLOWANCE}. Signing in gives you {FREE_MONTHLY_ALLOWANCE} on Free and syncs your history across devices: click your name (or initials) at the bottom of Unvibe’s sidebar, then <strong>Sign in to sync</strong> and <strong>Continue with Google</strong>. The page that opens in your browser also lets you sign in with email. {PRO_SENTENCE}
               </p>
               {AI_MAINTENANCE ? <p role="status">{AI_MAINTENANCE_NOTE}</p> : null}
             </details>

@@ -1,6 +1,6 @@
 import { FREE_MONTHLY_ALLOWANCE, SIGNED_OUT_ALLOWANCE } from "@/lib/allowance";
 import { BETA_WINDOWS_INSTALL_COMMAND } from "@/lib/betaOffer";
-import { proSentence } from "@/lib/proOffer";
+import { PRO_SENTENCE } from "@/lib/proOffer";
 import { SHORTCUTS } from "@/lib/shortcuts";
 
 /**
@@ -119,9 +119,9 @@ export const faqItems: FaqItem[] = [
     category: "pricing",
   },
   {
-    id: "pro-annual",
+    id: "get-pro",
     question: "How do I get Pro?",
-    answer: `${proSentence()} Sign in and share feedback in the app. Pro unlocks for your account with no card and no payment.`,
+    answer: `${PRO_SENTENCE} Sign in to the app and share your feedback there; Pro then unlocks for your account. No card and no payment.`,
     category: "pricing",
   },
   {
@@ -140,7 +140,7 @@ export const faqItems: FaqItem[] = [
   {
     id: "teams",
     question: "Can educators or teams use it?",
-    answer: "Teams is coming later: one shared workspace where you can see who reviewed what. Email support@unvibe.site if you want to be notified.",
+    answer: "Yes. Unvibe is free for everyone, so each person in a class or team can download it and use their own account. There is no separate Teams plan.",
     category: "platform",
   },
   {

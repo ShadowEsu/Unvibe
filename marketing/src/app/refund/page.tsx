@@ -6,41 +6,26 @@ import { pageMetadata } from "@/lib/pageMeta";
 export const metadata: Metadata = pageMetadata({
   path: "/refund",
   title: "Refund policy",
-  description:
-    "The Unvibe Pro refund policy: a full refund within 14 days of your first payment, and how to cancel.",
+  description: "Unvibe has no paid plans now and takes no payments, so there is nothing to refund.",
 });
 
 export default function RefundPage() {
   return (
     <LegalLayout
       title="Refund policy"
-      updated="November 2026"
-      intro="How refunds and cancellation work for Unvibe Pro. Unvibe is the seller."
+      updated="December 2026"
+      intro="There are no paid plans now, and Unvibe takes no payments."
     >
       <LegalSection heading="Refunds">
         <p>
-          If you&apos;re not happy, email <a href={supportMailto}>{SUPPORT_EMAIL}</a> within 14
-          days of your first payment for a full refund. After that, you can cancel any time and
-          keep Pro until the end of the period you paid for; no partial refunds.
+          Unvibe is free for everyone, so there is nothing to pay and nothing to refund. Pro
+          unlocks free when you share feedback in the app.
         </p>
       </LegalSection>
 
-      <LegalSection heading="How to cancel">
-        <p>Open the Plan page in the app and choose Manage billing.</p>
-      </LegalSection>
-
-      <LegalSection heading="How refunds arrive">
+      <LegalSection heading="Contact">
         <p>
-          Refunds go to the original payment method. They arrive in about 5 to 10 business
-          days.
-        </p>
-      </LegalSection>
-
-      <LegalSection heading="Seller and contact">
-        <p>
-          The seller is Unvibe. Questions about a payment or a refund go to{" "}
-          <a href={supportMailto}>{SUPPORT_EMAIL}</a>. The <a href="/terms">terms</a> cover
-          payments and cancellation.
+          Questions about an earlier payment go to <a href={supportMailto}>{SUPPORT_EMAIL}</a>.
         </p>
       </LegalSection>
     </LegalLayout>

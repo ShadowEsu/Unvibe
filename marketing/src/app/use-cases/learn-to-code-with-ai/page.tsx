@@ -2,7 +2,6 @@ import type { Metadata } from "next";
 import { ExplainDownload } from "@/components/paper/ExplainParts";
 import { UseCaseFacts, UseCaseHead, UseCaseMore, UseCaseSample, UseCaseSteps } from "@/components/paper/UseCaseParts";
 import { pageMetadata } from "@/lib/pageMeta";
-import { fetchPaymentsOpen } from "@/lib/paymentsStatus";
 import { findUseCase, pathForUseCase } from "@/lib/useCases";
 import { D_STATEMENT } from "@/site/dia/content";
 import { explainMono } from "../../explain/mono";
@@ -10,9 +9,6 @@ import "../../explain/explain.css";
 import "../../code-explainer.css";
 
 const page = findUseCase("learn-to-code-with-ai");
-
-/** Re-read the payments status at most every 5 minutes, as /pricing does, for the Free and Pro card. */
-export const revalidate = 300;
 
 export const metadata: Metadata = pageMetadata({ path: pathForUseCase(page), title: page.title, description: page.description });
 
@@ -26,8 +22,7 @@ def top_words(path, n=5):
 print(top_words("notes.txt"))`;
 
 /** Search intent: I build with AI while I learn; how do I understand what it wrote? */
-export default async function LearnToCodeWithAiPage() {
-  const paymentsOpen = await fetchPaymentsOpen();
+export default function LearnToCodeWithAiPage() {
   return (
     <article className={`explain-page explain-page--uc ${explainMono.variable}`}>
       <UseCaseHead useCase={page} heading="Learn to code from the code AI writes for you">
@@ -118,7 +113,7 @@ export default async function LearnToCodeWithAiPage() {
         </p>
       </UseCaseSteps>
 
-      <UseCaseFacts paymentsOpen={paymentsOpen} />
+      <UseCaseFacts />
 
       <ExplainDownload surface="use_cases" />
 

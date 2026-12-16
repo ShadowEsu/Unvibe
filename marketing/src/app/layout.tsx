@@ -142,7 +142,7 @@ const softwareJsonLd = {
     "@type": "Offer",
     price: "0",
     priceCurrency: "USD",
-    description: "Free for everyone. Pro unlocks when you share feedback in the app. No card or API key.",
+    description: "Free for everyone. Pro unlocks free when you share feedback.",
   },
 };
 
