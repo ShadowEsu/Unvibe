@@ -12,10 +12,9 @@ import {
 import { milestones } from "@/data/milestones";
 import { AI_MAINTENANCE } from "@/lib/aiMaintenance";
 import { BETA_INSTALL_VERSION, BETA_MAC_DIRECT_DOWNLOAD, BETA_WINDOWS_DIRECT_DOWNLOAD } from "@/lib/betaOffer";
-import { PRICING } from "@/lib/pricing";
 import { OG_CARDS } from "@/lib/pageMeta";
+import { PRO_SENTENCE } from "@/lib/proOffer";
 import { GIFT_LINK_NOTE, GIFT_OFFER } from "@/lib/giftOffer";
-import { proSentence } from "@/lib/proOffer";
 
 /**
  * The Unvibe resource kit: everything an AI agent (or a person) needs to talk about Unvibe
@@ -92,8 +91,8 @@ export function kitSections(): KitSection[] {
         "Test me: a question about the exact code, and up to 3 if you want more, to check you understood. Lessons are saved to a library.",
         "After-Agent Review (in Briefs, free): when an agent changes many files, Unvibe ranks the real diff by what deserves a human look. Pro adds the AI explanation of the diff.",
         "Privacy: the code you select and a Brief's git changes are scanned for keys and tokens on your computer before they are sent; from app 0.1.44, typed questions and Chat are scanned too. There is no file exclusion list. Unvibe does not build a training dataset from your code.",
-        `Pro: $${PRICING.proMonthly}/month or $${PRICING.proAnnual}/year. Teams: $${PRICING.teamsSeatMonthly} per seat per month, not on sale yet (early access by email). ${proSentence()}`,
-        `Invite a friend: ${GIFT_OFFER} Months stack, up to 12 months ahead, and are never applied to an active paid subscription. ${GIFT_LINK_NOTE}`,
+        `Free for everyone. There are no paid plans and no payments. ${PRO_SENTENCE}`,
+        `Invite a friend: ${GIFT_OFFER} ${GIFT_LINK_NOTE}`,
         "Unvibe is in Claude for Startups, Anthropic's startup program.",
       ],
     },
@@ -107,7 +106,7 @@ export function kitSections(): KitSection[] {
         "Working developers: own the code in your repo, even the parts you did not type.",
         "Objection: \"I can just ask ChatGPT.\" Answer: Unvibe is in place, one key, knows the file you are in, checks you understood, and keeps the lesson.",
         "Objection: \"Is my code safe?\" Answer: Unvibe checks the code for secrets on your machine first, a known key stops the request, and you choose what is sent. From app 0.1.44, typed questions and Chat are checked too; older versions don't check them, so say so if asked.",
-        "Objection: \"Is it really free?\" Answer: yes. Change Briefs are free too. Pro adds Expert depth, the AI explanation of a Brief and nearby-file context, and signing in to the app gives you a free month of Pro.",
+        `Objection: "Is it really free?" Answer: yes. There are no paid plans. Change Briefs are free too. Pro adds Expert depth, the AI explanation of a Brief and nearby-file context. ${PRO_SENTENCE}`,
         AI_MAINTENANCE
           ? `Call to action: ${SITE} (download).`
           : `Call to action: ${SITE} (download), or try it online at ${SITE}/explain (the pasted code goes to Unvibe and Anthropic's Claude API) with no install.`,

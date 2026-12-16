@@ -25,10 +25,10 @@ export const BETA_INSTALL_SCRIPT_SOURCE_URL =
 export const BETA_MAC_SIGNING_REQUIREMENT =
   'identifier "com.unvibe.app" and certificate leaf = H"c9da4f618adf98911a450e041b8f336574a99d0e"';
 
-/** Private beta installer. Curl download so macOS never quarantines the app. */
+/** Beta installer. Curl download so macOS never quarantines the app. */
 export function betaInstallScript(): string {
   return `#!/usr/bin/env bash
-# Unvibe private beta installer for macOS. Source: ${BETA_INSTALL_SCRIPT_SOURCE_URL}
+# Unvibe beta installer for macOS. Source: ${BETA_INSTALL_SCRIPT_SOURCE_URL}
 # Downloads the app from GitHub releases with curl, stops unless it matches the published
 # SHA-256, and copies Unvibe.app into /Applications.
 # Talks only to GitHub: it sends nothing to unvibe.site.
@@ -176,9 +176,9 @@ export const BETA_MAC_DOWNLOAD_URL =
 /** Older Intel Macs need the x64 build; the Apple silicon one cannot run there. */
 export const BETA_MAC_INTEL_DOWNLOAD_URL = BETA_MAC_DOWNLOAD_URL.replace("mac-arm64.dmg", "mac-x64.dmg");
 
-/** Private beta installer. Installs the Windows setup exe for the current user, which uses the free plan. */
+/** Beta installer. Installs the Windows setup exe for the current user, which uses the free plan. */
 export function betaWindowsInstallScript(): string {
-  return `# Unvibe private beta installer for Windows. Free AI explanations: 30 days without an account, monthly with one. Unsigned.
+  return `# Unvibe beta installer for Windows. Free AI explanations: 30 days without an account, monthly with one. Unsigned.
 # Source: ${BETA_INSTALL_SCRIPT_SOURCE_URL}
 # Talks only to GitHub: it sends nothing to unvibe.site.
 # Paste this in Windows PowerShell or pwsh (not Command Prompt, not Git Bash):

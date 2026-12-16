@@ -1,9 +1,8 @@
 import type { Metadata } from "next";
 import { LegalLayout, LegalSection } from "@/components/LegalLayout";
 import { PRO_MONTHLY_ALLOWANCE } from "@/lib/allowance";
-import { fetchPaymentsOpen } from "@/lib/paymentsStatus";
-import { pricingCopy } from "@/lib/pricingCopy";
 import { pageMetadata } from "@/lib/pageMeta";
+import { PRO_SENTENCE } from "@/lib/proOffer";
 
 export const metadata: Metadata = pageMetadata({
   path: "/terms",
@@ -12,15 +11,11 @@ export const metadata: Metadata = pageMetadata({
     "The terms of using Unvibe during its beta, including AI limitations and the absence of any security guarantee.",
 });
 
-/** The payments section says whether Pro is on sale; re-read every 5 minutes like /pricing. */
-export const revalidate = 300;
-
-export default async function TermsPage() {
-  const { termsNote } = pricingCopy(await fetchPaymentsOpen());
+export default function TermsPage() {
   return (
     <LegalLayout
       title="Terms of use"
-      updated="November 2026"
+      updated="December 2026"
       intro="Plain-language terms for using Unvibe during its beta. Using the product means you agree to these. This is a summary and may be superseded by a full agreement as the product matures."
     >
       <LegalSection heading="The service">
@@ -71,15 +66,10 @@ export default async function TermsPage() {
         </p>
       </LegalSection>
 
-      <LegalSection heading="Payments and cancellation">
+      <LegalSection heading="Payments">
         <p>
-          {termsNote ? `${termsNote} ` : null}Free use needs no card. Pro is sold by Unvibe and
-          billed through Stripe, monthly or yearly, and includes {PRO_MONTHLY_ALLOWANCE}. It
-          renews automatically until you cancel.
-          You can cancel a subscription at any time from the Plan page in the app. Paid access
-          continues until the end of the period you already paid for, then your account returns
-          to the Free plan. Prices are shown in USD before checkout. Tax may be added at checkout
-          where it applies. Refunds follow the <a href="/refund">refund policy</a>.
+          There are no paid plans now, and Unvibe takes no payments. Free use needs no card.{" "}
+          {PRO_SENTENCE} Pro includes {PRO_MONTHLY_ALLOWANCE}.
         </p>
       </LegalSection>
 

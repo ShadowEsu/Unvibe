@@ -1,7 +1,6 @@
 import { FREE_MONTHLY_ALLOWANCE, SIGNED_OUT_ALLOWANCE } from "@/lib/allowance";
 import { BETA_WINDOWS_INSTALL_COMMAND } from "@/lib/betaOffer";
-import { PRICING } from "@/lib/pricing";
-import { proSentence } from "@/lib/proOffer";
+import { PRO_SENTENCE } from "@/lib/proOffer";
 import { SHORTCUTS } from "@/lib/shortcuts";
 
 /**
@@ -114,21 +113,15 @@ export const faqItems: FaqItem[] = [
   },
   {
     id: "free",
-    question: "Is Free actually usable?",
+    question: "Is Unvibe really free?",
     answer:
-      `Yes. Free covers explanations at New through Advanced, follow-ups, Test me and your Library: ${SIGNED_OUT_ALLOWANCE}, then ${FREE_MONTHLY_ALLOWANCE} when you sign in. Briefs of your Git changes and “Why does this exist?” are free too and run on your computer. No card and no API key.`,
+      `Yes. There are no paid plans. Free covers explanations at New through Advanced, follow-ups, Test me and your Library: ${SIGNED_OUT_ALLOWANCE}, then ${FREE_MONTHLY_ALLOWANCE} when you sign in. Briefs of your Git changes and \u201CWhy does this exist?\u201D are free too and run on your computer. No card and no API key.`,
     category: "pricing",
   },
   {
-    id: "pro-annual",
-    question: "Is Pro cheaper annually?",
-    answer: `Yes. Pro is $${PRICING.proMonthly} a month, or $${PRICING.proAnnual} a year (${PRICING.annualDiscountPercent}% off). Teams isn't on sale yet; its seats are planned at $${PRICING.teamsSeatMonthly} per seat per month, or $${PRICING.teamsSeatAnnual} per seat per year. ${proSentence()}`,
-    category: "pricing",
-  },
-  {
-    id: "cancel",
-    question: "What happens if I cancel?",
-    answer: "Pro stays on until the end of the billing period, then your account moves back to Free.",
+    id: "get-pro",
+    question: "How do I get Pro?",
+    answer: `${PRO_SENTENCE} No card and no payment.`,
     category: "pricing",
   },
   {
@@ -147,7 +140,7 @@ export const faqItems: FaqItem[] = [
   {
     id: "teams",
     question: "Can educators or teams use it?",
-    answer: `Teams is in early access and isn't on sale yet: one shared workspace for ${PRICING.teamsMinSeats} to ${PRICING.teamsMaxSeats} seats. Email support@unvibe.site for seats, or about Enterprise if you need more than ${PRICING.teamsMaxSeats}.`,
+    answer: "Yes. Unvibe is free for everyone, so each person in a class or team can download it and use their own account. There is no separate Teams plan.",
     category: "platform",
   },
   {

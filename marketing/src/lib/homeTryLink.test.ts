@@ -2,7 +2,7 @@ import assert from "node:assert/strict";
 import { describe, it } from "node:test";
 import React, { createElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
-import { pricingCopy } from "@/lib/pricingCopy";
+import { PRICING_COPY } from "@/lib/pricingCopy";
 import { Home } from "@/site/dia/Home";
 import { D_HERO } from "@/site/dia/content";
 
@@ -11,7 +11,7 @@ Object.assign(globalThis, { React });
 
 describe("home: the browser-try link under the tagline (Design 2032, Security MUST-T1)", () => {
   const explain = [{ href: "/explain/git-diff", label: "Explain git diff output" }];
-  const html = renderToStaticMarkup(createElement(Home, { copy: pricingCopy(false), faq: [], explain }));
+  const html = renderToStaticMarkup(createElement(Home, { copy: PRICING_COPY, faq: [], explain }));
   const links: Array<[string, string]> = [];
   const anchor = /<a\b[^>]*href="([^"]*)"[^>]*>([\s\S]*?)<\/a>/g;
   for (let m = anchor.exec(html); m; m = anchor.exec(html)) if (m[1].startsWith("/explain")) links.push([m[1], m[2]]);

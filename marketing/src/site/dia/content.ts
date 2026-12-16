@@ -8,6 +8,7 @@
 import { KEPT } from "@/components/paper/WhatLeaves";
 import { CAPTURE_DIR, KEY_CHECK_SHOT, SHOT_CAPTION } from "@/data/homeGallery";
 import { BETA_INSTALL_VERSION } from "@/lib/betaOffer";
+import { PRO_SENTENCE } from "@/lib/proOffer";
 
 export type Title = { before: string; em: string; after?: string };
 export type OsText = string | { readonly mac: string; readonly windows: string };
@@ -24,16 +25,16 @@ export const D_NAV = [
 export const D_NAV_CTA = "Download free";
 
 export const D_HERO = {
-  /** Ledger 649 (Preston, 24 Nov): the "uncover your coding potential" message. Short enough to stay one line at desktop. */
-  h1: "Uncover the coder in you.",
-  /** Ledger 649: the ledger-636 promise moves here word for word, so it still matches the share card (og-home). */
-  sub: "Understand the code your AI writes, well enough to question it.",
+  /** 692 (BRIEF-692 §2): the main hero banner says Unvibe is free for everyone, with the one Pro line under it
+   *  (PRO_SENTENCE: sign in, Unvibe 0.1.58 or later; Security S-2 on #459). */
+  h1: "Unvibe is free. For everyone.",
+  sub: PRO_SENTENCE,
   wordmark: "Unvibe",
   cta: "Download Unvibe for free",
   available: "Available for macOS and Windows",
   /** The web try under the tagline (Unvibe lead, 6 Nov: home had no visible way to /explain; Security 2033 GO). */
   tryIt: "Or try it in your browser first",
-  caption: "Unvibe 0.1.49 panel, recreated in HTML · sample code",
+  caption: "Unvibe 0.1.49 panel, recreated in HTML \u00b7 sample code",
 } as const;
 
 /** Numbers (mock 02): the GO'd labels (0118, 18:51Z) with one live fact line each. "No" never counts. */
@@ -184,7 +185,7 @@ export const D_THANKS = {
 /** The footer (mock 09), every link of the live footer (MUST-D6), regrouped. */
 export const D_FOOT = [
   { h: "Product", links: [["Download", "/beta"], ["Pricing", "/pricing"], ["Changelog", "/releases"], ["Explain code", "/explain"], ["Code explainer for Mac", "/code-explainer-mac"], ["Code explainer for Windows", "/code-explainer-windows"], ["Use cases", "/use-cases"]] },
-  { h: "Resources", links: [["Help", "/help"], ["Install help", "/install-help"], ["FAQ", "/faq"], ["Resources", "/resources"], ["Privacy", "/privacy"], ["Terms", "/terms"], ["Refunds", "/refund"], ["Open-source notices", "/licenses"]] },
+  { h: "Resources", links: [["Help", "/help"], ["Install help", "/install-help"], ["FAQ", "/faq"], ["Resources", "/resources"], ["Privacy", "/privacy"], ["Terms", "/terms"], ["Open-source notices", "/licenses"]] },
   { h: "Company", links: [["Investors", "/investors"], ["About", "/about"], ["Why we built it", "/why"], ["Building Unvibe", "/build"], ["Listed on", "/listed-on"], ["Contact", "mailto:support@unvibe.site"]] },
 ] as const;
 

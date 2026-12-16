@@ -16,7 +16,7 @@ import {
   trackInstallHelpViewed,
   watchDownloadCtaView,
 } from "./downloadTracking";
-import { pricingCopy } from "./pricingCopy";
+import { PRICING_COPY } from "./pricingCopy";
 import type { OptOutStorage } from "./trackingOptOut";
 import { analyticsEnabled } from "./analytics";
 import { ANALYTICS_CONSENT_KEY, analyticsConsentRecord } from "./analyticsConsent";
@@ -177,18 +177,15 @@ describe("download clicks", () => {
     });
   }
 
-  for (const paymentsOpen of [false, true]) {
-    it(`pricing plan buttons send plan_cta_clicked only (payments ${paymentsOpen ? "open" : "closed"}); the one-click download sends the download event`, () => {
-      for (const plan of pricingCopy(paymentsOpen).plans) trackPlanCta(plan);
-      assert.ok(pricingCopy(paymentsOpen).plans.some((plan) => plan.href === "/beta"));
-      assert.deepEqual(sent.filter((item) => item.event === "download_cta_clicked"), []);
-      assert.equal(sent.filter((item) => item.event === "plan_cta_clicked").length, pricingCopy(paymentsOpen).plans.length);
-      assert.deepEqual(dispatched, []);
-      trackDownloadClick("pricing", "mac");
-      assert.deepEqual(sent.filter((item) => item.event === "download_cta_clicked"), [downloadClick("pricing", "mac")]);
-      assert.deepEqual(dispatched, [DOWNLOADED_EVENT]);
-    });
-  }
+  it("pricing plan buttons send plan_cta_clicked only; the one-click download sends the download event", () => {
+    for (const plan of PRICING_COPY.plans) trackPlanCta(plan);
+    assert.deepEqual(sent.filter((item) => item.event === "download_cta_clicked"), []);
+    assert.equal(sent.filter((item) => item.event === "plan_cta_clicked").length, PRICING_COPY.plans.length);
+    assert.deepEqual(dispatched, []);
+    trackDownloadClick("pricing", "mac");
+    assert.deepEqual(sent.filter((item) => item.event === "download_cta_clicked"), [downloadClick("pricing", "mac")]);
+    assert.deepEqual(dispatched, [DOWNLOADED_EVENT]);
+  });
 
   it("footer Download link sends surface footer; other footer links send nothing", () => {
     const tree = FooterLinks({ heading: "Product", links: [["Download", "/beta"], ["Pricing", "/pricing"]] });
@@ -278,7 +275,7 @@ describe("opt-out", () => {
       installWindow({ ...options, referrer: "https://unvibe.site/" });
       for (const command of siteCommands(() => undefined).filter((item) => item.id === "mac" || item.id === "win")) command.run();
       click(link(MacBuildLinks({ intelMac: false, surface: "beta" }), BETA_MAC_INTEL_DIRECT_DOWNLOAD));
-      for (const plan of pricingCopy(false).plans) trackPlanCta(plan);
+      for (const plan of PRICING_COPY.plans) trackPlanCta(plan);
       click(link(FooterLinks({ heading: "Product", links: [["Download", "/beta"]] }), "/beta"));
       watchDownloadCtaView({} as Element, "hero", "mac");
       FakeObserver.last?.show(1);

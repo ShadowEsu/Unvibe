@@ -5,9 +5,7 @@ import { UseCaseFacts } from "@/components/paper/UseCaseParts";
 import { FREE_MONTHLY_ALLOWANCE, SIGNED_OUT_ALLOWANCE } from "@/lib/allowance";
 import { breadcrumbJsonLd, faqPageJsonLd, jsonLdScript } from "@/lib/jsonLd";
 import { pageMetadata } from "@/lib/pageMeta";
-import { fetchPaymentsOpen } from "@/lib/paymentsStatus";
-import { PRICING } from "@/lib/pricing";
-import { pricingCopy } from "@/lib/pricingCopy";
+import { PRO_SENTENCE } from "@/lib/proOffer";
 import { SHORTCUTS } from "@/lib/shortcuts";
 import { SITE_URL } from "@/lib/siteUrl";
 import { D_NAV_CTA } from "@/site/dia/content";
@@ -59,9 +57,6 @@ const description =
 
 export const metadata: Metadata = pageMetadata({ path: PATH, title, absolute: true, description });
 
-/** Re-read the payments status at most every 5 minutes, as /pricing does, for Unvibe's Pro price line and the Free and Pro card. */
-export const revalidate = 300;
-
 /** Questions and answers, shown on the page word for word and in its FAQPage data. */
 const FAQ = [
   {
@@ -103,9 +98,7 @@ function Row({ id, heading, cursor, unvibe }: { id: string; heading: string; cur
   );
 }
 
-export default async function VsCursorPage() {
-  const paymentsOpen = await fetchPaymentsOpen();
-  const pro = pricingCopy(paymentsOpen).plans.find((plan) => plan.id === "pro");
+export default function VsCursorPage() {
   const { mac, windows } = SHORTCUTS;
   return (
     <article className={`explain-page ${explainMono.variable}`}>
@@ -318,8 +311,8 @@ export default async function VsCursorPage() {
           }
           unvibe={
             <>
-              Free, with no card and no API key: {SIGNED_OUT_ALLOWANCE}, then {FREE_MONTHLY_ALLOWANCE} when you sign in.
-              Pro is ${PRICING.proMonthly} a month or ${PRICING.proAnnual} a year{pro?.note ? `; ${pro.note.toLowerCase()}` : ""}.
+              Free for everyone, with no card and no API key: {SIGNED_OUT_ALLOWANCE}, then {FREE_MONTHLY_ALLOWANCE} when you sign in.
+              There are no paid plans. {PRO_SENTENCE}
             </>
           }
         />
@@ -363,7 +356,7 @@ export default async function VsCursorPage() {
         ))}
       </section>
 
-      <UseCaseFacts paymentsOpen={paymentsOpen} />
+      <UseCaseFacts />
 
       <section className="explain-card explain-get" aria-labelledby="vs-get">
         <h2 id="vs-get">Try it on the next thing Cursor writes</h2>

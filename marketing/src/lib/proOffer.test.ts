@@ -1,98 +1,112 @@
 import assert from "node:assert/strict";
 import { spawnSync } from "node:child_process";
+import { readFileSync } from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 import { describe, it } from "node:test";
-import React, { createElement } from "react";
-import { renderToStaticMarkup } from "react-dom/server";
-import { InviteFriend } from "@/components/paper/InviteFriend";
-import { proSentence, proTryToday } from "./proOffer";
-import { AI_MAINTENANCE_NOTE } from "./aiMaintenance";
-
-Object.assign(globalThis, { React });
-
-/** Visible text: tags dropped, the apostrophe React escapes put back. */
-const text = (element: React.ReactElement) =>
-  renderToStaticMarkup(element).replace(/<[^>]+>/g, "").replace(/&#x27;/g, "'").replace(/\s+/g, " ");
-
-/** Other ways the site used to say whether Pro exists. */
-const OLD = /starts (a new account )?with a free month of Pro|Pro opens soon/i;
+import { unvibeOfferJsonLd } from "./jsonLd";
+import { PRO_SENTENCE } from "./proOffer";
 
 const marketingRoot = fileURLToPath(new URL("../..", import.meta.url));
 
+type Surface = "home" | "beta" | "pricing" | "faq" | "kit" | "llms" | "llmsFull" | "terms" | "refund" | "invite";
+
 /**
- * The AI switch is read once when lib/aiMaintenance loads (Next inlines it at build time), so each flag
- * state renders the Pro surfaces in its own process, as the build would: /beta, /pricing, the FAQ, the kit.
+ * Render the surfaces that talk about plans in a subprocess so the AI_MAINTENANCE env var is read fresh
+ * (it changes the kit's call to action), as visible text.
  */
-function surfacesWithFlag(flag: "1" | ""): Record<"beta" | "pricing" | "faq" | "kit", string> {
+function surfaces(): Record<Surface, string> {
   const script = [
     'const React = require("react");',
     'const { renderToStaticMarkup } = require("react-dom/server");',
     "Object.assign(globalThis, { React });",
-    'const text = (el) => renderToStaticMarkup(el).replace(/<[^>]+>/g, " ").replace(/&#x27;/g, "\'").replace(/\\s+/g, " ");',
+    'const text = (el) => renderToStaticMarkup(el).replace(/<[^>]+>/g, " ").replace(/&#x27;/g, "\'").replace(/&quot;/g, "\\"").replace(/\\s+/g, " ");',
+    'const { Home } = require("@/site/dia/Home");',
+    'const { PRICING_COPY } = require("@/lib/pricingCopy");',
     'const Beta = require("@/app/beta/page").default;',
+    'const Terms = require("@/app/terms/page").default;',
+    'const Refund = require("@/app/refund/page").default;',
     'const { PricingPlans } = require("@/components/redesign/PricingPlans");',
+    'const { InviteFriend } = require("@/components/paper/InviteFriend");',
     'const { faqItems } = require("@/data/faq");',
     'const { kitMarkdown } = require("@/lib/kit");',
+    'const { llmsTxt, llmsFullTxt } = require("@/lib/llmsText");',
     "process.stdout.write(JSON.stringify({",
+    "  home: text(React.createElement(Home, { copy: PRICING_COPY, faq: [], explain: [] })),",
     "  beta: text(React.createElement(Beta)),",
-    "  pricing: text(React.createElement(PricingPlans, { paymentsOpen: false })),",
-    '  faq: faqItems.find((item) => item.id === "pro-annual").answer,',
+    "  pricing: text(React.createElement(PricingPlans)),",
+    '  faq: faqItems.filter((item) => item.category === "pricing" || item.id === "teams").map((item) => item.question + " " + item.answer).join("\\n"),',
     "  kit: kitMarkdown(),",
+    "  llms: llmsTxt(),",
+    "  llmsFull: llmsFullTxt(),",
+    "  terms: text(React.createElement(Terms)),",
+    "  refund: text(React.createElement(Refund)),",
+    "  invite: text(React.createElement(InviteFriend)),",
     "}));",
   ].join("\n");
   const run = spawnSync(path.join(marketingRoot, "node_modules/.bin/tsx"), ["-e", script], {
     cwd: marketingRoot,
-    env: { ...process.env, NEXT_PUBLIC_AI_MAINTENANCE: flag },
+    env: { ...process.env, NEXT_PUBLIC_AI_MAINTENANCE: "" },
     encoding: "utf8",
+    maxBuffer: 64 * 1024 * 1024,
   });
   assert.equal(run.status, 0, run.stderr);
   return JSON.parse(run.stdout);
 }
 
-const live = surfacesWithFlag("");
-const paused = surfacesWithFlag("1");
+const rendered = surfaces();
+const names = Object.keys(rendered) as Surface[];
 
-describe("the Pro sentence", () => {
-  it("drops the try-now half while AI features are paused", () => {
-    assert.equal(proSentence(true), "Pro isn't on sale yet.");
-    assert.equal(proTryToday(true), null);
-    assert.match(proSentence(false), /^Pro isn't on sale yet\. You can try it now: /);
-    assert.match(proTryToday(false) ?? "", /^Try Pro today: /);
+describe("the Pro sentence (a public claim; Security S-2 on #459)", () => {
+  it("is pinned word for word: sign in, feedback, Unvibe 0.1.58 or later", () => {
+    assert.equal(PRO_SENTENCE, "Pro unlocks free when you sign in and share feedback in Unvibe 0.1.58 or later.");
   });
 
-  it("is the one Pro line on /beta, the FAQ and the kit, in full with AI on", () => {
-    for (const name of ["beta", "faq", "kit"] as const) {
-      assert.ok(live[name].includes(proSentence(false)), `${name} lacks the Pro sentence`);
-      assert.doesNotMatch(live[name], OLD, name);
-      assert.doesNotMatch(live[name], /Try Pro today/, name);
+  it("is the JSON-LD offer description, and the root layout uses that offer", () => {
+    assert.deepEqual(unvibeOfferJsonLd, { "@type": "Offer", price: "0", priceCurrency: "USD", description: `Free for everyone. ${PRO_SENTENCE}` });
+    assert.match(readFileSync(path.join(marketingRoot, "src/app/layout.tsx"), "utf8"), /offers: unvibeOfferJsonLd,/);
+  });
+
+  it("is the only way any plan surface says feedback unlocks Pro", () => {
+    for (const name of names) {
+      const rest = rendered[name].split(PRO_SENTENCE).join(" ");
+      assert.doesNotMatch(rest, /share (your )?feedback|unlocks? (free|pro)|pro unlocks/i, `${name} has a Pro-for-feedback line that isn't the Pro sentence`);
     }
-    assert.ok(live.pricing.includes(proTryToday(false) ?? "missing"), "pricing lacks Try Pro today");
+  });
+});
+
+describe("free for everyone on every plan surface (692)", () => {
+  it("the home hero leads with the free banner and the Pro sentence", () => {
+    assert.ok(rendered.home.includes(`Unvibe is free. For everyone. ${PRO_SENTENCE}`), "hero h1 + sub");
   });
 
-  it("says only 'Pro isn't on sale yet.' on /beta, the FAQ and the kit while paused, and /pricing has no Try Pro line", () => {
-    for (const name of ["beta", "faq", "kit"] as const) {
-      assert.ok(paused[name].includes(proSentence(true)), name);
-      assert.doesNotMatch(paused[name], /You can try it now/, name);
+  it("the Pro sentence is on /pricing, /beta, the FAQ, the kit, llms.txt, llms-full.txt, terms, refund and the invite", () => {
+    for (const name of ["pricing", "beta", "faq", "kit", "llms", "llmsFull", "terms", "refund", "invite"] as const) {
+      assert.ok(rendered[name].includes(PRO_SENTENCE), `${name} lacks the Pro sentence`);
     }
-    assert.doesNotMatch(paused.pricing, /Try Pro today|gift code/);
-    assert.match(paused.pricing, /Not on sale yet/);
   });
 
-  it("while paused, /pricing (under the plans) and /beta (by the allowance) say AI features are paused; not with AI on", () => {
-    for (const name of ["pricing", "beta"] as const) {
-      assert.equal(paused[name].split(AI_MAINTENANCE_NOTE).length - 1, 1, `${name} paused`);
-      assert.ok(!live[name].includes(AI_MAINTENANCE_NOTE), `${name} live`);
+  it("llms.txt states the price as free, with no paid plans", () => {
+    assert.match(rendered.llms, /^- Price: Free for everyone\. There are no paid plans and no payments\./m);
+  });
+
+  it("no Unvibe price, paid plan, Teams plan or checkout anywhere", () => {
+    for (const name of names) {
+      // The kit lists startup-program support amounts, which are not Unvibe prices, so only plan wording is checked there.
+      if (name !== "kit") assert.doesNotMatch(rendered[name], /\$\s?[0-9]/, `${name} shows a dollar amount`);
+      assert.doesNotMatch(rendered[name], /\/month|per seat|billed|on sale|payments open|coming later|upgrade to|checkout|Stripe|donat/i, `${name} has paid-plan language`);
+      assert.doesNotMatch(rendered[name], /Teams (is coming|workspace)|Teams:|private beta/i, `${name} offers Teams or a private beta`);
     }
-    assert.ok(paused.pricing.indexOf(AI_MAINTENANCE_NOTE) > paused.pricing.indexOf("Email about Teams"), "under the plans");
-    assert.ok(paused.beta.indexOf(AI_MAINTENANCE_NOTE) > paused.beta.indexOf("on Free and syncs your history"), "after the allowance");
   });
 
-  it("the home invite says Pro isn't on sale, the free month, and that a link alone adds nothing", () => {
-    const invite = text(createElement(InviteFriend));
-    assert.match(invite, /Pro isn't on sale yet\. New accounts get a free month of Pro, and each friend you invite adds one\./);
-    assert.match(invite, /A link alone adds no Pro months\./);
-    assert.doesNotMatch(invite, OLD);
-    assert.equal(invite.match(/on sale/g)?.length, 1, "said once");
+  it("stays inside the wording limits", () => {
+    for (const name of names) {
+      assert.doesNotMatch(rendered[name], /non-?profit|open[- ]source|\bfounder\b|\bCEO\b/i, `${name} breaks a wording limit`);
+    }
+  });
+
+  it("the legal pages say there are no paid plans now", () => {
+    assert.match(rendered.terms, /There are no paid plans now, and Unvibe takes no payments\./);
+    assert.match(rendered.refund, /There are no paid plans now, and Unvibe takes no payments\./);
   });
 });

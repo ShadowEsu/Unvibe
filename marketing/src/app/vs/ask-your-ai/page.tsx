@@ -5,7 +5,6 @@ import { UseCaseFacts } from "@/components/paper/UseCaseParts";
 import { FREE_MONTHLY_ALLOWANCE, SIGNED_OUT_ALLOWANCE } from "@/lib/allowance";
 import { breadcrumbJsonLd, jsonLdScript } from "@/lib/jsonLd";
 import { pageMetadata } from "@/lib/pageMeta";
-import { fetchPaymentsOpen } from "@/lib/paymentsStatus";
 import { SHORTCUTS } from "@/lib/shortcuts";
 import { D_NAV_CTA } from "@/site/dia/content";
 import { DownloadCta } from "@/site/dia/DownloadCta";
@@ -81,9 +80,6 @@ const description =
 
 export const metadata: Metadata = pageMetadata({ path: PATH, title, absolute: true, description });
 
-/** Re-read the payments status at most every 5 minutes, as /pricing does, for the Free and Pro card. */
-export const revalidate = 300;
-
 /** One row of the comparison: how asking your AI handles it, then Unvibe. */
 function Row({ id, heading, ai, unvibe }: { id: string; heading: string; ai: ReactNode; unvibe: ReactNode }) {
   return (
@@ -103,8 +99,7 @@ function Row({ id, heading, ai, unvibe }: { id: string; heading: string; ai: Rea
   );
 }
 
-export default async function VsAskYourAiPage() {
-  const paymentsOpen = await fetchPaymentsOpen();
+export default function VsAskYourAiPage() {
   const { mac, windows } = SHORTCUTS;
   return (
     <article className={`explain-page ${explainMono.variable}`}>
@@ -283,7 +278,7 @@ export default async function VsAskYourAiPage() {
         </p>
       </section>
 
-      <UseCaseFacts paymentsOpen={paymentsOpen} />
+      <UseCaseFacts />
 
       <section className="explain-card explain-get" aria-labelledby="vs-get">
         <h2 id="vs-get">Try it on the next thing your AI writes</h2>

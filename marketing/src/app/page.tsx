@@ -6,8 +6,7 @@ import { faqItems } from "@/data/faq";
 import { SHORTCUTS } from "@/lib/shortcuts";
 import { faqPageJsonLd, howToJsonLd, jsonLdScript, websiteJsonLd } from "@/lib/jsonLd";
 import { pageMetadata } from "@/lib/pageMeta";
-import { fetchPaymentsOpen } from "@/lib/paymentsStatus";
-import { pricingCopy } from "@/lib/pricingCopy";
+import { PRICING_COPY } from "@/lib/pricingCopy";
 
 export const metadata: Metadata = pageMetadata({
   path: "/",
@@ -38,20 +37,17 @@ const homeJsonLd = [
   ),
 ];
 
-export const revalidate = 300;
-
 /** The browser bar matches the violet field the page opens on. */
 export const viewport: Viewport = { themeColor: "#4b2fc0" };
 
 /** Direction D (PLAN rev 3, Preston's OK 6 Nov). The header, footer and cursor come from the root layout. */
-export default async function HomePage() {
-  const copy = pricingCopy(await fetchPaymentsOpen());
+export default function HomePage() {
   return (
     <>
       {homeJsonLd.map((value) => (
         <script key={String(value["@type"])} type="application/ld+json" dangerouslySetInnerHTML={{ __html: jsonLdScript(value) }} />
       ))}
-      <Home copy={copy} faq={homeFaq.map(({ id, question, answer }) => ({ id, question, answer }))} explain={homeExplain} />
+      <Home copy={PRICING_COPY} faq={homeFaq.map(({ id, question, answer }) => ({ id, question, answer }))} explain={homeExplain} />
     </>
   );
 }

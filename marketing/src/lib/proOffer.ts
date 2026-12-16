@@ -1,22 +1,7 @@
-import { AI_MAINTENANCE } from "@/lib/aiMaintenance";
-
 /**
- * How the site says whether Pro exists (Design W17, Security MUST-Q1 and MUST-Q2, 31 Oct): Pro checkout
- * is off, and a new account gets a free month of Pro (the welcome_pro_grants trigger), plus a month for
- * each friend who signs in and enters your gift code in the app, as the API enforces it (web/src/billing/gifts.ts
- * and claim_gift: email sign-in, one gift per receiving account, five per giver). While AI features are
- * paused (lib/aiMaintenance) nobody can try Pro, so the try-now half is dropped everywhere.
- * Surfaces call these helpers; none reads the switch itself.
+ * How the site describes Pro access (692: "Unvibe is free for everyone"). There are no paid plans.
+ * Pro is granted server-side to a signed-in user who submits app feedback. Only Unvibe 0.1.58 and later send that
+ * feedback signed in (0.1.56 sends it anonymously), so the version is part of the claim (Security S-2 on #459,
+ * finding 1). One sentence for every surface; proOffer.test.ts pins it word for word.
  */
-const NOT_ON_SALE = "Pro isn't on sale yet.";
-const FRIEND_MONTHS = "plus a month for each friend who signs in and enters your gift code in the app, if their account hasn't had a gift yet (up to five).";
-
-/** "Pro isn't on sale yet. You can try it now: …", or only "Pro isn't on sale yet." while paused. */
-export function proSentence(paused: boolean = AI_MAINTENANCE): string {
-  return paused ? NOT_ON_SALE : `${NOT_ON_SALE} You can try it now: new accounts get a free month, ${FRIEND_MONTHS}`;
-}
-
-/** The /pricing Pro card's line under its list (the card says "Not on sale yet" under the price); none while paused. */
-export function proTryToday(paused: boolean = AI_MAINTENANCE): string | null {
-  return paused ? null : `Try Pro today: a new account gets a free month, ${FRIEND_MONTHS}`;
-}
+export const PRO_SENTENCE = "Pro unlocks free when you sign in and share feedback in Unvibe 0.1.58 or later.";

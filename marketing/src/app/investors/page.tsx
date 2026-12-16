@@ -16,8 +16,7 @@ import { milestones } from "@/data/milestones";
 import { BETA_INSTALL_VERSION } from "@/lib/betaOffer";
 import { SUPPORT_EMAIL } from "@/lib/contact";
 import { pageMetadata } from "@/lib/pageMeta";
-import { fetchPaymentsOpen } from "@/lib/paymentsStatus";
-import { PRICING } from "@/lib/pricing";
+import { PRO_SENTENCE } from "@/lib/proOffer";
 import { BtnDot } from "@/site/dia/effects";
 import { PhotoHead, PhotoPage, enterDelay } from "@/site/dia/PhotoPage";
 
@@ -26,9 +25,6 @@ export const metadata: Metadata = pageMetadata({
   title: "Investors",
   description: "Unvibe on one page: the thesis, what shipped, every startup-program credit and committed cash line, what is next, and how to reach us.",
 });
-
-/** Re-read the payments status at most every 5 minutes, as /pricing does. */
-export const revalidate = 300;
 
 const MAIL = `mailto:${SUPPORT_EMAIL}?subject=Unvibe%20investment%20conversation`;
 
@@ -61,8 +57,7 @@ const guides: Array<[string, string]> = [
  * - Press: none verifiable (Marketing + Inbox, 6 Nov), so the section doesn't render.
  * The YC row is gone (Preston 6 Nov).
  */
-export default async function InvestorsPage() {
-  const paymentsOpen = await fetchPaymentsOpen();
+export default function InvestorsPage() {
   const total = compensationTotalLabel();
   const credits = formatUsd(compensationCreditsUsd());
   const cash = formatUsd(compensationCashUsd());
@@ -135,8 +130,7 @@ export default async function InvestorsPage() {
           <li>As of 5 November 2026: 8 installs from outside the team since 18 October (an install counts once the app was used), 4 on their own code, 0 came back on a later day. 0 paying.</li>
           <li>The Mac build isn&apos;t notarized by Apple yet.</li>
           <li>
-            Free $0. Pro ${PRICING.proMonthly} a month or ${PRICING.proAnnual} a year. Teams ${PRICING.teamsSeatMonthly} a seat a month or ${PRICING.teamsSeatAnnual} a year ({PRICING.teamsMinSeats} to {PRICING.teamsMaxSeats} seats).
-            {paymentsOpen ? null : " Pro and Teams aren't on sale yet."}
+            Free for everyone. There are no paid plans and no payments. {PRO_SENTENCE}
           </li>
           <li>Cost to serve: about $0.01 per hosted explanation (November 2026), with hard daily and monthly spending caps.</li>
         </ul>

@@ -2,7 +2,6 @@ import type { Metadata } from "next";
 import { ExplainDownload } from "@/components/paper/ExplainParts";
 import { UseCaseFacts, UseCaseHead, UseCaseMore, UseCaseSample, UseCaseSteps } from "@/components/paper/UseCaseParts";
 import { pageMetadata } from "@/lib/pageMeta";
-import { fetchPaymentsOpen } from "@/lib/paymentsStatus";
 import { SHORTCUTS } from "@/lib/shortcuts";
 import { findUseCase, pathForUseCase } from "@/lib/useCases";
 import { D_STATEMENT } from "@/site/dia/content";
@@ -11,9 +10,6 @@ import "../../explain/explain.css";
 import "../../code-explainer.css";
 
 const page = findUseCase("review-ai-code");
-
-/** Re-read the payments status at most every 5 minutes, as /pricing does, for the Free and Pro card. */
-export const revalidate = 300;
 
 export const metadata: Metadata = pageMetadata({ path: pathForUseCase(page), title: page.title, description: page.description });
 
@@ -34,8 +30,7 @@ const DIFF = ` export async function fetchUser(id: string): Promise<User> {
  }`;
 
 /** Search intent: an agent just changed my code; how do I check it before I accept or commit it? */
-export default async function ReviewAiCodePage() {
-  const paymentsOpen = await fetchPaymentsOpen();
+export default function ReviewAiCodePage() {
   return (
     <article className={`explain-page explain-page--uc ${explainMono.variable}`}>
       <UseCaseHead useCase={page} heading="Understand an AI code change before you accept it">
@@ -139,7 +134,7 @@ export default async function ReviewAiCodePage() {
         </p>
       </UseCaseSteps>
 
-      <UseCaseFacts paymentsOpen={paymentsOpen} />
+      <UseCaseFacts />
 
       <ExplainDownload surface="use_cases" />
 

@@ -3,7 +3,6 @@ import Image from "next/image";
 import Link from "next/link";
 import { UseCaseFacts, UseCaseHead, UseCaseMore, UseCaseSample, UseCaseSteps } from "@/components/paper/UseCaseParts";
 import { pageMetadata } from "@/lib/pageMeta";
-import { fetchPaymentsOpen } from "@/lib/paymentsStatus";
 import { SHORTCUTS } from "@/lib/shortcuts";
 import { findUseCase, pathForUseCase } from "@/lib/useCases";
 import { D_NAV_CTA, D_STATEMENT } from "@/site/dia/content";
@@ -13,9 +12,6 @@ import "../../explain/explain.css";
 import "../../code-explainer.css";
 
 const page = findUseCase("explain-cursor-code");
-
-/** Re-read the payments status at most every 5 minutes, as /pricing does, for the Free and Pro card. */
-export const revalidate = 300;
 
 export const metadata: Metadata = pageMetadata({ path: pathForUseCase(page), title: page.title, description: page.description });
 
@@ -54,8 +50,7 @@ const HOOK = `export function useSearch(query: string) {
 
 /** Search intent: Cursor wrote this; what does it do, and is it right? Fold per Design (7 Nov): the job, one line,
  *  the real screenshot of that job and one Download free button; the same button ends the page. */
-export default async function ExplainCursorCodePage() {
-  const paymentsOpen = await fetchPaymentsOpen();
+export default function ExplainCursorCodePage() {
   return (
     <article className={`explain-page explain-page--uc ${explainMono.variable}`}>
       <UseCaseHead useCase={page} heading="Explain the code Cursor wrote">
@@ -153,7 +148,7 @@ export default async function ExplainCursorCodePage() {
         </p>
       </UseCaseSteps>
 
-      <UseCaseFacts paymentsOpen={paymentsOpen} />
+      <UseCaseFacts />
 
       <section className="explain-card explain-get" aria-labelledby="cursor-get">
         <h2 id="cursor-get">Explain the next thing Cursor writes</h2>
