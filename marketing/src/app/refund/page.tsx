@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import { LegalLayout, LegalSection } from "@/components/LegalLayout";
 import { SUPPORT_EMAIL, supportMailto } from "@/lib/contact";
 import { pageMetadata } from "@/lib/pageMeta";
+import { PRO_SENTENCE } from "@/lib/proOffer";
 
 export const metadata: Metadata = pageMetadata({
   path: "/refund",
@@ -18,8 +19,7 @@ export default function RefundPage() {
     >
       <LegalSection heading="Refunds">
         <p>
-          Unvibe is free for everyone, so there is nothing to pay and nothing to refund. Pro
-          unlocks free when you share feedback in the app.
+          Unvibe is free for everyone, so there is nothing to pay and nothing to refund. {PRO_SENTENCE}
         </p>
       </LegalSection>
 

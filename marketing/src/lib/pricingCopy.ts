@@ -1,8 +1,9 @@
 import { FREE_MONTHLY_ALLOWANCE, PRO_MONTHLY_ALLOWANCE, SIGNED_OUT_ALLOWANCE } from "@/lib/allowance";
+import { PRO_SENTENCE } from "@/lib/proOffer";
 
 /**
  * Pricing copy (692: "Unvibe is free for everyone"). There are no paid plans and no payments.
- * Two plans: Free, and Pro, which unlocks free when you share feedback in the app.
+ * Two plans: Free, and Pro, which unlocks free on PRO_SENTENCE's terms (sign in, feedback, Unvibe 0.1.58 or later).
  * No prices, no Teams. Allowance numbers come only from lib/allowance.
  */
 
@@ -33,7 +34,7 @@ const FEATURES = {
 
 export const PRICING_COPY: PricingCopy = {
   heading: { lead: "Free for ", emphasis: "everyone", tail: "." },
-  description: "Unvibe is free for everyone. Pro unlocks free when you share feedback in the app. No card, no paid plans.",
+  description: `Unvibe is free for everyone. ${PRO_SENTENCE} No card, no paid plans.`,
   plans: [
     {
       id: "free",
@@ -53,12 +54,12 @@ export const PRICING_COPY: PricingCopy = {
       badge: "Free with feedback",
       eyebrow: "Go deeper and keep the context.",
       price: "Free",
-      detail: "Sign in and share feedback in the app to unlock Pro.",
+      detail: PRO_SENTENCE,
       features: FEATURES.pro,
       cta: "Download free",
       featured: true,
       primary: false,
     },
   ],
-  disclosure: "Unvibe is free. There are no paid plans and no payments. Pro unlocks free when you share feedback in the app.",
+  disclosure: `Unvibe is free. There are no paid plans and no payments. ${PRO_SENTENCE}`,
 };

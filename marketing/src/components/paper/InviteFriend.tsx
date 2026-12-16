@@ -3,6 +3,7 @@
 import { useState, type FormEvent } from "react";
 import { delight } from "@/lib/delight";
 import { track } from "@/lib/analytics";
+import { PRO_SENTENCE } from "@/lib/proOffer";
 import { storedRef } from "@/lib/referral";
 import { browserTrackingDisabled } from "@/lib/trackingOptOut";
 
@@ -64,7 +65,7 @@ export function InviteFriend() {
         <p className="paper-meta">Bring a friend</p>
         <h2 id="invite-title">Send a friend your invite link.</h2>
         <p className="paper-lead">Unvibe is free for everyone. Share your invite link so your friends can find Unvibe too.</p>
-        <p className="paper-lead">Pro unlocks free when you share feedback in the app.</p>
+        <p className="paper-lead">{PRO_SENTENCE}</p>
       </div>
       {link ? (
         <div className="invite__result" role="status">

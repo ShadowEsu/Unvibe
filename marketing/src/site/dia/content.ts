@@ -8,6 +8,7 @@
 import { KEPT } from "@/components/paper/WhatLeaves";
 import { CAPTURE_DIR, KEY_CHECK_SHOT, SHOT_CAPTION } from "@/data/homeGallery";
 import { BETA_INSTALL_VERSION } from "@/lib/betaOffer";
+import { PRO_SENTENCE } from "@/lib/proOffer";
 
 export type Title = { before: string; em: string; after?: string };
 export type OsText = string | { readonly mac: string; readonly windows: string };
@@ -24,9 +25,10 @@ export const D_NAV = [
 export const D_NAV_CTA = "Download free";
 
 export const D_HERO = {
-  /** 692 (BRIEF-692 §2): the main hero banner says Unvibe is free for everyone, with the one Pro line under it. */
+  /** 692 (BRIEF-692 §2): the main hero banner says Unvibe is free for everyone, with the one Pro line under it
+   *  (PRO_SENTENCE: sign in, Unvibe 0.1.58 or later; Security S-2 on #459). */
   h1: "Unvibe is free. For everyone.",
-  sub: "Pro unlocks free when you share feedback.",
+  sub: PRO_SENTENCE,
   wordmark: "Unvibe",
   cta: "Download Unvibe for free",
   available: "Available for macOS and Windows",

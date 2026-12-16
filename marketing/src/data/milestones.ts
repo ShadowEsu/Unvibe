@@ -1,3 +1,4 @@
+import { PRO_SENTENCE } from "@/lib/proOffer";
 import { compensationTotalLabel, SALESFORCE_ATTRIBUTION } from "./compensation";
 
 export type MilestoneCategory = "PRODUCT" | "INFRA" | "COMPANY" | "DISTRIBUTION";
@@ -24,7 +25,7 @@ export const milestones: Milestone[] = [
     date: "17 DEC 2026",
     category: "PRODUCT",
     title: "Unvibe is free for everyone",
-    summary: "There are no paid plans and no payments. Pro unlocks free when you share feedback in the app. The home page, Pricing, the FAQ, the comparison pages and llms.txt say so, and Pricing shows Free and Pro with no prices.",
+    summary: `There are no paid plans and no payments. ${PRO_SENTENCE} The home page, Pricing, the FAQ, the comparison pages and llms.txt say so, and Pricing shows Free and Pro with no prices.`,
     pinned: true,
     links: [{ href: "/pricing", label: "Pricing" }],
   },
@@ -721,7 +722,7 @@ export const milestones: Milestone[] = [
     date: "5 NOV 2026",
     category: "PRODUCT",
     title: "Pricing states the gift terms and the Teams status plainly",
-    summary: "The Pro card now says a new account gets a free month, plus a month for each friend who signs in and enters your gift code in the app, if their account hasn't had a gift yet (up to five). Teams is marked early access and not on sale yet, and no longer mentions a founding price. Changed 17 Dec 2026: there are no paid plans and no Teams plan; Pro unlocks free when you share feedback in the app.",
+    summary: `The Pro card now says a new account gets a free month, plus a month for each friend who signs in and enters your gift code in the app, if their account hasn't had a gift yet (up to five). Teams is marked early access and not on sale yet, and no longer mentions a founding price. Changed 17 Dec 2026: there are no paid plans and no Teams plan. ${PRO_SENTENCE}`,
     links: [{ href: "https://github.com/ShadowEsu/Unvibe/pull/200", label: "PR #200" }],
   },
   {
@@ -818,7 +819,7 @@ export const milestones: Milestone[] = [
     date: "4 NOV 2026",
     category: "PRODUCT",
     title: "Clearer words about keys, fonts and plans",
-    summary: "The site says code is checked for keys and tokens, not filtered: the app checks it, and a known key blocks the request. The privacy page lists Google Fonts, which the desktop app's windows load in every released version so far, so Google receives your IP address and app details. Pricing defines the explanation allowances once, says \"soon\" only once and shows no Pro button while Pro isn't on sale; the Windows download says what it is and how big it is. The beta and invite emails no longer use emoji. A regex page joined Explain code.",
+    summary: "The site says code is checked for keys and tokens, not filtered: the app checks it, and a known key blocks the request. The privacy page lists Google Fonts, which the desktop app's windows load in every released version so far, so Google receives your IP address and app details. Pricing defines the explanation allowances once, says \"soon\" only once and shows no Pro button while Pro isn't on sale; the Windows download says what it is and how big it is. The beta and invite emails no longer use emoji. A regex page joined Explain code. Changed 17 Dec 2026: there are no paid plans.",
     links: [
       { href: "https://github.com/ShadowEsu/Unvibe/pull/134", label: "PR #134" },
       { href: "https://github.com/ShadowEsu/Unvibe/pull/137", label: "PR #137" },
@@ -861,7 +862,7 @@ export const milestones: Milestone[] = [
     date: "2 NOV 2026",
     category: "PRODUCT",
     title: "Pro is 200 explanations a month, and deleting your account removes your sign-in",
-    summary: "Pro includes 200 AI explanations a month, up from 100; signed-in Free stays at 50 a month. Pro isn't on sale yet. Delete my account now also deletes your sign-in identity: the email and any Google name. Redeeming a code asks for the same Terms and age agreement as signing in. A refund policy page went up, and the Terms name the seller, renewal, tax and refunds. The web plan page no longer scrolls sideways on phones, and the app's Plan tab loads again for a returning account. Changed 17 Dec 2026: there are no paid plans; Pro unlocks free when you share feedback in the app.",
+    summary: `Pro includes 200 AI explanations a month, up from 100; signed-in Free stays at 50 a month. Pro isn't on sale yet. Delete my account now also deletes your sign-in identity: the email and any Google name. Redeeming a code asks for the same Terms and age agreement as signing in. A refund policy page went up, and the Terms name the seller, renewal, tax and refunds. The web plan page no longer scrolls sideways on phones, and the app's Plan tab loads again for a returning account. Changed 17 Dec 2026: there are no paid plans. ${PRO_SENTENCE}`,
     links: [
       { href: "https://github.com/ShadowEsu/Unvibe/pull/122", label: "PR #122" },
       { href: "https://github.com/ShadowEsu/Unvibe/pull/125", label: "PR #125" },
@@ -1095,7 +1096,7 @@ export const milestones: Milestone[] = [
     date: "22 OCT 2026",
     category: "PRODUCT",
     title: "Billing handles refunds and duplicate purchases more carefully",
-    summary: "A full refund or a lost dispute could end the paid access for the affected subscription period. Repeated checkout clicks were prevented from creating duplicate payable subscriptions. A Free workspace did not multiply an account's explanation allowance.",
+    summary: "A full refund or a lost dispute could end the paid access for the affected subscription period. Repeated checkout clicks were prevented from creating duplicate payable subscriptions. A Free workspace did not multiply an account's explanation allowance. Changed 17 Dec 2026: there are no paid plans.",
   },
   {
     date: "22 OCT 2026",
@@ -1200,7 +1201,7 @@ export const milestones: Milestone[] = [
     date: "07 OCT 2026",
     category: "PRODUCT",
     title: "Calmer look, Teams ready, clearer shortcut help",
-    summary: "The app uses one accent colour instead of four, and the box around the Ask field is gone. If the shortcut cannot read your selection, the panel now says why and offers a one click fix. The sidebar button sits clear of the window buttons and also works with Command backslash. Teams has a real card on the Plan page with team name and seats, ready for checkout.",
+    summary: "The app uses one accent colour instead of four, and the box around the Ask field is gone. If the shortcut cannot read your selection, the panel now says why and offers a one click fix. The sidebar button sits clear of the window buttons and also works with Command backslash. Teams has a real card on the Plan page with team name and seats, ready for checkout. Changed 17 Dec 2026: there are no paid plans and no Teams plan.",
     figure: "v0.1.34",
   },
   {
@@ -1583,7 +1584,7 @@ export const milestones: Milestone[] = [
     date: "18 AUG 2026",
     category: "PRODUCT",
     title: "Pricing checkout",
-    summary: "Pro and Team started checkout from /pricing. Free goes to the beta install. Enterprise still starts by email. Changed 22 Oct 2026: checkout closed, and /pricing said so. Changed 17 Dec 2026: there are no paid plans; /pricing shows Free, and Pro that unlocks free with feedback.",
+    summary: "Pro and Team started checkout from /pricing. Free goes to the beta install. Enterprise still starts by email. Changed 22 Oct 2026: checkout closed, and /pricing said so. Changed 17 Dec 2026: there are no paid plans; /pricing shows Free, and Pro that unlocks free when you sign in and share feedback in Unvibe 0.1.58 or later.",
   },
   {
     date: "18 AUG 2026",

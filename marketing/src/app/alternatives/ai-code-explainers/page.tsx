@@ -5,6 +5,7 @@ import { UseCaseFacts } from "@/components/paper/UseCaseParts";
 import { ALLOWANCE, FREE_MONTHLY_ALLOWANCE, SIGNED_OUT_ALLOWANCE, TRIAL_ALLOWANCE } from "@/lib/allowance";
 import { breadcrumbJsonLd, faqPageJsonLd, jsonLdScript } from "@/lib/jsonLd";
 import { pageMetadata } from "@/lib/pageMeta";
+import { PRO_SENTENCE } from "@/lib/proOffer";
 import { SHORTCUTS } from "@/lib/shortcuts";
 import { SITE_URL } from "@/lib/siteUrl";
 import { D_NAV_CTA } from "@/site/dia/content";
@@ -411,7 +412,7 @@ export default function AlternativesAiCodeExplainersPage() {
           [
             "Paid",
             <>
-              None. Unvibe is free for everyone, and Pro unlocks free when you share feedback in the app.
+              None. Unvibe is free for everyone. {PRO_SENTENCE}
             </>,
           ],
           [

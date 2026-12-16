@@ -36,7 +36,7 @@ import { OS_BOOT } from "@/site/dia/osBoot";
 import { PRODUCT_FEATURES, PRODUCT_HOW, PRODUCT_SENTENCE } from "@/lib/productFacts";
 import { BETA_INSTALL_VERSION } from "@/lib/betaOffer";
 import { BOOT_SCRIPT } from "@/lib/theme";
-import { jsonLdScript } from "@/lib/jsonLd";
+import { jsonLdScript, unvibeOfferJsonLd } from "@/lib/jsonLd";
 import { SITE_URL } from "@/lib/siteUrl";
 
 // One face for everything but code (Design, ledger 443): Inter, preloaded for the first viewport.
@@ -138,12 +138,7 @@ const softwareJsonLd = {
   isAccessibleForFree: true,
   inLanguage: "en",
   publisher: { "@id": `${siteUrl}/#org` },
-  offers: {
-    "@type": "Offer",
-    price: "0",
-    priceCurrency: "USD",
-    description: "Free for everyone. Pro unlocks free when you share feedback.",
-  },
+  offers: unvibeOfferJsonLd,
 };
 
 const organizationJsonLd = {

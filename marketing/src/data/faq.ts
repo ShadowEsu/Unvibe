@@ -121,7 +121,7 @@ export const faqItems: FaqItem[] = [
   {
     id: "get-pro",
     question: "How do I get Pro?",
-    answer: `${PRO_SENTENCE} Sign in to the app and share your feedback there; Pro then unlocks for your account. No card and no payment.`,
+    answer: `${PRO_SENTENCE} No card and no payment.`,
     category: "pricing",
   },
   {

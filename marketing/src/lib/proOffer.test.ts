@@ -1,8 +1,10 @@
 import assert from "node:assert/strict";
 import { spawnSync } from "node:child_process";
+import { readFileSync } from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 import { describe, it } from "node:test";
+import { unvibeOfferJsonLd } from "./jsonLd";
 import { PRO_SENTENCE } from "./proOffer";
 
 const marketingRoot = fileURLToPath(new URL("../..", import.meta.url));
@@ -55,13 +57,31 @@ function surfaces(): Record<Surface, string> {
 const rendered = surfaces();
 const names = Object.keys(rendered) as Surface[];
 
-describe("free for everyone on every plan surface (692)", () => {
-  it("the home hero leads with the free banner", () => {
-    assert.match(rendered.home, /Unvibe is free\. For everyone\. Pro unlocks free when you share feedback\./);
+describe("the Pro sentence (a public claim; Security S-2 on #459)", () => {
+  it("is pinned word for word: sign in, feedback, Unvibe 0.1.58 or later", () => {
+    assert.equal(PRO_SENTENCE, "Pro unlocks free when you sign in and share feedback in Unvibe 0.1.58 or later.");
   });
 
-  it("the Pro sentence is on /beta, the FAQ, the kit and llms.txt", () => {
-    for (const name of ["beta", "faq", "kit", "llms", "llmsFull"] as const) {
+  it("is the JSON-LD offer description, and the root layout uses that offer", () => {
+    assert.deepEqual(unvibeOfferJsonLd, { "@type": "Offer", price: "0", priceCurrency: "USD", description: `Free for everyone. ${PRO_SENTENCE}` });
+    assert.match(readFileSync(path.join(marketingRoot, "src/app/layout.tsx"), "utf8"), /offers: unvibeOfferJsonLd,/);
+  });
+
+  it("is the only way any plan surface says feedback unlocks Pro", () => {
+    for (const name of names) {
+      const rest = rendered[name].split(PRO_SENTENCE).join(" ");
+      assert.doesNotMatch(rest, /share (your )?feedback|unlocks? (free|pro)|pro unlocks/i, `${name} has a Pro-for-feedback line that isn't the Pro sentence`);
+    }
+  });
+});
+
+describe("free for everyone on every plan surface (692)", () => {
+  it("the home hero leads with the free banner and the Pro sentence", () => {
+    assert.ok(rendered.home.includes(`Unvibe is free. For everyone. ${PRO_SENTENCE}`), "hero h1 + sub");
+  });
+
+  it("the Pro sentence is on /pricing, /beta, the FAQ, the kit, llms.txt, llms-full.txt, terms, refund and the invite", () => {
+    for (const name of ["pricing", "beta", "faq", "kit", "llms", "llmsFull", "terms", "refund", "invite"] as const) {
       assert.ok(rendered[name].includes(PRO_SENTENCE), `${name} lacks the Pro sentence`);
     }
   });

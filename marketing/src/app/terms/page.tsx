@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import { LegalLayout, LegalSection } from "@/components/LegalLayout";
 import { PRO_MONTHLY_ALLOWANCE } from "@/lib/allowance";
 import { pageMetadata } from "@/lib/pageMeta";
+import { PRO_SENTENCE } from "@/lib/proOffer";
 
 export const metadata: Metadata = pageMetadata({
   path: "/terms",
@@ -67,8 +68,8 @@ export default function TermsPage() {
 
       <LegalSection heading="Payments">
         <p>
-          There are no paid plans now, and Unvibe takes no payments. Free use needs no card. Pro
-          unlocks free when you share feedback in the app and includes {PRO_MONTHLY_ALLOWANCE}.
+          There are no paid plans now, and Unvibe takes no payments. Free use needs no card.{" "}
+          {PRO_SENTENCE} Pro includes {PRO_MONTHLY_ALLOWANCE}.
         </p>
       </LegalSection>
 

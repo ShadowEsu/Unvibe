@@ -16,6 +16,7 @@ import { milestones } from "@/data/milestones";
 import { BETA_INSTALL_VERSION } from "@/lib/betaOffer";
 import { SUPPORT_EMAIL } from "@/lib/contact";
 import { pageMetadata } from "@/lib/pageMeta";
+import { PRO_SENTENCE } from "@/lib/proOffer";
 import { BtnDot } from "@/site/dia/effects";
 import { PhotoHead, PhotoPage, enterDelay } from "@/site/dia/PhotoPage";
 
@@ -129,7 +130,7 @@ export default function InvestorsPage() {
           <li>As of 5 November 2026: 8 installs from outside the team since 18 October (an install counts once the app was used), 4 on their own code, 0 came back on a later day. 0 paying.</li>
           <li>The Mac build isn&apos;t notarized by Apple yet.</li>
           <li>
-            Free for everyone. There are no paid plans and no payments. Pro unlocks free when you share feedback in the app.
+            Free for everyone. There are no paid plans and no payments. {PRO_SENTENCE}
           </li>
           <li>Cost to serve: about $0.01 per hosted explanation (November 2026), with hard daily and monthly spending caps.</li>
         </ul>

@@ -5,6 +5,7 @@ import { renderToStaticMarkup } from "react-dom/server";
 import { PricingPlans } from "@/components/redesign/PricingPlans";
 import { FREE_MONTHLY_ALLOWANCE, PRO_MONTHLY_ALLOWANCE, SIGNED_OUT_ALLOWANCE } from "@/lib/allowance";
 import { PRICING_COPY } from "./pricingCopy";
+import { PRO_SENTENCE } from "./proOffer";
 
 Object.assign(globalThis, { React });
 
@@ -30,11 +31,11 @@ describe("/pricing (692: free for everyone, no payments)", () => {
     assert.doesNotMatch(markup, /radiogroup/, "no billing interval toggle");
   });
 
-  it("says free for everyone, and Pro unlocks with feedback", () => {
+  it("says free for everyone, and the Pro card carries the full Pro sentence beside its short label", () => {
     assert.match(markup, /Free for <em[^>]*>everyone<\/em>\./);
     assert.match(PRICING_COPY.description, /free for everyone/i);
     assert.match(planCard("pro"), /Free with feedback/);
-    assert.match(planCard("pro"), /share feedback in the app to unlock Pro/);
+    assert.ok(planCard("pro").includes(PRO_SENTENCE), "the Pro card lacks the Pro sentence");
     assert.match(PRICING_COPY.disclosure, /no paid plans and no payments/);
   });
 

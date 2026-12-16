@@ -1,4 +1,13 @@
+import { PRO_SENTENCE } from "./proOffer";
 import { SITE_URL } from "./siteUrl";
+
+/** The app's one Offer (in the root layout's SoftwareApplication): free, with Pro on the same terms as /pricing. */
+export const unvibeOfferJsonLd = {
+  "@type": "Offer",
+  price: "0",
+  priceCurrency: "USD",
+  description: `Free for everyone. ${PRO_SENTENCE}`,
+};
 
 /**
  * JSON for a `<script type="application/ld+json">` body. Every `<` becomes `\u003c`, which JSON reads back

@@ -114,7 +114,7 @@ export function UseCaseFacts() {
       {pro ? (
         <>
           <p>
-            <strong>Pro, free with feedback.</strong> {pro.detail}
+            <strong>Pro.</strong> {pro.detail}
           </p>
           <ul className="explain-notes">
             {pro.features.map((feature) => <li key={feature}>{feature}</li>)}

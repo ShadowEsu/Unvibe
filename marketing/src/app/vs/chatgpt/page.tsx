@@ -5,6 +5,7 @@ import { UseCaseFacts } from "@/components/paper/UseCaseParts";
 import { FREE_MONTHLY_ALLOWANCE, SIGNED_OUT_ALLOWANCE } from "@/lib/allowance";
 import { breadcrumbJsonLd, faqPageJsonLd, jsonLdScript } from "@/lib/jsonLd";
 import { pageMetadata } from "@/lib/pageMeta";
+import { PRO_SENTENCE } from "@/lib/proOffer";
 import { SHORTCUTS } from "@/lib/shortcuts";
 import { SITE_URL } from "@/lib/siteUrl";
 import { D_NAV_CTA } from "@/site/dia/content";
@@ -262,7 +263,7 @@ export default function VsChatGptPage() {
           unvibe={
             <>
               Free for everyone, with no card and no API key: {SIGNED_OUT_ALLOWANCE}, then {FREE_MONTHLY_ALLOWANCE} when you sign in.
-              There are no paid plans. Pro unlocks free when you share feedback.
+              There are no paid plans. {PRO_SENTENCE}
             </>
           }
         />
