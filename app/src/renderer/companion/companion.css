@@ -1326,10 +1326,6 @@ h2 { font-family: var(--font-display); font-size: 24px; font-weight: 600; letter
   line-height: 1.45;
   white-space: pre;
 }
-.rich-text .tk-k { color: #c4b5fd; }
-.rich-text .tk-s { color: #86efac; }
-.rich-text .tk-n { color: #fcd34d; }
-.rich-text .tk-c { color: #8e8299; }
 .study-rail { display: grid; gap: 12px; }.study-summary { grid-template-columns: auto auto; }.learning-card--pick { width: 100%; text-align: left; cursor: default; appearance: none; color: inherit; font: inherit; }
 @keyframes quizCardIn {
   from { opacity: 0; transform: translateY(12px) scale(.985); }

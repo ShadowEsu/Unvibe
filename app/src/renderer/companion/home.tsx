@@ -4,7 +4,7 @@ import type { ChangeBrief } from '../../core/changeBrief';
 import { localDayKey } from '../../core/learning';
 import { linesLabel } from '../../core/linesLabel';
 import { Buddy, type BuddyMood } from '../shared/buddy';
-import { BETA_SURVEY_URL, limitOfferCopy } from '../shared/limitOffer';
+import { limitOfferCopy } from '../shared/limitOffer';
 import { useRightPane } from '../shared/shell';
 import { IC } from './icons';
 import { LineIcon } from './lineIcon';
@@ -123,7 +123,6 @@ const SIZE_LABEL: Record<AgentReview['size'], string> = { small: 'Small change',
 function planLine(plan: string | undefined): string {
   if (plan === 'trial') return 'Free on this computer';
   if (plan === 'pro') return 'Pro plan';
-  if (plan === 'teams') return 'Teams plan';
   if (plan === 'full') return 'Full access plan';
   return 'Free plan';
 }
@@ -208,7 +207,6 @@ export interface HomeProps {
 export function Home({ shortcutKeys, shortcut, userName, reviews, understood, stats, history, usage, onPlan, onLibrary, onBriefs, onQuiz, onAsk }: HomeProps) {
   const [saved, setSaved] = useState<SavedBrief | null>(null);
   const [profile, setProfile] = useState<HomeProfile | null>(null);
-  const [proOpen, setProOpen] = useState(false);
   const [briefBusy, setBriefBusy] = useState(false);
   const [briefPro, setBriefPro] = useState(false);
   const [briefError, setBriefError] = useState('');
@@ -247,7 +245,6 @@ export function Home({ shortcutKeys, shortcut, userName, reviews, understood, st
       const next = result as { ok?: boolean; brief?: ChangeBrief; repoLabel?: string } | null;
       if (next?.ok && next.brief && !next.brief.empty) setSaved({ brief: next.brief, repoLabel: next.repoLabel ?? '' });
     });
-    void window.unvibe.billingStatus().then((status) => setProOpen(status.paymentsOpen));
   }, []);
   // To revisit and the 14 days come from the same profile as Momentum and the Island; read again whenever the
   // companion's lessons change (it refreshes them with the profile).
@@ -258,7 +255,7 @@ export function Home({ shortcutKeys, shortcut, userName, reviews, understood, st
   }, [history]);
 
   const first = greetFirst(userName);
-  const limitOffer = usage && explainDisabled ? limitOfferCopy(usage.plan, usage, proOpen) : null;
+  const limitOffer = usage && explainDisabled ? limitOfferCopy(usage.plan, usage) : null;
   const brief = saved?.brief ?? null;
   const review = useMemo(() => (brief ? buildAgentReview(brief) : null), [brief]);
   const steps = learningSteps({ shortcut, reviews, understood, saved: history.length });
@@ -333,16 +330,7 @@ export function Home({ shortcutKeys, shortcut, userName, reviews, understood, st
             <p>{limitOffer.body}</p>
           </div>
           <div className="limit-banner__actions">
-            {limitOffer.primaryKind === 'survey' ? (
-              <button type="button" className="m-btn m-btn--filled primary-btn" onClick={() => void window.unvibe.openUrl(BETA_SURVEY_URL)}>
-                {limitOffer.primary}
-              </button>
-            ) : (
-              <button type="button" className="m-btn m-btn--filled primary-btn" onClick={onPlan}>{limitOffer.primary}</button>
-            )}
-            {limitOffer.showPlan && limitOffer.primaryKind === 'survey' ? (
-              <button type="button" className="m-btn m-btn--outlined" onClick={onPlan}>{proOpen ? 'Buy a subscription' : 'Pro opens soon'}</button>
-            ) : null}
+            <button type="button" className="m-btn m-btn--filled primary-btn" onClick={onPlan}>{limitOffer.primary}</button>
           </div>
         </div>
       ) : (
@@ -436,7 +424,7 @@ export function Home({ shortcutKeys, shortcut, userName, reviews, understood, st
             <div className="today-brief__lead">
               <p className="today-brief__headline">{review.headline}</p>
               <p className="today-brief__sub">{SIZE_LABEL[review.size]}{brief.repo ? ` in ${baseName(brief.repo)}` : ''}. Here is what deserves your eyes first.</p>
-              {briefPro ? <BriefsProCard proOpen={proOpen} onPlan={onPlan} /> : (
+              {briefPro ? <BriefsProCard onPlan={onPlan} /> : (
                 <button
                   type="button"
                   className="m-btn m-btn--outlined"

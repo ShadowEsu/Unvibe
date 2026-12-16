@@ -33,7 +33,6 @@ export function Briefings({ plan, onPlan }: { plan: string | null; onPlan: () =>
   const [openFile, setOpenFile] = useState<string | null>(null);
   /** Which AI button a Free user pressed, so the Pro card shows right under it (QA P2: a line at the top went unseen). */
   const [needsPro, setNeedsPro] = useState<'review' | 'brief' | null>(null);
-  const [proOpen, setProOpen] = useState(false);
 
   const loadKnowledge = async () => {
     try {
@@ -78,10 +77,6 @@ export function Briefings({ plan, onPlan }: { plan: string | null; onPlan: () =>
     void loadKnowledge();
     void build(false);
   }, [scope]);
-
-  useEffect(() => {
-    void window.unvibe.billingStatus().then((status) => setProOpen(status.paymentsOpen)).catch(() => setProOpen(false));
-  }, []);
 
   const understand = async (from: 'review' | 'brief') => {
     setBusy(true);
@@ -150,7 +145,7 @@ export function Briefings({ plan, onPlan }: { plan: string | null; onPlan: () =>
           busy={busy}
           explainLabel={briefsAiLabel('Explain the change', plan)}
           onExplain={() => void understand('review')}
-          proCard={needsPro === 'review' ? <BriefsProCard proOpen={proOpen} onPlan={onPlan} /> : null}
+          proCard={needsPro === 'review' ? <BriefsProCard onPlan={onPlan} /> : null}
           onRefreshKnowledge={(id) => void window.unvibe.refreshKnowledge(id).then(() => loadKnowledge())}
         />
       ) : null}
@@ -195,7 +190,7 @@ export function Briefings({ plan, onPlan }: { plan: string | null; onPlan: () =>
               <p className="mbr-note">{brief.provenanceNote}</p>
               <button type="button" className="m-btn m-btn--outlined" disabled={busy} onClick={() => void understand('brief')}>{briefsAiLabel('Understand the brief', plan)}</button>
             </div>
-            {needsPro === 'brief' ? <div className="m-box__body"><BriefsProCard proOpen={proOpen} onPlan={onPlan} /></div> : null}
+            {needsPro === 'brief' ? <div className="m-box__body"><BriefsProCard onPlan={onPlan} /></div> : null}
           </section>
         </>
       ) : !error && !needsRepo && !busy ? (

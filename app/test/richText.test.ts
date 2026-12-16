@@ -22,13 +22,14 @@ test('streaming hides an unfinished heading marker', () => {
   assert.match(html, /class="cursor"/);
 });
 
-test('rich text escapes HTML and keeps fenced code literal', () => {
+test('rich text escapes HTML and keeps fenced code literal (in syntax colour spans, v8)', () => {
   const html = markup('## Safe\n<script>alert(1)</script>\n\n```html\n<img src=x onerror=alert(2)>\n```');
   assert.doesNotMatch(html, /<script>/);
   assert.doesNotMatch(html, /<img src=/);
   assert.match(html, /&lt;script&gt;alert\(1\)&lt;\/script&gt;/);
-  assert.match(html, /&lt;img src=x onerror=alert\(/);
-  assert.match(html, /\)&gt;<\/pre>/);
+  const code = /<pre>([\s\S]*)<\/pre>/.exec(html)?.[1]?.replace(/<\/?span[^>]*>/g, '') ?? '';
+  assert.equal(code, '&lt;img src=x onerror=alert(2)&gt;');
+  assert.match(html, /<span class="tk-f">alert<\/span>/);
 });
 
 test('inline code inside a bold list label renders as code, with no raw backticks', () => {
@@ -77,7 +78,7 @@ test('streaming renders an unclosed trailing code span or bold label without raw
 test('streaming leaves finished lines and open fenced blocks alone', () => {
   const finished = markup('Use a ` mark like this.\nAnd go on', true);
   assert.match(finished, /Use a ` mark like this\./);
-  assert.match(markup('```js\nconst a = `x', true), / a = `x<\/pre>/);
+  assert.match(markup('```js\nconst a = `x', true).replace(/<\/?span[^>]*>/g, ''), / a = `x<\/pre>/);
 });
 
 // QA P3 (20261105-1610): an Advanced follow-up from CI run 42132166462, as the panel received it.

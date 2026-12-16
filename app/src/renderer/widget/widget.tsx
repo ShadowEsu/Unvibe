@@ -7,8 +7,7 @@ import { configureTones, playTone } from '../shared/tones';
 import { renderRich } from '../shared/richText';
 import { ShortAnswer } from '../shared/shortAnswer';
 import { linesLabel } from '../../core/linesLabel';
-import { BETA_SURVEY_URL, limitOfferCopy } from '../shared/limitOffer';
-import { freePlanLine } from '../shared/planStatus';
+import { limitOfferCopy, proForFeedbackLine } from '../shared/limitOffer';
 import { shortcutCaps } from '../shared/prettyShortcut';
 import { isMac, isWindows, reviewKeyHint, voiceHowTo } from '../shared/platform';
 import { selectionSource, selectionTitle } from '../shared/languageName';
@@ -320,9 +319,6 @@ function Widget() {
   const toastTimer = useRef<number | undefined>(undefined);
   /** performance.now() of the last Understand press, so the note never lands inside Vibe's squash. */
   const understoodAt = useRef(0);
-  // While checkout is closed the panel says "Pro opens soon" instead of offering a purchase.
-  const [proOpen, setProOpen] = useState(false);
-  useEffect(() => { void window.unvibe.billingStatus().then((status) => setProOpen(status.paymentsOpen)); }, []);
   const [features, setFeatures] = useState({ whyExists: true, teachBack: true, voice: false, changeBrief: true });
   const [listening, setListening] = useState(false);
   /** The PMF survey card (FE-09) while it is open in this panel; null when hidden or closed. */
@@ -339,8 +335,8 @@ function Widget() {
   const swallowClick = useRef(false);
 
   const outOfExplanations = usage ? usage.remaining <= 0 : false;
-  const offer = usage ? limitOfferCopy(usage.plan, usage, proOpen) : null;
-  const sessionPaused = Boolean(outOfExplanations && offer?.primaryKind === 'survey');
+  const offer = usage ? limitOfferCopy(usage.plan, usage) : null;
+  const sessionPaused = Boolean(outOfExplanations && offer?.paused);
 
   // The panel leaves the way it came (Motion, app-0151 moment 4): panelOut, then main closes the window. A second
   // close while leaving does nothing; a close from main stays instant, and with reduced motion this one is too.
@@ -514,7 +510,7 @@ function Widget() {
   const request = (opts: Record<string, unknown>) => {
     if (followUpBusy() || explainingNow()) return;
     if (outOfExplanations) {
-      patch({ phase: 'error', error: offer ? offer.body : 'You have reached your monthly explanation limit. Open Plan to upgrade.' });
+      patch({ phase: 'error', error: offer ? offer.body : 'You have used this month\'s explanations. Open Plan to see when they refill.' });
       return;
     }
     window.unvibe.request({ level: s.level, ...opts });
@@ -767,10 +763,7 @@ function Widget() {
           <h2 className="ob-title">{offer.title}</h2>
           <p className="ob-sub">{offer.body}</p>
           <div className="ob-actions">
-            <button className="ob-btn" onClick={() => void window.unvibe.openUrl(BETA_SURVEY_URL)}>{offer.primary}</button>
-            {offer.showPlan ? (
-              <button className="ob-btn ghost" onClick={() => window.unvibe.openPlan()}>{proOpen ? 'Buy a subscription' : 'Pro opens soon'}</button>
-            ) : null}
+            <button className="ob-btn" onClick={() => window.unvibe.openPlan()}>{offer.primary}</button>
           </div>
         </div>
       );
@@ -876,23 +869,16 @@ function Widget() {
           <div className="ob-state" role="alert">
             <ProblemHead title={outOfExplanations && offer ? offer.title : proGate ? 'Pro feature' : "Couldn't explain that"} />
             <p className="ob-sub">{s.error}</p>
-            {proGate && !outOfExplanations && !proOpen ? <p className="ob-sub">{freePlanLine(usage)}</p> : null}
+            {proGate && !outOfExplanations ? <p className="ob-sub">{proForFeedbackLine(usage?.plan)}</p> : null}
             <div className="ob-actions">
               {outOfExplanations || proGate ? (
                 <>
-                  <button className="ob-btn" onClick={() => {
-                    if (offer?.primaryKind === 'survey') void window.unvibe.openUrl(BETA_SURVEY_URL);
-                    else window.unvibe.openPlan();
-                  }}>
-                    {outOfExplanations && offer ? offer.primary : proOpen ? 'Upgrade to Pro' : 'Pro opens soon'}
+                  <button className="ob-btn" onClick={() => window.unvibe.openPlan()}>
+                    {outOfExplanations && offer ? offer.primary : 'Open Plan'}
                   </button>
-                  {outOfExplanations && offer?.showPlan && offer.primaryKind === 'survey' ? (
-                    <button className="ob-btn ghost" onClick={() => window.unvibe.openPlan()}>{proOpen ? 'Buy a subscription' : 'Pro opens soon'}</button>
-                  ) : (
-                    <button className="ob-btn ghost" onClick={() => { setProGate(false); window.unvibe.openStudy(); }}>
-                      {outOfExplanations ? 'Return to saved learning' : 'Maybe later'}
-                    </button>
-                  )}
+                  <button className="ob-btn ghost" onClick={() => { setProGate(false); window.unvibe.openStudy(); }}>
+                    {outOfExplanations ? 'Return to saved learning' : 'Maybe later'}
+                  </button>
                 </>
               ) : (
                 <button className="ob-btn" onClick={() => request({})}>Retry</button>
@@ -925,7 +911,7 @@ function Widget() {
                 ) : null}
               </div>
             ) : null}
-            {outOfExplanations && offer && offer.primaryKind !== 'survey' ? (
+            {outOfExplanations && offer && !offer.paused ? (
               <div className="ob-note" role="status">
                 <strong>{offer.title}</strong>
                 <p>{offer.body}</p>

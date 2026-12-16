@@ -1,9 +1,12 @@
 /* ── Mono, the frame (OPTIONS.md "Mono", "A Rail", "Both sides collapse", "Layout"): the 216 ↔ 56 px rail, the 40 px
    top bar, the 296 px right side, the 960 px content column, and Mono's shared controls (.m-*) that every page uses.
    Loaded after shared/mono.css (scripts/build.mjs). 8 px from the window's edge to every box and 8 px between boxes.
-   Boxes: 12 px corners, 1 px box border, ground at 72 %, no blur, no shadow; only what floats carries a shadow. ── */
+   Boxes: 12 px corners, 1 px box border, a solid surface (v8), no blur, no shadow. ── */
 
-/* ── Layout: rail | (top bar / (main column | right side)). The sharks' canvas sits under it all (mono-sharks.css). ── */
+/* ── Layout: rail | (top bar / (main column | right side)). ── */
+/* The update card floats above the Ask bar (56 px at the bottom of the content, inside the layout's 8 px), never on
+   it: 8 + 56 + 8 px up from the window's bottom edge (real-v8 DIAG 4). */
+:root[data-ui="v3"][data-v7]:has(.layout .ask-dock) .update-card { right: 16px; bottom: 72px; }
 :root[data-ui="v3"][data-v7] .layout { display: flex; height: 100vh; box-sizing: border-box; padding: 8px; gap: 8px; }
 /* The column clips at the window's edge (its 8 px stay as padding), so a page's scrollbar can sit in the margin. */
 :root[data-ui="v3"][data-v7] .layout .content {

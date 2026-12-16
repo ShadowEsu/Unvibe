@@ -550,7 +550,8 @@ async function explain(win: BrowserWindow, session: ReviewSession, opts: Request
   let payload: ReviewRequestPayload;
   try {
     const built = withFixes(withDetail(await ensurePayload(session, opts), detailRun, session.shortText), Boolean(session.suggestFixes) && !opts.question && !detailRun);
-    payload = session.points && !opts.question ? { ...built, points: true } : built;
+    // v8 (ledger 691): the short answer asks for the grouped format too; a server without it sends plain points.
+    payload = session.points && !opts.question ? { ...built, points: true, ...(detailRun ? {} : { grouped: true }) } : built;
   } catch (err) {
     send(win, session, { type: 'error', message: err instanceof Error ? err.message : 'Could not build review context.', ...tag });
     return 'failed';
@@ -615,7 +616,7 @@ async function explain(win: BrowserWindow, session: ReviewSession, opts: Request
         type: 'error',
         code: 'plan_limit_reached',
         upgradePath: '/plan',
-        message: `You have reached your ${usage.plan === 'trial' ? '30-day' : 'monthly'} ${planName} explanation limit (${usage.limit}). ${usage.plan === 'trial' ? 'Free explanations on this computer end' : 'Resets'} on ${resets}. Add your own API key in Settings → AI, or upgrade.`,
+        message: `You have reached your ${usage.plan === 'trial' ? '30-day' : 'monthly'} ${planName} explanation limit (${usage.limit}). ${usage.plan === 'trial' ? 'Free explanations on this computer end' : 'Resets'} on ${resets}. Add your own API key in Settings → AI, or share feedback on Plan to unlock Pro.`,
         ...tag,
       });
       raiseLimitPause(win);

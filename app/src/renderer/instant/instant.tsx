@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState, useCallback } from 'react';
 import { createRoot } from 'react-dom/client';
-import { RichText } from '../shared/richText';
+import { ShortAnswer } from '../shared/shortAnswer';
 
 type Phase = 'idle' | 'thinking' | 'streaming' | 'done' | 'error';
 
@@ -118,7 +118,7 @@ function App() {
       </div>
       {(phase === 'streaming' || phase === 'done') && text && (
         <div className="instant__body" ref={bodyRef}>
-          <RichText text={text} streaming={phase === 'streaming'} />
+          <ShortAnswer text={text} streaming={phase === 'streaming'} />
         </div>
       )}
     </div>

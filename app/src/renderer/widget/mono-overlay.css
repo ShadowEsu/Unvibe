@@ -160,14 +160,13 @@
 :root .ob .ob-link__chev { transition: transform 120ms var(--u-ease); }
 :root .ob .ob-code.is-open .ob-link__chev { transform: rotate(-90deg); }
 
-/* The answer (658, Preston ledger 666): the reading face, Source Serif 4, at 16/25.14 CSS px (14/22 on screen at the
-   7/8 zoom); headings 600 a step up; inline code on the mist (radius 5) at 0.85em of the words around it; tables, the
-   table cue and code-block chrome stay in the interface face. Emphasis upright 600, code in the text colour with
-   comments grey. */
-:root .ob .ob-answer { gap: 8px; font-family: var(--u-font-read); font-size: 16px; line-height: 25.14px; }
-:root .ob .ob-answer .rich-heading { margin: 8px 0 0; font-size: 17.14px; line-height: 25.14px; font-weight: 600; }
+/* The answer (v8, ledger 691): Inter at 16/22.86 CSS px (v8's 14/20 on screen at the 7/8 zoom); headings 600 a step
+   up; Newsreader only on a grouped answer's summary (shared/shortAnswer.css). Inline code a fill step in the code face
+   and the syntax colours; tables, the table cue and code-block chrome stay in the interface face. Emphasis upright 600. */
+:root .ob .ob-answer { gap: 8px; font-family: var(--u-font); font-size: 16px; line-height: 22.86px; }
+:root .ob .ob-answer .rich-heading { margin: 8px 0 0; font-size: 17.14px; line-height: 22.86px; font-weight: 600; }
 :root .ob .ob-answer .rich-heading:first-child { margin-top: 0; }
-:root .ob .ob-answer code.inline { padding: 1px 4px; border: 0; border-radius: 5px; background: var(--u-accent-soft); color: var(--u-ink); font: 400 0.85em/1 var(--u-font-mono); }
+:root .ob .ob-answer code.inline { padding: 0 4px; border: 0; border-radius: 4px; background: var(--bg-3); color: var(--sx-plain); font: 400 0.93em/1 var(--u-font-mono); -webkit-box-decoration-break: clone; box-decoration-break: clone; }
 :root .ob .ob-answer :is(.rich-table, .rich-table__cue, .codeblock .cb-head) { font-family: var(--u-font); }
 /* The same chip in Test me's question, options and reasoning, at 0.88em of the text around it (Explain's 12 in 14);
    never under 11 px, so the 12 px reasoning's chips stay legible (Design SHOULD on #377). The colour follows the row,
@@ -197,9 +196,7 @@
 :root .ob .codeblock .cb-head { border-bottom-color: var(--u-border); color: var(--u-ink-2); font-size: 12px; font-weight: 400; }
 /* 658: Copy's box reaches 28 CSS px (24.5 drawn) through padding the negative margin takes back, so the head keeps its size. */
 :root .ob .codeblock .cb-head button { margin: -6px -8px; padding: 6px 8px; color: var(--u-ink); font-size: 12px; line-height: 16px; font-weight: 600; }
-:root .ob .codeblock pre { font: 400 12px/18px var(--u-font-mono); }
-:root .ob :is(.tk-k, .tk-s, .tk-n) { color: var(--u-ink); }
-:root .ob .tk-c { color: var(--u-ink-2); }
+:root .ob .codeblock pre { color: var(--sx-plain); font: 400 12px/18px var(--u-font-mono); }
 :root .ob .short-answer__unsure { color: var(--u-ink-2); }
 
 /* Loading: Vibe 28 thinking and one line; the three steps 26 px apart (done = a disc in the text colour with the tick

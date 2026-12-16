@@ -1,5 +1,6 @@
 import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
-import { RichText } from '../shared/richText';
+import { highlight, RichText } from '../shared/richText';
+import { ShortAnswer } from '../shared/shortAnswer';
 import { ThinkingStatus } from '../shared/thinkingStatus';
 import { Buddy } from '../shared/buddy';
 import { deviceName } from '../shared/platform';
@@ -333,7 +334,7 @@ export function Learn({
         <div className="mles-codebox__body">
           {open.code ? (
             <div className="mles-code">
-              <pre><code>{open.code.split('\n').map((line, i) => <span className="mles-code__line" key={i}>{line}{'\n'}</span>)}</code></pre>
+              <pre><code>{open.code.split('\n').map((line, i) => <span className="mles-code__line" key={i}>{highlight(line)}{'\n'}</span>)}</code></pre>
             </div>
           ) : (
             <p className="mles-none">
@@ -429,7 +430,8 @@ export function Learn({
               <section className="m-box m-box--flush mles-explain" aria-labelledby="mles-explain-title">
                 <header className="m-box__title"><h2 id="mles-explain-title">Explanation</h2></header>
                 <div className="mles-explain__body">
-                  {open.explanation ? <RichText className="mles-rich" text={open.explanation} /> : (
+                  {/* A grouped answer (v8, ledger 691) keeps its summary, labels and line pills; older lessons stay rich text. */}
+                  {open.explanation && open.explanation.includes('## What it does') ? <ShortAnswer text={open.explanation} /> : open.explanation ? <RichText className="mles-rich" text={open.explanation} /> : (
                     <p className="mles-none">No explanation text on file yet for this one.</p>
                   )}
                 </div>

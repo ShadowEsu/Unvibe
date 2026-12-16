@@ -3,7 +3,7 @@ export interface ExplanationFailure {
   message: string;
   /** True when the plan's allowance is used up, so the panel offers the Plan page. */
   planLimit: boolean;
-  /** True when the request needs Pro (server 402 `pro_required`), so the panel shows the Pro upgrade. */
+  /** True when the request needs Pro (server 402 `pro_required`), so the panel says how Pro unlocks. */
   proRequired: boolean;
 }
 
@@ -18,7 +18,7 @@ export function serviceMessage(body: unknown): string {
 
 /**
  * Plain-language failure for a non-OK /api/v1/reviews response. 402 `pro_required` is the server's
- * Pro gate (diff, brief and compare reviews on Free or the trial) and opens the Pro upgrade panel.
+ * Pro gate (diff, brief and compare reviews on Free or the trial) and says how Pro unlocks (feedback, 692).
  * 429 `plan_limit_reached` is the current allowance signal; any other 402 (`quota_exceeded`, what
  * services before the plan-metering fix returned) is still an allowance message, never a bare
  * status code.
@@ -33,7 +33,7 @@ export function explanationFailure(status: number, body: { error?: unknown; mess
   }
   if (status === 429 || status === 402 || body.error === 'plan_limit_reached' || body.error === 'quota_exceeded') {
     return {
-      message: message || 'You have used this plan\'s explanations for now. Open Plan & usage to see when they reset or to upgrade.',
+      message: message || 'You have used this plan\'s explanations for now. Open Plan & usage to see when they refill.',
       planLimit: true,
       proRequired: false,
     };

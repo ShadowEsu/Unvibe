@@ -1,6 +1,6 @@
 {
   "name": "unvibe-app",
-  "version": "0.1.57",
+  "version": "0.1.58",
   "private": true,
   "description": "Unvibe desktop — floating learning layer for code",
   "main": "dist/main/main.cjs",
@@ -131,11 +131,15 @@
       "icon": "build/icon.png",
       "category": "Development",
       "synopsis": "Explains the code you select, in plain English",
-      "mimeTypes": ["x-scheme-handler/unvibe"],
+      "mimeTypes": [
+        "x-scheme-handler/unvibe"
+      ],
       "target": [
         {
           "target": "AppImage",
-          "arch": ["x64"]
+          "arch": [
+            "x64"
+          ]
         }
       ]
     },

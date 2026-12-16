@@ -109,7 +109,7 @@ const api = {
   pmfState: (): Promise<{ show: boolean; draft: PmfDraft }> => ipcRenderer.invoke('pmf:state'),
   pmfSaveDraft: (draft: PmfDraft) => ipcRenderer.send('pmf:draft', draft),
   pmfDismiss: (): Promise<{ ok: boolean; error?: string }> => ipcRenderer.invoke('pmf:dismiss'),
-  pmfSend: (draft: PmfDraft): Promise<{ ok: true; installId: string } | { ok: false; error: string; field?: PmfTextKey; retry?: true }> => ipcRenderer.invoke('pmf:send', draft),
+  pmfSend: (draft: PmfDraft): Promise<{ ok: true; installId: string; proGranted?: boolean } | { ok: false; error: string; field?: PmfTextKey; retry?: true }> => ipcRenderer.invoke('pmf:send', draft),
   onShowPage: (cb: (page: string) => void) => {
     const listener = (_event: Electron.IpcRendererEvent, page: string) => cb(page);
     ipcRenderer.on('companion:showPage', listener);
@@ -297,8 +297,12 @@ const api = {
 
   // plans + usage (network stays in the main process)
   billingOverview: () => ipcRenderer.invoke('billing:overview'),
-  /** Public: whether Pro checkout is open right now. */
-  billingStatus: (): Promise<{ paymentsOpen: boolean }> => ipcRenderer.invoke('billing:status'),
+  /** 692: a signed-in survey answer reached the server; read the plan again. */
+  onBillingRefreshed: (cb: () => void) => {
+    const listener = () => cb();
+    ipcRenderer.on('billing:refreshed', listener);
+    return () => { ipcRenderer.removeListener('billing:refreshed', listener); };
+  },
   usageGet: () => ipcRenderer.invoke('usage:get'),
   giftStatus: () => ipcRenderer.invoke('gift:status'),
   giftClaim: (codeOrLink: string) => ipcRenderer.invoke('gift:claim', codeOrLink) as Promise<{ ok: boolean; monthAdded?: boolean; error?: string }>,
@@ -319,8 +323,6 @@ const api = {
   aiClearKey: () => ipcRenderer.invoke('ai:clearKey'),
   aiModels: () => ipcRenderer.invoke('ai:models'),
   aiCostOverview: (model?: string) => ipcRenderer.invoke('ai:costOverview', model),
-  startBillingCheckout: (input: unknown) => ipcRenderer.invoke('billing:checkout', input),
-  openBillingPortal: (workspaceId: string) => ipcRenderer.invoke('billing:portal', workspaceId),
 };
 
 contextBridge.exposeInMainWorld('unvibe', api);

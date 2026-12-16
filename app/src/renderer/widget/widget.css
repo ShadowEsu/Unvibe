@@ -197,26 +197,10 @@ button:disabled, [aria-disabled="true"] { cursor: default; }
 .codeblock { border: 1px solid var(--line); border-radius: var(--r-md); background: var(--bg-2); overflow: hidden; }
 .codeblock .cb-head { display: flex; justify-content: space-between; padding: 4px 10px; border-bottom: 1px solid var(--line); color: var(--ink-3); font: 600 11px/16px var(--sans); }
 .codeblock .cb-head button { padding: 0; border: 0; background: none; color: var(--accent-ink); font: 500 11px/16px var(--sans); }
-.codeblock pre { margin: 0; padding: 8px 10px; overflow-x: auto; font: 400 13px/20px var(--mono); font-variant-ligatures: none; }
-.tk-k { color: var(--sx-kw); }
-.tk-s { color: var(--sx-str); }
-.tk-c { color: var(--sx-comment); }
-.tk-n { color: var(--sx-num); }
-.cursor { display: inline-block; width: 2px; height: 1em; margin-left: 2px; vertical-align: -0.12em; background: var(--accent-ink); }
+.codeblock pre { margin: 0; padding: 8px 10px; overflow-x: auto; color: var(--sx-plain); font: 400 13px/20px var(--mono); font-variant-ligatures: none; }
 @keyframes blink { 50% { opacity: 0; } }
 .rich-w { animation: richWordIn 120ms linear; }
 @keyframes richWordIn { from { opacity: 0; } }
-.short-answer { display: grid; gap: 8px; }
-.short-answer__unsure { color: var(--ink-2); }
-.short-answer__unsure p { margin: 0; }
-/* v8 grouped bullets: 28 px rows with line pills. Kept backward-compatible with dot points. */
-.short-answer__points { display: grid; gap: 4px; margin: 0; padding: 0; list-style: none; }
-.short-answer__points li { display: flex; align-items: center; gap: 12px; min-height: 28px; margin: 0 -8px; padding: 0 8px; border-radius: var(--r-md); color: var(--ink); }
-.short-answer__points li::before { display: none; }
-.short-answer__points code.inline { overflow-wrap: anywhere; -webkit-box-decoration-break: clone; box-decoration-break: clone; }
-.t-summary { font: 500 20px/26px var(--serif); font-variation-settings: "opsz" 20; letter-spacing: -0.2px; color: var(--ink); text-wrap: balance; }
-.t-risk { font: 400 12px/16px var(--sans); color: var(--ink-2); margin-top: 4px; }
-.line-pill { display: inline-grid; place-items: center; min-width: 44px; height: 20px; padding: 0 6px; border-radius: 4px; background: var(--bg-4); color: var(--ink-2); font: 400 11.5px/16px var(--mono); font-variant-numeric: tabular-nums; font-variant-ligatures: none; flex: none; }
 .more-detail { display: grid; gap: 8px; justify-items: start; }
 .more-detail__body { justify-self: stretch; animation: viewIn var(--dur-fast) var(--ease-out) both; }
 

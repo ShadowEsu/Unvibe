@@ -50,6 +50,11 @@ export interface ReviewRequestPayload {
    * 'full' and the points as `shortAnswer`, "More detail" opens with the 2 to 4 sentences they replaced. Only `true` turns it on.
    */
   points?: boolean;
+  /**
+   * v8 grouped answer (ledger 691), sent with `points: true`: a summary line, a "Risk:" line, then "## What it does" and
+   * the other groups of "- L3 …" bullets. Servers without it ignore the flag and send plain "- " points; the app draws both.
+   */
+  grouped?: boolean;
 }
 
 /**

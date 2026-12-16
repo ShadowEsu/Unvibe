@@ -85,7 +85,6 @@ import { SUPPORT_EMAIL } from '../core/support';
 import { isLoginLaunch, launchBringsWindowFront, launchOpensWindow, loginItemFallback, loginPromptStep } from '../core/loginItem';
 import { firstRunEvent, noteCompanionOpen, ownCodeStepNotNow, ownCodeStepShown } from './ownCodeStep';
 import { grantReturnApp, heldReviewToRun, type HeldClipboardReview, type PendingGrant } from '../core/grantReturn';
-import { isBillingUrl } from '../core/permissions';
 import { fullProductBuildEnabled, trialBuildEnabled } from './trial';
 import { answerHeardFrom, reportProgress, syncProgress } from './progress';
 import { flush, onSyncStatus, retrySync, stopSync, syncStatus } from './sync';
@@ -97,9 +96,6 @@ import {
   redeemDeviceAuth,
   accountInfo,
   billingOverview,
-  billingStatus,
-  startBillingCheckout,
-  startBillingPortal,
   giftProgress,
   claimGiftCode,
   type Account as BackendAccount,
@@ -1593,14 +1589,11 @@ app.whenReady().then(() => {
     installId: () => store().installId(),
     post: trialBuildEnabled() ? (body) => postPmfAnswer(body, aiAuthHeaders(null)) : null,
     appVersion: app.getVersion(),
-    // 692: authenticated feedback for Pro grant
+    // 692: signed in, the answers unlock Pro for the account; after a 201 or 409 every window reads the plan again.
     sessionToken: () => store().token() ?? null,
-    submitAuthenticated: (installId, token, body) => submitPmfFeedback(installId, token, body),
-    onProGranted: () => {
-      const token = store().token();
-      if (token) void billingOverview(token).then(({ overview }) => {
-        companion?.webContents.send('billing:refreshed', overview);
-      }).catch(() => undefined);
+    postSignedIn: submitPmfFeedback,
+    refreshPlan: () => {
+      for (const win of BrowserWindow.getAllWindows()) if (!win.isDestroyed()) win.webContents.send('billing:refreshed');
     },
   });
   ipcMain.handle('pmf:state', () => {
@@ -1740,14 +1733,6 @@ app.whenReady().then(() => {
 
   // --- account ---
   ipcMain.handle('account:get', () => store().account());
-  // Plan card and panel copy: "Pro opens soon" while checkout is closed. The server caches 5 minutes too.
-  let billingStatusCache: { at: number; value: { paymentsOpen: boolean } } | null = null;
-  ipcMain.handle('billing:status', async () => {
-    if (billingStatusCache && Date.now() - billingStatusCache.at < 300_000) return billingStatusCache.value;
-    const value = await billingStatus();
-    billingStatusCache = { at: Date.now(), value };
-    return value;
-  });
   ipcMain.handle('billing:overview', async () => {
     const token = store().token();
     if (!token) return { ok: false, error: 'Sign in to view your plan and cloud usage.' };
@@ -1838,28 +1823,6 @@ app.whenReady().then(() => {
   ipcMain.handle('ai:costOverview', (_e, provider?: LocalAiProviderId) => {
     const id = normalizeLocalAiProvider(provider ?? settings().all().aiProvider);
     return { ok: true, data: costOverview(id) };
-  });
-  ipcMain.handle('billing:checkout', async (_e, input: { plan: 'pro' | 'teams'; interval: 'monthly' | 'annual'; seats: number; workspaceId?: string; workspaceName?: string }) => {
-    const token = store().token();
-    if (!token) return { ok: false, error: 'Sign in before starting checkout.' };
-    try {
-      const url = await startBillingCheckout(token, input);
-      if (!isBillingUrl(url)) return { ok: false, error: 'Checkout returned a link Unvibe does not open. Try again from unvibe.site.' };
-      await shell.openExternal(url);
-      return { ok: true };
-    }
-    catch (err) { return { ok: false, error: err instanceof Error ? err.message : 'Checkout could not start.' }; }
-  });
-  ipcMain.handle('billing:portal', async (_e, workspaceId: string) => {
-    const token = store().token();
-    if (!token) return { ok: false, error: 'Sign in before managing billing.' };
-    try {
-      const url = await startBillingPortal(token, workspaceId);
-      if (!isBillingUrl(url)) return { ok: false, error: 'Billing returned a link Unvibe does not open. Try again from unvibe.site.' };
-      await shell.openExternal(url);
-      return { ok: true };
-    }
-    catch (err) { return { ok: false, error: err instanceof Error ? err.message : 'Billing could not open.' }; }
   });
   ipcMain.handle('account:signIn', async (_e, email: string) => {
     try {

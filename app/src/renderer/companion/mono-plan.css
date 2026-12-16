@@ -1,0 +1,9 @@
+/* ── Plan's feedback form (692, companion/planFeedback.tsx): questions 16 px apart, the answers as plain radio rows,
+   the consent line quiet, one filled Send. ── */
+:root[data-ui="v3"][data-v7] :is(.layout, .modal) .plan-feedback { display: grid; gap: 16px; margin-top: 12px; }
+:root[data-ui="v3"][data-v7] :is(.layout, .modal) .plan-feedback__q { display: grid; gap: 8px; min-width: 0; margin: 0; padding: 0; border: 0; color: var(--u-ink); font: 500 14px/20px var(--u-font); }
+:root[data-ui="v3"][data-v7] :is(.layout, .modal) .plan-feedback__q legend { margin-bottom: 8px; padding: 0; }
+:root[data-ui="v3"][data-v7] :is(.layout, .modal) .plan-feedback__opt { display: flex; align-items: flex-start; gap: 8px; font-weight: 400; }
+:root[data-ui="v3"][data-v7] :is(.layout, .modal) .plan-feedback__opt input { margin: 3px 0 0; accent-color: var(--u-accent); }
+:root[data-ui="v3"][data-v7] :is(.layout, .modal) .plan-feedback__consent { margin: 0; color: var(--u-ink-2); font: 400 12px/16px var(--u-font); }
+:root[data-ui="v3"][data-v7] :is(.layout, .modal) .plan-feedback > .primary-btn { justify-self: start; }

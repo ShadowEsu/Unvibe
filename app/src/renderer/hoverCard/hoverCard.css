@@ -1,4 +1,5 @@
-/* Hover card (v8, ledger 691 §3.9): 440 px wide, flat, 1 px border, no shadow. */
+/* Hover card (v8, ledger 691 §3.9; select-hover-2-v8.png): 440 px wide, flat, 1 px border, no shadow. The window
+   draws at zoom 1 (main/hoverCard.ts), so these are v8's on-screen px. */
 html, body {
   margin: 0;
   padding: 0;
@@ -12,6 +13,7 @@ html, body {
 }
 
 .hcard {
+  box-sizing: border-box;
   margin: 0;
   width: 440px;
   padding: 12px 16px;
@@ -53,6 +55,7 @@ html, body {
 
 /* Summary in Newsreader */
 .hc-summary {
+  margin: 0;
   font: 500 16px/22px var(--serif);
   font-variation-settings: "opsz" 16;
   letter-spacing: -0.1px;
@@ -60,45 +63,49 @@ html, body {
   text-wrap: balance;
 }
 
-/* Bullet rows */
+/* Bullet rows: the text, then its line pill at the right end. */
 .hc-rows {
   display: flex;
   flex-direction: column;
-  gap: 2px;
 }
 .hc-row {
   display: flex;
-  align-items: center;
-  gap: 8px;
+  align-items: flex-start;
+  gap: 12px;
   min-height: 28px;
-  padding: 0 8px;
+  box-sizing: border-box;
+  padding: 4px 8px;
   margin: 0 -8px;
   border-radius: var(--r-md);
   font: 400 14px/20px var(--sans);
   letter-spacing: -0.09px;
   color: var(--ink);
 }
+.hc-row__text { flex: 1 1 auto; min-width: 0; }
 .hc-row .line-pill {
   display: inline-grid;
   place-items: center;
-  min-width: 36px;
-  height: 18px;
-  padding: 0 5px;
+  min-width: 44px;
+  height: 20px;
+  box-sizing: border-box;
+  padding: 0 6px;
   border-radius: var(--r-sm);
   background: var(--bg-4);
   color: var(--ink-2);
-  font: 400 11px/16px var(--mono);
+  font: 400 11.5px/16px var(--mono);
   font-variant-numeric: tabular-nums;
   font-variant-ligatures: none;
   flex: none;
 }
 .hc-row code {
-  padding: 0 3px;
-  border-radius: 3px;
+  padding: 0 4px;
+  border-radius: var(--r-sm);
   background: var(--bg-3);
   color: var(--sx-plain);
   font: 400 13px/20px var(--mono);
   font-variant-ligatures: none;
+  -webkit-box-decoration-break: clone;
+  box-decoration-break: clone;
 }
 
 /* Skeleton while streaming */
@@ -124,7 +131,7 @@ html, body {
   background: var(--accent-ink);
 }
 
-/* Action row: Open (primary) + Save (ghost) */
+/* Action row: Open (primary) + Save (ghost, no edge: v8 buttons are fills) */
 .hc-actions {
   display: flex;
   gap: 4px;
@@ -136,9 +143,9 @@ html, body {
   gap: 8px;
   height: 28px;
   padding: 0 12px;
-  border: 1px solid var(--line-2);
+  border: 0;
   border-radius: var(--r-md);
-  background: var(--bg);
+  background: none;
   color: var(--ink-2);
   font: 500 13px/16px var(--sans);
   letter-spacing: -0.04px;

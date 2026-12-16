@@ -53,16 +53,17 @@
   --r-lg: 10px;
   --r-xl: 12px;
 
-  /* syntax theme: Unvibe One Light (§ v8, ≥ 4.5:1 on --bg and --accent-soft-2) */
-  --sx-plain: #383A42;
-  --sx-kw: #A626A4;
-  --sx-str: #50A14F;
-  --sx-num: #986801;
-  --sx-fn: #4078F2;
-  --sx-prop: #C45B23;
-  --sx-op: #0184BC;
-  --sx-type: #986801;
-  --sx-comment: #9A9AA0;
+  /* syntax theme: Unvibe One Light, the approved v8 values (redesign-680/v2/host-v8.css): One Light's hues, darkened
+     until each is ≥ 4.5:1 on --bg, --bg-2, --bg-3 and the hovered-line tint --accent-soft-2. */
+  --sx-plain: #24262B;
+  --sx-kw: #A3239E;
+  --sx-str: #356F2A;
+  --sx-num: #8C5100;
+  --sx-fn: #2A5BCF;
+  --sx-prop: #B02F25;
+  --sx-op: #0A6A90;
+  --sx-type: #7C5700;
+  --sx-comment: #5D636D;
 
   /* status (unchanged from earlier) */
   --danger: #D64545;
@@ -142,16 +143,16 @@
   --accent-line: #8B74FF;
   --edge: var(--line-2);
 
-  /* syntax theme: Unvibe One Dark (≥ 4.5:1 on --bg and --accent-soft-2) */
-  --sx-plain: #ABB2BF;
-  --sx-kw: #C678DD;
-  --sx-str: #98C379;
-  --sx-num: #D19A66;
-  --sx-fn: #61AFEF;
-  --sx-prop: #E06C75;
-  --sx-op: #56B6C2;
-  --sx-type: #E5C07B;
-  --sx-comment: #7F848E;
+  /* syntax theme: Unvibe One Dark, the approved v8 values (host-v8.css): plain text and comments lifted, ≥ 4.5:1 */
+  --sx-plain: #E1E3E8;
+  --sx-kw: #D08BE6;
+  --sx-str: #A3CC85;
+  --sx-num: #DDA574;
+  --sx-fn: #72B8F2;
+  --sx-prop: #E7838A;
+  --sx-op: #66C0CB;
+  --sx-type: #E7C682;
+  --sx-comment: #989EA9;
 
   --danger: #E08B82;
   --amber: #FBBF24;

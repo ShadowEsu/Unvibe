@@ -1,28 +1,36 @@
 import { useEffect, useRef, useState } from 'react';
 import { createRoot } from 'react-dom/client';
 import { renderInline } from '../shared/richText';
+import { Buddy } from '../shared/buddy';
 
 type Phase = 'idle' | 'thinking' | 'streaming' | 'done' | 'error';
+type Bullet = { pill: string; text: string };
 
-/** Parse the v8 grouped format for card display: summary + top 2 watch-out/important bullets. */
-function parseCardContent(text: string): { summary: string; risk: string; bullets: Array<{ pill: string; text: string }> } {
-  const lines = text.split('\n');
+/**
+ * The card's content (v8 select-hover-2): the summary, the risk level ("Medium risk") and 2 bullets, Watch out first
+ * and then What it does. A plain "- " points answer (a server without the grouped flag) has no summary: its first 2
+ * points show without pills.
+ */
+function parseCardContent(text: string): { summary: string; risk: string; bullets: Bullet[] } {
   let summary = '';
   let risk = '';
-  const bullets: Array<{ pill: string; text: string }> = [];
-
-  for (const line of lines) {
+  let group = '';
+  const watch: Bullet[] = [];
+  const rest: Bullet[] = [];
+  for (const line of text.split('\n')) {
     const trimmed = line.trim();
     if (!trimmed) continue;
-    if (!summary) { summary = trimmed; continue; }
-    if (trimmed.startsWith('Risk:') && !risk) { risk = trimmed.replace(/^Risk:\s*/, ''); continue; }
-    if (trimmed.startsWith('## ')) continue;
-    const m = trimmed.match(/^-\s+L(\d+(?:-\d+)?)\s+(.+)/);
-    if (m && bullets.length < 2) {
-      bullets.push({ pill: `L${m[1]}`, text: m[2] });
+    const heading = trimmed.match(/^#{1,6}\s+(.+)/);
+    if (heading) { group = heading[1]!.toLowerCase(); continue; }
+    const point = trimmed.match(/^[-*•]\s+(?:L(\d+(?:-\d+)?)\s+)?(.+)/);
+    if (point) {
+      (group.startsWith('watch') ? watch : rest).push({ pill: point[1] ? `L${point[1]}` : '', text: point[2]! });
+      continue;
     }
+    if (trimmed.startsWith('Risk:')) { if (!risk) risk = trimmed.replace(/^Risk:\s*/, '').split(',')[0]!.trim(); continue; }
+    if (!summary && !watch.length && !rest.length) summary = trimmed;
   }
-  return { summary, risk, bullets };
+  return { summary, risk, bullets: [...watch, ...rest].slice(0, 2) };
 }
 
 function App() {
@@ -105,28 +113,23 @@ function App() {
       onPointerLeave={() => window.unvibe.hoverCardPointerLeave()}
     >
       <div className="hc-head">
+        <Buddy mood={streaming ? 'thinking' : 'idle'} size={16} />
         <span className="hc-meta">Unvibe</span>
         {risk && <span className="hc-risk">{risk}</span>}
       </div>
 
-      {summary ? (
-        <p className="hc-summary">{summary}{!bullets.length && caret}</p>
-      ) : (
-        <div className="hc-skel"><i style={{ width: '70%' }} /></div>
-      )}
+      {summary ? <p className="hc-summary">{renderInline(summary)}{!bullets.length && caret}</p> : null}
+      {!summary && !bullets.length ? <div className="hc-skel"><i style={{ width: '70%' }} /></div> : null}
 
       {bullets.length > 0 && (
         <div className="hc-rows">
           {bullets.map((b, i) => (
             <div key={i} className="hc-row">
-              <span className="line-pill">{b.pill}</span>
-              <span>{renderInline(b.text)}{i === bullets.length - 1 && caret}</span>
+              <span className="hc-row__text">{renderInline(b.text)}{i === bullets.length - 1 && caret}</span>
+              {b.pill ? <span className="line-pill">{b.pill}</span> : null}
             </div>
           ))}
         </div>
-      )}
-      {streaming && !summary && (
-        <div className="hc-skel"><i style={{ width: '50%' }} /></div>
       )}
 
       {(phase === 'done' || bullets.length > 0) && (

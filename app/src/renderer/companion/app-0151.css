@@ -903,10 +903,8 @@
 /* 658: Copy's box reaches 28 CSS px (24.5 drawn) through padding the negative margin takes back, so the head keeps its size. */
 :root[data-ui="v3"][data-v7] .layout .rich-text .codeblock .cb-head button { margin: -6px -8px; padding: 6px 8px; color: var(--u-ink-3); line-height: 16px; }
 :root[data-ui="v3"][data-v7] .layout .rich-text .codeblock .cb-head button:hover { color: var(--u-accent-tint); }
-:root[data-ui="v3"][data-v7] .layout .rich-text .codeblock pre { padding: 8px 14px 12px; color: var(--u-ink); font: var(--u-w-body) 13px/1.65 var(--u-font); }
-:root[data-ui="v3"][data-v7] .layout .rich-text .tk-k { color: var(--u-accent-tint); }
-:root[data-ui="v3"][data-v7] .layout .rich-text :is(.tk-s, .tk-n) { color: var(--u-ink-2); }
-:root[data-ui="v3"][data-v7] .layout .rich-text .tk-c { color: var(--u-ink-3); }
+/* v8: code blocks in the code font, plain text in --sx-plain and tokens in the shared syntax colours (shared/syntax.css). */
+:root[data-ui="v3"][data-v7] .layout .rich-text .codeblock pre { padding: 8px 14px 12px; color: var(--sx-plain); font: var(--u-w-body) 13px/1.65 var(--u-font-mono); }
 
 /* ── Ask Vibe thread (c-ask-thread): the page title and New question on top; your question a pill on the right;
    Vibe's reply a sheet card beside the ghost; the composer one glass card. ── */
@@ -1010,11 +1008,8 @@ html[data-r2] {
 .sharks-intro--out { animation: mOut var(--m-normal) var(--m-ease-sharp) forwards; }
 .sharks-intro--out-skip { animation-duration: var(--m-exit); }
 @keyframes mOut { to { opacity: 0; } }
-/* The in-app sharks' canvas fills its layer; the layer's place (fixed, under the whole layout) is in mono-sharks.css
-   and the canvas's opacity (--u-sharks-alpha) in mono.css. */
-.sharks-band__canvas { position: absolute; inset: 0; width: 100%; height: 100%; font-family: var(--u-font-mono); }
 :root[data-ui="v3"][data-v7] .layout .page { position: relative; }
-:root[data-ui="v3"][data-v7] .layout .page > :not(.sharks-backdrop) { position: relative; z-index: 1; }
+:root[data-ui="v3"][data-v7] .layout .page > * { position: relative; z-index: 1; }
 /* The app under the stage: sidebar, then the top bar, then the content, --m-stagger apart (§2.4). Only once, as the
    stage leaves; without the stage (setting off, reopened from the tray) the app is simply there. */
 :root[data-ui="v3"][data-v7] .layout--arrive .side { animation: mArrive var(--m-normal) var(--m-ease-smooth) both; }

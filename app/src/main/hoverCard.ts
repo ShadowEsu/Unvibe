@@ -83,7 +83,8 @@ export function showHoverCard(code: string, sourceApp: string, cursorX: number, 
     roundedCorners: false,
     ...(process.platform === 'darwin' ? { type: 'panel' as const } : {}),
     show: false,
-    webPreferences: secureWebPrefs(),
+    // Drawn at 1, not UI_ZOOM: the card is v8's 440 px card on screen (hoverCard.css is in screen px).
+    webPreferences: { ...secureWebPrefs(), zoomFactor: 1 },
   });
 
   bw.setAlwaysOnTop(true, 'screen-saver', 2);

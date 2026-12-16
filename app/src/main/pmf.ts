@@ -35,12 +35,15 @@ export interface PmfDeps {
   /** Null when this build has no trial token, so answers could never be sent: the card stays hidden. */
   post: ((body: PmfRequestBody) => Promise<number | null>) | null;
   appVersion: string;
-  /** 692: session token for authenticated feedback submission. Null when not signed in. */
+  /** 692: the signed-in session token, or null signed out. */
   sessionToken?: () => string | null;
-  /** 692: authenticated feedback submission. Returns proGranted status. */
-  submitAuthenticated?: (installId: string, token: string, body: PmfRequestBody) => Promise<{ ok: boolean; proGranted: boolean }>;
-  /** 692: called when the server grants Pro after feedback. Refresh billing. */
-  onProGranted?: () => void;
+  /**
+   * 692: the answers with the session Bearer and the install ID (backend `submitPmfFeedback`): the HTTP status, or
+   * null when nothing came back, and whether the account has Pro from feedback afterwards.
+   */
+  postSignedIn?: (installId: string, token: string, body: PmfRequestBody) => Promise<{ code: number | null; proGranted: boolean }>;
+  /** 692: a signed-in Send the server stored (201) or already had (409): read the plan again, whatever `proGranted` said. */
+  refreshPlan?: () => void;
 }
 
 export interface PmfCardState {
@@ -88,13 +91,19 @@ export function dismissPmf(deps: PmfDeps): void {
  * server kept that answer. Either way the survey is done. Anything else keeps the draft for a
  * retry the person starts.
  *
- * 692: when the user is signed in and `submitAuthenticated` is available, sends the Bearer token
- * with the request. On `proGranted: true`, calls `onProGranted()` to refresh billing.
+ * 692: signed in, the answers go with the session token, so the server can unlock Pro for the account. Then Send always
+ * reaches the server, even after an earlier answer or Not now: Plan offers the survey again so an install that answered
+ * before signing in can still unlock Pro (the server keeps the first answer and replies 409 with the grant). After a
+ * 201 or 409 the plan is read again. A session the server no longer knows (401) still sends the answers anonymously.
  */
 export async function sendPmfAnswer(input: unknown, deps: PmfDeps): Promise<PmfSendResult> {
   const status = deps.status();
-  if (status === 'sent') return { ok: true, installId: deps.installId() };
-  if (status === 'dismissed' || !deps.post) return { ok: false, error: 'This survey is closed.' };
+  const token = deps.postSignedIn ? deps.sessionToken?.() ?? null : null;
+  const post = deps.post;
+  if (!token) {
+    if (status === 'sent') return { ok: true, installId: deps.installId() };
+    if (status === 'dismissed' || !post) return { ok: false, error: 'This survey is closed.' };
+  }
   const draft = cleanPmfDraft(input);
   deps.saveDraft(draft);
   const body = pmfRequestBody(draft, deps.appVersion);
@@ -103,24 +112,22 @@ export async function sendPmfAnswer(input: unknown, deps: PmfDeps): Promise<PmfS
   if (field) return { ok: false, error: PMF_SECRET_BLOCKED, field };
   if (Buffer.byteLength(JSON.stringify(body)) > PMF_MAX_BODY_BYTES) return { ok: false, error: 'Your answers are a little too long. Shorten them and try again.' };
 
-  // 692: try authenticated submission first when signed in
-  const token = deps.sessionToken?.();
-  if (token && deps.submitAuthenticated) {
-    const result = await deps.submitAuthenticated(deps.installId(), token, body).catch(() => ({ ok: false, proGranted: false }));
-    if (result.ok) {
-      deps.saveDraft({ ...EMPTY_PMF_DRAFT });
-      deps.setStatus('sent');
-      if (result.proGranted) deps.onProGranted?.();
-      return { ok: true, installId: deps.installId(), proGranted: result.proGranted };
-    }
-    // Fall through to the anonymous path on failure
+  let code: number | null = null;
+  let proGranted = false;
+  let signedIn = false;
+  if (token && deps.postSignedIn) {
+    ({ code, proGranted } = await deps.postSignedIn(deps.installId(), token, body).catch(() => ({ code: null, proGranted: false })));
+    signedIn = code !== 401;
+    if (!signedIn && post) code = await post(body).catch(() => null);
+  } else if (post) {
+    code = await post(body).catch(() => null);
   }
-
-  const code = await deps.post(body).catch(() => null);
   if (code === 201 || code === 409) {
     deps.saveDraft({ ...EMPTY_PMF_DRAFT });
     deps.setStatus('sent');
-    return { ok: true, installId: deps.installId() };
+    if (!signedIn) return { ok: true, installId: deps.installId() };
+    deps.refreshPlan?.();
+    return { ok: true, installId: deps.installId(), proGranted };
   }
   if (code === 400) return { ok: false, error: 'Unvibe could not accept these answers. Take out anything that looks like a key or password and try again.' };
   if (code === 429) return { ok: false, error: 'Too many answers from this network right now. Your answers are still here; try again later.', retry: true };
