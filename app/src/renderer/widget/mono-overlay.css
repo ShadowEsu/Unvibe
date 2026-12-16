@@ -198,6 +198,12 @@
 :root .ob .codeblock .cb-head button { margin: -6px -8px; padding: 6px 8px; color: var(--u-ink); font-size: 12px; line-height: 16px; font-weight: 600; }
 :root .ob .codeblock pre { color: var(--sx-plain); font: 400 12px/18px var(--u-font-mono); }
 :root .ob .short-answer__unsure { color: var(--u-ink-2); }
+/* RC 0.1.58 round 2: in the narrow panel the summary sits one step above the 16 px body (v8 select-hover), not at the
+   lesson's 20, so one sentence takes two lines; groups 14 px apart so three What it does rows show on a 768 px screen. */
+:root .ob .short-answer .t-summary { font-size: 18px; line-height: 24px; font-variation-settings: "opsz" 18; }
+:root .ob .short-answer .t-label { margin-top: 14px; }
+/* The Ask row's wrapper only tracks focus for the Question it chips (widget.tsx chipsOpen); it adds no box. */
+:root .ob .ob-askrow { display: contents; }
 
 /* Loading: Vibe 28 thinking and one line; the three steps 26 px apart (done = a disc in the text colour with the tick
    in the ground colour, now = a ring with a dot and semibold, next = an empty ring in grey); three 12 px bars on the

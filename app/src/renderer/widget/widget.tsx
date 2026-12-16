@@ -601,9 +601,18 @@ function Widget() {
   // A finished explanation hands focus to "Ask your own question" (Design, Question it v1), inside the panel only (the
   // panel never takes focus from the editor by itself), and only when nothing in it has focus: the depth picker or the
   // scrolled answer keeps it (lead review on #346).
+  // RC 0.1.58 round 2 (v8: the grouped points are the panel's main content): the three "Question it" chips show only
+  // once the person moves into the Ask row themselves (click, Tab or Shift+Tab), never on this hand-off focus.
+  const [chipsOpen, setChipsOpen] = useState(false);
+  const autoFocusing = useRef(false);
   useEffect(() => {
     const idle = !document.activeElement || document.activeElement === document.body;
-    if (answerReady && view === 'explain' && idle) askInputRef.current?.focus({ preventScroll: true });
+    if (answerReady && view === 'explain' && idle) {
+      autoFocusing.current = true;
+      askInputRef.current?.focus({ preventScroll: true });
+      autoFocusing.current = false;
+    }
+    if (!answerReady) setChipsOpen(false);
     // eslint-disable-next-line react-hooks/exhaustive-deps -- only when an answer becomes ready
   }, [answerReady]);
   /** Sends a follow-up into the Ask thread; `consented` after "Send anyway" on a possible secret in it. */
@@ -1025,8 +1034,15 @@ function Widget() {
       // 0.1.54 "Question it" (BOSS ruling, frame 4): the questions lead, then the box they fill, then the rest.
       return (
         <>
-          <QuestionChips busy={stillTyping || asking} ask={s.ask} onQuestion={askQuestion} />
-          {askField}
+          <div
+            className="ob-askrow"
+            onFocus={() => { if (!autoFocusing.current) setChipsOpen(true); }}
+            onPointerDown={() => setChipsOpen(true)}
+            onBlur={(e) => { if (!e.currentTarget.contains(e.relatedTarget as Node | null)) setChipsOpen(false); }}
+          >
+            {chipsOpen || s.ask ? <QuestionChips busy={stillTyping || asking} ask={s.ask} onQuestion={askQuestion} /> : null}
+            {askField}
+          </div>
           <ExplainActions busy={stillTyping || asking || explaining} understood={s.understood} pinned={s.pinned} onUnderstand={onUnderstand} onSave={() => void toggleSave()} onDifferent={() => request({ variant: 'different' })}>
             {s.mock ? <span className="ob-meta">mock AI. Set ANTHROPIC_API_KEY for real explanations</span> : null}
           </ExplainActions>
