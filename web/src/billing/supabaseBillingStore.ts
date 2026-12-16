@@ -89,6 +89,7 @@ export class SupabaseBillingStore implements BillingStore {
       minimumBillableSeats: Number(row.minimum_billable_seats),
       canManageBilling: Boolean(row.can_manage_billing),
       canManageMembers: Boolean(row.can_manage_members),
+      feedbackProGranted: Boolean(row.feedback_pro_granted),
     };
   }
 
@@ -430,5 +431,16 @@ export class SupabaseBillingStore implements BillingStore {
   async deleteUserBilling(userId: string): Promise<void> {
     const { error } = await this.db.rpc('delete_user_billing_data', { p_user_id: userId });
     this.require(error, 'delete user billing data');
+  }
+
+  async grantFeedbackPro(userId: string): Promise<void> {
+    const { error } = await this.db.from('feedback_pro_grants').upsert({ user_id: userId, granted_at: new Date().toISOString() }, { onConflict: 'user_id' });
+    this.require(error, 'grant feedback pro');
+  }
+
+  async hasFeedbackProGrant(userId: string): Promise<boolean> {
+    const { data, error } = await this.db.from('feedback_pro_grants').select('user_id').eq('user_id', userId).maybeSingle();
+    if (error) return false;
+    return data !== null;
   }
 }

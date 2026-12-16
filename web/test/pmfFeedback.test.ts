@@ -99,7 +99,7 @@ test('201 on a valid answer; the row holds an HMAC of the install ID, trimmed an
   const id = 'pmf-install-valid-0001';
   const response = await send(id, valid);
   assert.equal(response.status, 201);
-  assert.deepEqual(await response.json(), { ok: true });
+  assert.deepEqual(await response.json(), { ok: true, proGranted: false });
   assert.equal(rows.length, 1);
   const row = rows[0]!;
   const hmac = createHmac('sha256', SERVICE_KEY).update(`unvibe-pmf-install:${id}`).digest('hex');
