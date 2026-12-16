@@ -2,6 +2,8 @@ import assert from 'node:assert/strict';
 import { createHash, createHmac } from 'node:crypto';
 import { afterEach, beforeEach, test } from 'node:test';
 import { POST } from '../app/api/v1/feedback/pmf/route';
+import { getBillingStore, resetBillingStoreCacheForTests } from '../src/billing/store';
+import { getStore, resetStoreCacheForTests } from '../src/data/store';
 import { pmfInstallKey, recordPmfAnswer } from '../src/lib/pmfSurvey';
 import { trialInstallKey } from '../src/lib/trialAccess';
 
@@ -267,4 +269,50 @@ test('a storage failure is a 503 and no log line holds answer text', async () =>
   assert.equal((await send('pmf-install-503-abc', valid)).status, 503);
   assert.ok(logged.length > 0);
   for (const line of logged) assert.equal(line.includes(valid.q3), false, line);
+});
+
+/** Signed-in calls (692) on the in-memory stores: the session Bearer replaces the trial token, the install ID still dedups. */
+async function signedIn(email: string): Promise<{ token: string; userId: string }> {
+  delete process.env.SUPABASE_URL;
+  delete process.env.SUPABASE_SERVICE_ROLE_KEY;
+  resetStoreCacheForTests();
+  resetBillingStoreCacheForTests();
+  const account = await getStore().signUp(email);
+  assert.ok(account);
+  await getBillingStore().ensurePersonalWorkspace(account.userId);
+  return { token: account.token, userId: account.userId };
+}
+
+test('signed in: the answer is stored and the account reads Pro from the server; a repeat still says proGranted', async (t) => {
+  t.after(() => { resetStoreCacheForTests(); resetBillingStoreCacheForTests(); });
+  const { token, userId } = await signedIn('pmf-pro-1@example.test');
+  assert.equal((await getBillingStore().overview(userId)).subscription.plan, 'free');
+  const first = await send('pmf-install-signed-in-01', valid, { authorization: `Bearer ${token}` });
+  assert.equal(first.status, 201);
+  assert.deepEqual(await json(first), { ok: true, proGranted: true });
+  const overview = await getBillingStore().overview(userId);
+  assert.equal(overview.subscription.plan, 'pro');
+  assert.equal(overview.feedbackProGranted, true);
+  const repeat = await send('pmf-install-signed-in-01', valid, { authorization: `Bearer ${token}` });
+  assert.equal(repeat.status, 409);
+  assert.deepEqual(await json(repeat), { error: 'already_answered', proGranted: true });
+});
+
+test('signed in after answering anonymously from the same install: 409 keeps the first answer and unlocks Pro', async (t) => {
+  t.after(() => { resetStoreCacheForTests(); resetBillingStoreCacheForTests(); });
+  const { token, userId } = await signedIn('pmf-pro-2@example.test');
+  assert.equal((await send('pmf-install-anon-then-in', valid)).status, 201);
+  assert.equal((await getBillingStore().overview(userId)).subscription.plan, 'free', 'an anonymous answer grants nothing');
+  const later = await send('pmf-install-anon-then-in', { ...valid, q1: 'not' }, { authorization: `Bearer ${token}` });
+  assert.equal(later.status, 409);
+  assert.deepEqual(await json(later), { error: 'already_answered', proGranted: true });
+  assert.equal((await getBillingStore().overview(userId)).subscription.plan, 'pro');
+});
+
+test('signed in still needs a well-formed install ID; an unknown session falls back to the trial check (401)', async (t) => {
+  t.after(() => { resetStoreCacheForTests(); resetBillingStoreCacheForTests(); });
+  const { token, userId } = await signedIn('pmf-pro-3@example.test');
+  assert.equal((await send('bad id!', valid, { authorization: `Bearer ${token}` })).status, 401);
+  assert.equal((await send('pmf-install-unknown-session', valid, { authorization: 'Bearer 00000000-0000-4000-8000-000000000000' })).status, 401);
+  assert.equal((await getBillingStore().overview(userId)).subscription.plan, 'free');
 });

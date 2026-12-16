@@ -49,6 +49,12 @@ export interface ReviewRequestPayload {
    * "More detail" (the points sent back as `shortAnswer`) the full answer opens with 2 to 4 sentences. Only `true` turns it on.
    */
   points?: boolean;
+  /**
+   * The 0.1.58 app (v8 redesign, ledger 691): a short selection explanation in the grouped format: a summary line, a
+   * "Risk:" line, then "## What it does" (and Watch out / Fix / Concepts when they have content) with "- L3 …" bullets.
+   * Sent beside `points: true`; it replaces both the points and the Suggested fixes rules. Only `true` turns it on.
+   */
+  grouped?: boolean;
   /** Optional OpenRouter free-chat model id. Ignored unless the backend key is OpenRouter. */
   model?: string;
 }

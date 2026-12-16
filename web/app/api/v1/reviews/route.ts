@@ -1,4 +1,4 @@
-import { selectProvider, buildSystemPrompt, buildUserPrompt, isMoreDetail, isShortExplanation, wantsPoints, wantsSuggestedFixes } from '@/ai';
+import { selectProvider, buildSystemPrompt, buildUserPrompt, isMoreDetail, isShortExplanation, wantsGrouped, wantsPoints, wantsSuggestedFixes } from '@/ai';
 import { DEEP_MAX_TOKENS, SHORT_FIXES_MAX_TOKENS, SHORT_MAX_TOKENS, SHORT_POINTS_FIXES_MAX_TOKENS, SHORT_POINTS_MAX_TOKENS } from '@/ai/anthropic';
 import type { ReviewRequestPayload, StreamEvent } from '@/ai/protocol';
 import { unauthorized, userFromRequest } from '@/lib/auth';
@@ -28,11 +28,12 @@ export async function POST(req: Request): Promise<Response> {
   const userId = trialInstall ? null : await userFromRequest(req);
   const account = userId ? spendAccount('user', userId) : trialInstall ? spendAccount('install', trialInstall) : undefined;
   // Output budget, which the meter holds in full before the call: short answers 400 (800 with Suggested fixes, 800 as
-  // dot points, 1200 as dot points with fixes), advanced/expert full answers 2560 (F-20), everything else the provider's 2048.
+  // dot points, 1200 as dot points with fixes or in the v8 grouped format, which is about that size and not yet
+  // measured), advanced/expert full answers 2560 (F-20), everything else the provider's 2048.
   const deep = payload.level === 'advanced' || payload.level === 'expert';
   const points = wantsPoints(payload);
   const fixes = wantsSuggestedFixes(payload);
-  const shortBudget = points && fixes ? SHORT_POINTS_FIXES_MAX_TOKENS : points ? SHORT_POINTS_MAX_TOKENS : fixes ? SHORT_FIXES_MAX_TOKENS : SHORT_MAX_TOKENS;
+  const shortBudget = wantsGrouped(payload) || (points && fixes) ? SHORT_POINTS_FIXES_MAX_TOKENS : points ? SHORT_POINTS_MAX_TOKENS : fixes ? SHORT_FIXES_MAX_TOKENS : SHORT_MAX_TOKENS;
   const provider = selectProvider(account, isShortExplanation(payload) ? shortBudget : deep ? DEEP_MAX_TOKENS : undefined);
   if (!provider) return Response.json({ error: 'The AI service is unavailable. Try again later.' }, { status: 503 });
   if (aiRequestRequiresSession(provider.mock) && !userId && !trialInstall) {

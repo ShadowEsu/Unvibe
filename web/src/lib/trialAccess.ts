@@ -169,6 +169,12 @@ export function trialInstallKey(installId: string): string {
   return createHash('sha256').update(`unvibe-trial-install:${installId}`).digest('hex');
 }
 
+/** The `x-unvibe-install-id` header when it is a well-formed install ID, else null. Not proof of anything on its own. */
+export function installIdFromHeader(req: Request): string | null {
+  const installId = req.headers.get('x-unvibe-install-id')?.trim() ?? '';
+  return INSTALL_ID_RE.test(installId) ? installId : null;
+}
+
 /**
  * Validate Bearer trial token + install header. Returns the raw install id or null. Callers must
  * hash it before storing it (`trialInstallKey`, or a feature-specific prefix like the PMF survey).
@@ -180,8 +186,7 @@ export function trialInstallIdFromRequest(req: Request): string | null {
   const match = /^Bearer\s+(.+)$/i.exec(header);
   const token = match?.[1]?.trim();
   if (!token || !safeEqual(token, secret)) return null;
-  const installId = req.headers.get('x-unvibe-install-id')?.trim() ?? '';
-  return INSTALL_ID_RE.test(installId) ? installId : null;
+  return installIdFromHeader(req);
 }
 
 /** Validate Bearer trial token + install header. Returns install key or null. */
