@@ -32,6 +32,9 @@ export function payloadSizeError(payload: ReviewRequestPayload): Response | null
   if (payload.points !== undefined && typeof payload.points !== 'boolean') {
     return Response.json({ error: 'invalid_points', message: 'points must be true or false.' }, { status: 400 });
   }
+  if (payload.grouped !== undefined && typeof payload.grouped !== 'boolean') {
+    return Response.json({ error: 'invalid_grouped', message: 'grouped must be true or false.' }, { status: 400 });
+  }
   if (payload.question && payload.question.length > MAX_QUESTION_CHARS) {
     return Response.json({
       error: 'question_too_long',
