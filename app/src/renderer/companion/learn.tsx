@@ -333,7 +333,8 @@ export function Learn({
         </header>
         <div className="mles-codebox__body">
           {open.code ? (
-            <div className="mles-code">
+            // Long code scrolls inside the well, so it takes focus to scroll by keyboard (axe scrollable-region-focusable).
+            <div className="mles-code" tabIndex={0} role="region" aria-label="Selected code">
               <pre><code>{open.code.split('\n').map((line, i) => <span className="mles-code__line" key={i}>{highlight(line)}{'\n'}</span>)}</code></pre>
             </div>
           ) : (
