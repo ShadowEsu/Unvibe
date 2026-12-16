@@ -3,6 +3,7 @@ import assert from 'node:assert/strict';
 import { renderToStaticMarkup } from 'react-dom/server';
 import { createElement, type ReactElement } from 'react';
 import { AskField, CodeRow, ExplainActions, prefillAsk, QUESTION_CHIPS, QuestionChips, StopButton } from '../src/renderer/widget/panelBody';
+import { plainSyntax } from './plainSyntax';
 
 const noop = () => undefined;
 const chips = (over: Partial<Parameters<typeof ExplainActions>[0]> = {}) => ({
@@ -84,13 +85,13 @@ test('after Understood the button stays pressed, and a second press does nothing
 
 test('the code row shows the first line and "Show code", with the whole selection still in the page', () => {
   const code = ['', 'function debounce(fn, wait) {', '  let timer;', '  return (...args) => {', '    timer = setTimeout(() => fn(...args), wait);', '  };', '}'].join('\n');
-  const folded = renderToStaticMarkup(createElement(CodeRow, { id: 'c1', code, open: false, onToggle: noop }));
+  const folded = plainSyntax(renderToStaticMarkup(createElement(CodeRow, { id: 'c1', code, open: false, onToggle: noop })));
   assert.match(folded, /<span class="ob-code__line">function debounce\(fn, wait\) \{<\/span>/);
   const toggle = buttonTag(folded, 'Show code');
   assert.match(toggle, /aria-expanded="false"/);
   assert.match(toggle, /aria-controls="c1"/);
   assert.ok(folded.includes('timer = setTimeout(() =&gt; fn(...args), wait);'), 'the folded lines are in the DOM');
-  const open = renderToStaticMarkup(createElement(CodeRow, { id: 'c1', code, open: true, onToggle: noop }));
+  const open = plainSyntax(renderToStaticMarkup(createElement(CodeRow, { id: 'c1', code, open: true, onToggle: noop })));
   assert.match(open, /class="ob-code is-open"/);
   assert.match(buttonTag(open, 'Show less'), /aria-expanded="true"/);
 });

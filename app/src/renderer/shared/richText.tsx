@@ -15,7 +15,8 @@ const TOKENS = new RegExp(
     String.raw`(\b\d[\d_]*(?:\.\d+)?\b)`,
     String.raw`((?<=[^.]\.|^\.)[A-Za-z_$][\w$]*(?!\s*\())`,
     KEYWORDS.source,
-    String.raw`((?<![\w$])[A-Za-z_$][\w$]*(?=\s*\())`,
+    // Calls start lower-case; a capitalised call (`new HttpError(404)`) is a constructor and takes the type colour (v8).
+    String.raw`((?<![\w$])[a-z_$][\w$]*(?=\s*\())`,
     String.raw`((?<![\w$])[A-Z][\w$]*)`,
     String.raw`(=>|[=+\-*/%!<>&|^~]+)`,
   ].join('|'),
@@ -181,7 +182,7 @@ export function renderInline(text: string, words?: WordCounter, seams = false): 
     } else if (m[3]) {
       out.push(
         <code key={k++} className={words ? 'inline rich-w' : 'inline'}>
-          {seams ? codeSeams(m[3]) : m[3]}
+          {seams ? codeSeams(m[3]) : highlight(m[3])}
         </code>,
       );
     } else if (m[4]) {

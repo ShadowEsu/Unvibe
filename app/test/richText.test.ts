@@ -3,9 +3,10 @@ import assert from 'node:assert/strict';
 import { renderToStaticMarkup } from 'react-dom/server';
 import { createElement, Fragment } from 'react';
 import { renderInline, renderSummary, RichText } from '../src/renderer/shared/richText';
+import { plainSyntax } from './plainSyntax';
 
 function markup(text: string, streaming = false): string {
-  return renderToStaticMarkup(createElement(RichText, { text, streaming }));
+  return plainSyntax(renderToStaticMarkup(createElement(RichText, { text, streaming })));
 }
 
 test('rich text renders heading levels without visible markdown markers', () => {
@@ -27,9 +28,18 @@ test('rich text escapes HTML and keeps fenced code literal (in syntax colour spa
   assert.doesNotMatch(html, /<script>/);
   assert.doesNotMatch(html, /<img src=/);
   assert.match(html, /&lt;script&gt;alert\(1\)&lt;\/script&gt;/);
-  const code = /<pre>([\s\S]*)<\/pre>/.exec(html)?.[1]?.replace(/<\/?span[^>]*>/g, '') ?? '';
-  assert.equal(code, '&lt;img src=x onerror=alert(2)&gt;');
-  assert.match(html, /<span class="tk-f">alert<\/span>/);
+  assert.ok(html.includes('<pre>&lt;img src=x onerror=alert(2)&gt;</pre>'), 'the fenced code is escaped and whole');
+});
+
+test('code chips and fenced code colour their tokens (v8): numbers, strings, Types, calls; the text stays escaped and whole', () => {
+  const html = renderToStaticMarkup(createElement(RichText, { text: 'Waits `8_000` ms, then throws `new HttpError(404)` or reads `"<b>"`.\n\n```js\nsave(\'draft\', 300);\n```' }));
+  assert.match(html, /<code class="inline"><span class="tk-n">8_000<\/span><\/code>/);
+  assert.match(html, /<span class="tk-t">HttpError<\/span>/);
+  assert.match(html, /<span class="tk-n">404<\/span>/);
+  assert.match(html, /<code class="inline"><span class="tk-s">&quot;&lt;b&gt;&quot;<\/span><\/code>/);
+  assert.doesNotMatch(html, /<b>/);
+  assert.match(html, /<pre><span class="tk-f">save<\/span>\(<span class="tk-s">&#x27;draft&#x27;<\/span>, <span class="tk-n">300<\/span>\);<\/pre>/);
+  assert.ok(plainSyntax(html).includes('<code class="inline">new HttpError(404)</code>'), 'the chip text is intact');
 });
 
 test('inline code inside a bold list label renders as code, with no raw backticks', () => {
@@ -166,12 +176,12 @@ test('a line with pipes but no matching separator row is not a table', () => {
 
 test('a saved explanation preview shows no raw heading or citation markup (QA 0.1.46 P3)', () => {
   const summary = '## What it does\nRetries `fetch` up to 3 times [[cite:src/lib/retry.ts:1-24]] with **backoff**.';
-  const html = renderToStaticMarkup(createElement(Fragment, null, ...renderSummary(summary)));
+  const html = plainSyntax(renderToStaticMarkup(createElement(Fragment, null, ...renderSummary(summary))));
   assert.doesNotMatch(html, /##|\[\[|cite:|\*\*/);
   assert.match(html, /^What it does Retries <code class="inline">fetch<\/code> up to 3 times <span class="cite"[^>]*>[^<]*retry\.ts[^<]*<\/span> with <strong>backoff<\/strong>\.$/);
 });
 
 test('code keeps its brackets and braces; only prose loses leftover [[…]] and {{…}} (lead review on #348)', () => {
-  const html = renderToStaticMarkup(createElement(Fragment, null, ...renderInline("Pick the column with `df[['a']]` or `{{ name }}` [[junk]] {{x}} here.")));
+  const html = plainSyntax(renderToStaticMarkup(createElement(Fragment, null, ...renderInline("Pick the column with `df[['a']]` or `{{ name }}` [[junk]] {{x}} here."))));
   assert.equal(html, 'Pick the column with <code class="inline">df[[&#x27;a&#x27;]]</code> or <code class="inline">{{ name }}</code>   here.');
 });

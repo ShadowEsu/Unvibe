@@ -45,6 +45,7 @@ import { settings } from './settings';
 import { store } from './store';
 import { cachedAppUsage } from './usage';
 import { createGhostWindow } from './windows';
+import { autoExplainer } from './hoverCardFlow';
 
 /** What the ghost's renderer draws. Only what main decided; nothing from another app's window reaches it. */
 export interface GhostView {
@@ -100,6 +101,8 @@ export interface BubbleDeps {
   explainInstant?: (code: string, sourceApp: string) => void;
   /** Hover card (691): compact card below the selection. Falls back to explainInstant then explainAuto. */
   explainHoverCard?: (code: string, sourceApp: string) => void;
+  /** A new selection began (the hover card closes, Security S-2 L1). */
+  selectionChanged?: () => void;
   /** An explanation is being fetched now. */
   busy: () => boolean;
   /** A press would stop at a limit now (the allowance with `remaining` left, or a trial build's selected-code prompts). */
@@ -218,6 +221,7 @@ function onInput(input: GhostInput): void {
   // click, scroll, new selection or app switch: any of them changes the button's state, which cancels the wait), explain
   // it with no press. A double-click picks one word, never enough to explain, so it never reaches the clipboard (MUST-A2).
   // Outside the editors (select anywhere, ledger 655) the same wait runs with nothing on screen.
+  if (event.e === 'select') deps?.selectionChanged?.();
   if (event.e === 'select' && event.g !== 'double' && (next.state.look === 'ghost' || next.state.look === 'watching') && bubbleStore().state().auto) {
     autoSettleStartedAt = Date.now();
     autoSettle.arm(next.state);
@@ -260,7 +264,7 @@ async function runAuto(armed: GhostState): Promise<void> {
     const hash = createHash('sha256').update(capture.code).digest('hex');
     if (autoGate.after(Date.now(), capture.code, hash) !== 'start') return;
     apply({ look: 'hidden' });
-    (deps.explainHoverCard ?? deps.explainInstant ?? deps.explainAuto)(capture.code, sourceApp);
+    autoExplainer('start', deps)(capture.code, sourceApp);
   } catch {
     /* the button stays; a press still works */
   }
@@ -292,8 +296,9 @@ async function runAnywhere(armed: GhostState & { look: 'watching' }): Promise<vo
     const sourceApp = read.sourceApp ?? (await frontmostApp()) ?? '';
     if (!still()) return;
     apply({ look: 'hidden' });
-    // At a limit the panel shows the limit, once, as a press would; the explanation stops there and nothing is sent.
-    (deps.explainHoverCard ?? deps.explainInstant ?? deps.explainAuto)(read.text, sourceApp);
+    // At a limit the panel shows the limit, once, as a press would; the explanation stops there and nothing is sent
+    // (explainAuto → startReview, never the hover card: Security S-2 M1).
+    autoExplainer(gate, deps)(read.text, sourceApp);
   } catch {
     /* nothing shows; the shortcut still works */
   }

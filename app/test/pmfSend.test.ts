@@ -230,10 +230,10 @@ test('692: signed in, Send goes with the session token, and a 201 or 409 reads t
   }
 });
 
-test('692: a signed-in Send the server refuses (401) goes anonymously; a failure keeps the draft and reads nothing', async () => {
+test('692: a signed-in Send the server refuses (401) goes anonymously and says to sign in again (S-2 I1); a failure keeps the draft and reads nothing', async () => {
   const stale = fakeInstall();
   const result = await sendPmfAnswer(answers, { ...stale.deps, sessionToken: () => 'old', postSignedIn: async () => ({ code: 401, proGranted: false }), refreshPlan: () => assert.fail('no refresh') });
-  assert.equal(result.ok, true);
+  assert.deepEqual(result, { ok: true, installId: 'install123abc', signInAgain: true });
   assert.equal(stale.posts.length, 1);
   const down = fakeInstall();
   let refreshed = 0;

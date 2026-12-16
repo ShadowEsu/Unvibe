@@ -2,6 +2,7 @@ import type { ReactNode, Ref } from 'react';
 import type { SecretFinding } from '../../core/secretFilter';
 import { Icon } from './icons';
 import { firstCodeLine } from './selectionName';
+import { highlight } from '../shared/richText';
 
 /**
  * The code row (Mono, OPTIONS.md "Overlay window and Island"): one 36 px line on the grey fill, the selection's first
@@ -18,12 +19,12 @@ export function CodeRow({ id, code, open, onToggle }: {
   return (
     <section className={`ob-code${open ? ' is-open' : ''}`} aria-label="Selected code context">
       <div className="ob-code__row">
-        <span className="ob-code__line" aria-hidden={open || undefined}>{firstCodeLine(code)}</span>
+        <span className="ob-code__line" aria-hidden={open || undefined}>{highlight(firstCodeLine(code))}</span>
         <button type="button" className="ob-link" aria-expanded={open} aria-controls={id} onClick={onToggle}>
           {open ? 'Show less' : 'Show code'}<Icon name="chevron-right" size={12} className="ob-link__chev" />
         </button>
       </div>
-      <pre id={id} className="ob-code__all" tabIndex={open ? 0 : -1}><code>{code}</code></pre>
+      <pre id={id} className="ob-code__all" tabIndex={open ? 0 : -1}><code>{highlight(code)}</code></pre>
     </section>
   );
 }

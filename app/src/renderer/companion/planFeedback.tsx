@@ -7,7 +7,7 @@ import { EMPTY_PMF_DRAFT, PMF_CONSENT_LINE, PMF_MAX_ANSWER_CHARS, PMF_Q1_OPTIONS
  * window to read the plan again. `onSent` gets the server's `proGranted` for the display only (entitlement stays
  * server-side).
  */
-export function PlanFeedback({ onSent }: { onSent: (proGranted: boolean) => void }) {
+export function PlanFeedback({ onSent }: { onSent: (proGranted: boolean, signInAgain: boolean) => void }) {
   const [draft, setDraft] = useState<PmfDraft>({ ...EMPTY_PMF_DRAFT });
   const [sending, setSending] = useState(false);
   const [error, setError] = useState('');
@@ -16,7 +16,7 @@ export function PlanFeedback({ onSent }: { onSent: (proGranted: boolean) => void
     setError('');
     const result = await window.unvibe.pmfSend(draft);
     setSending(false);
-    if (result.ok) onSent(result.proGranted === true);
+    if (result.ok) onSent(result.proGranted === true, result.signInAgain === true);
     else setError(result.error);
   };
   return (

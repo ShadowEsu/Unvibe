@@ -1,17 +1,23 @@
 /**
- * Hover card (v8, ledger 691 §3.9): a compact card that appears ~300 ms after a selection settles,
- * right below the selected code. Shows summary (streaming) + 2 top bullets + Open/Save.
- * Never steals focus; dismissed on pointer leave + 400 ms, Esc, or selection change.
+ * Hover card (v8, ledger 691 §3.9): with auto mode on, a compact card that appears after a selection settles, right
+ * below the pointer. Shows summary (streaming) + 2 top bullets + Open/Save. Never steals focus; dismissed on pointer
+ * leave + 400 ms, Esc (held globally while it shows), or a new selection; closing it stops its stream.
+ *
+ * Security S-2 on #460: the card takes the same credit as a press (main.ts, hoverCardFlow.startHoverExplain), Open
+ * hands this run to the panel and Save pins the lesson it recorded (neither sends the code again), and every IPC
+ * message must come from the card's own window.
  *
  * BOSS rule (phase 5): no SVG connectors to third-party editors. The hover card uses pills only.
  */
-import { BrowserWindow, ipcMain, screen } from 'electron';
+import { BrowserWindow, globalShortcut, ipcMain, screen } from 'electron';
 import path from 'node:path';
 import { randomUUID } from 'node:crypto';
 import { secureWebPrefs, lockNavigation } from './windows';
 import { settings } from './settings';
 import { initWidget, runReview, type ReviewSession } from './review';
 import type { ExplanationLevel } from '../core/protocol';
+import type { SelectionCredit } from './selectionCredit';
+import { cardAction, closeCardRun } from './hoverCardFlow';
 
 const page = (name: string) => path.join(__dirname, `../renderer/${name}/${name}.html`);
 
@@ -28,10 +34,12 @@ const DISMISS_DELAY = 400;
 let win: BrowserWindow | null = null;
 let session: ReviewSession | null = null;
 let dismissTimer: NodeJS.Timeout | null = null;
-/** Callback injected by main.ts to open the full widget with captured code. */
-let expandFn: ((code: string, sourceApp: string) => void) | null = null;
-/** Callback to save the explanation. */
-let saveFn: ((code: string, sourceApp: string, text: string) => void) | null = null;
+let escapeHeld = false;
+/** The card's run now belongs to the panel (Open): closing the card must not stop it. */
+let handedOver = false;
+/** Injected by main.ts: hand a finished run to the panel, and pin a run's lesson to Saved (pinLesson). */
+let adoptFn: ((run: ReviewSession) => void) | null = null;
+let pinFn: ((cardWin: BrowserWindow, run: ReviewSession) => boolean) | null = null;
 
 // ---------------------------------------------------------------------------
 // Public API
@@ -39,15 +47,15 @@ let saveFn: ((code: string, sourceApp: string, text: string) => void) | null = n
 
 /** Inject callbacks from main.ts. */
 export function registerHoverCard(deps: {
-  expand: (code: string, sourceApp: string) => void;
-  save: (code: string, sourceApp: string, text: string) => void;
+  adopt: (run: ReviewSession) => void;
+  pin: (cardWin: BrowserWindow, run: ReviewSession) => boolean;
 }): void {
-  expandFn = deps.expand;
-  saveFn = deps.save;
+  adoptFn = deps.adopt;
+  pinFn = deps.pin;
 }
 
-/** Show the hover card below the cursor position. */
-export function showHoverCard(code: string, sourceApp: string, cursorX: number, cursorY: number): void {
+/** Show the hover card below the cursor position; `credit` is the selected-code credit the caller already took. */
+export function showHoverCard(code: string, sourceApp: string, cursorX: number, cursorY: number, credit: SelectionCredit): void {
   hideHoverCard();
 
   const display = screen.getDisplayNearestPoint({ x: cursorX, y: cursorY });
@@ -57,7 +65,7 @@ export function showHoverCard(code: string, sourceApp: string, cursorX: number, 
   const h = CARD_MIN_H;
 
   // Position: left-aligned to cursor, below cursor with CARD_GAP
-  let x = Math.max(workArea.x, Math.min(cursorX, workArea.x + workArea.width - w));
+  const x = Math.max(workArea.x, Math.min(cursorX, workArea.x + workArea.width - w));
   let y = cursorY + CARD_GAP;
 
   // Flip above if not enough space below
@@ -96,9 +104,10 @@ export function showHoverCard(code: string, sourceApp: string, cursorX: number, 
 
   lockNavigation(bw);
   win = bw;
+  handedOver = false;
 
   const level: ExplanationLevel = settings().all().defaultExplanationLevel;
-  session = {
+  const run: ReviewSession = {
     reviewId: randomUUID(),
     code,
     sourceApp,
@@ -108,18 +117,24 @@ export function showHoverCard(code: string, sourceApp: string, cursorX: number, 
     suggestFixes: false,
     points: true,
   };
+  // A trial build's credit is refunded by review.ts if this run fails, as for a press.
+  if (credit === 'held') run.selectionCredit = 'held';
+  session = run;
 
-  const onReady = (_e: Electron.IpcMainEvent): void => {
-    if (!win || win.isDestroyed() || !session) return;
-    win.showInactive();
-    initWidget(win, session, { autoStart: true });
-    void runReview(win, session, { level: session.level });
+  const onReady = (e: Electron.IpcMainEvent): void => {
+    if (win !== bw || bw.isDestroyed() || session !== run || e.sender !== bw.webContents) return;
+    bw.showInactive();
+    holdEscape(true);
+    initWidget(bw, run, { autoStart: true });
+    void runReview(bw, run, { level: run.level });
   };
-  ipcMain.once('hoverCard:ready', onReady);
+  ipcMain.on('hoverCard:ready', onReady);
 
   bw.on('closed', () => {
     ipcMain.removeListener('hoverCard:ready', onReady);
     if (win === bw) {
+      closeCardRun(session, handedOver);
+      holdEscape(false);
       win = null;
       session = null;
     }
@@ -129,13 +144,15 @@ export function showHoverCard(code: string, sourceApp: string, cursorX: number, 
   void bw.loadFile(page('hoverCard'));
 }
 
-/** Hide and destroy the hover card. */
+/** Hide and destroy the hover card; its stream stops unless the panel took the run over. */
 export function hideHoverCard(): void {
   clearDismissTimer();
-  if (!win || win.isDestroyed()) { win = null; session = null; return; }
-  win.destroy();
+  holdEscape(false);
+  closeCardRun(session, handedOver);
+  const closing = win;
   win = null;
   session = null;
+  if (closing && !closing.isDestroyed()) closing.destroy();
 }
 
 /** Is the hover card visible? */
@@ -144,7 +161,7 @@ export function isHoverCardVisible(): boolean {
 }
 
 /** Resize the card height to fit content. */
-export function fitHoverCardHeight(contentHeight: number): void {
+function fitHoverCardHeight(contentHeight: number): void {
   if (!win || win.isDestroyed()) return;
   const h = Math.max(CARD_MIN_H, Math.min(CARD_MAX_H, Math.ceil(contentHeight)));
   const [w] = win.getSize();
@@ -152,43 +169,50 @@ export function fitHoverCardHeight(contentHeight: number): void {
 }
 
 /** Start the auto-dismiss timer (pointer left card area). */
-export function startDismissTimer(): void {
+function startDismissTimer(): void {
   clearDismissTimer();
   dismissTimer = setTimeout(() => hideHoverCard(), DISMISS_DELAY);
 }
 
 /** Cancel the auto-dismiss timer (pointer re-entered card area). */
-export function clearDismissTimer(): void {
+function clearDismissTimer(): void {
   if (dismissTimer) { clearTimeout(dismissTimer); dismissTimer = null; }
 }
 
-/** "Open" button: expand to the full panel and close the card. */
-export function expandHoverToWidget(): void {
-  if (!session || !expandFn) return;
-  const code = session.code ?? '';
-  const sourceApp = session.sourceApp ?? '';
-  hideHoverCard();
-  expandFn(code, sourceApp);
-}
-
-/** "Save" button: save the explanation. */
-export function saveHoverResult(): void {
-  if (!session || !saveFn || !win || win.isDestroyed()) return;
-  // The renderer sends the current text back via IPC
-  win.webContents.send('hoverCard:requestText');
+/** Esc closes the card while it shows, held only then (the card never takes focus, so its own keydown can't). */
+function holdEscape(on: boolean): void {
+  if (on && !escapeHeld) {
+    try {
+      escapeHeld = globalShortcut.register('Escape', () => hideHoverCard());
+    } catch {
+      escapeHeld = false;
+    }
+  } else if (!on && escapeHeld) {
+    globalShortcut.unregister('Escape');
+    escapeHeld = false;
+  }
 }
 
 // ---------------------------------------------------------------------------
-// IPC handlers (registered once at import time)
+// IPC handlers (registered once at import time); each only from the card's own window (Security S-2 L2).
 // ---------------------------------------------------------------------------
 
-ipcMain.on('hoverCard:ready', () => { /* handled by onReady above */ });
-ipcMain.on('hoverCard:dismiss', () => hideHoverCard());
-ipcMain.on('hoverCard:open', () => expandHoverToWidget());
-ipcMain.on('hoverCard:save', (_e, text: string) => {
-  if (session && saveFn) saveFn(session.code ?? '', session.sourceApp ?? '', text);
-  hideHoverCard();
+const fromCard = (e: Electron.IpcMainEvent): boolean => Boolean(win && !win.isDestroyed() && e.sender === win.webContents);
+
+ipcMain.on('hoverCard:dismiss', (e) => { if (fromCard(e)) hideHoverCard(); });
+ipcMain.on('hoverCard:open', (e) => {
+  if (!fromCard(e) || !adoptFn) return;
+  const adopt = adoptFn;
+  if (cardAction('open', session, { pin: () => false, adopt: (run) => { handedOver = true; adopt(run); } })) hideHoverCard();
 });
-ipcMain.on('hoverCard:fitHeight', (_e, height: number) => fitHoverCardHeight(height));
-ipcMain.on('hoverCard:pointerEnter', () => clearDismissTimer());
-ipcMain.on('hoverCard:pointerLeave', () => startDismissTimer());
+ipcMain.on('hoverCard:save', (e) => {
+  if (!fromCard(e) || !pinFn || !win) return;
+  const pin = pinFn;
+  const cardWin = win;
+  if (cardAction('save', session, { pin: (run) => pin(cardWin, run), adopt: () => undefined })) hideHoverCard();
+});
+ipcMain.on('hoverCard:fitHeight', (e, height: unknown) => {
+  if (fromCard(e) && typeof height === 'number' && Number.isFinite(height)) fitHoverCardHeight(height);
+});
+ipcMain.on('hoverCard:pointerEnter', (e) => { if (fromCard(e)) clearDismissTimer(); });
+ipcMain.on('hoverCard:pointerLeave', (e) => { if (fromCard(e)) startDismissTimer(); });

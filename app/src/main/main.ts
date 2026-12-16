@@ -147,7 +147,8 @@ import { isProPlan } from '../core/plan';
 import { tableFitLine } from '../core/tableFit';
 import { refreshBubble, registerBubble } from './bubble';
 import { showInstantPanel, hideInstantPanel, expandInstantToWidget, fitInstantHeight, registerInstantPanel } from './instantPanel';
-import { showHoverCard, registerHoverCard } from './hoverCard';
+import { hideHoverCard, showHoverCard, registerHoverCard } from './hoverCard';
+import { startHoverExplain } from './hoverCardFlow';
 
 function osUserName(): string {
   try {
@@ -372,6 +373,25 @@ function beginCapture(
   const start = Boolean(code) && !session.awaitingConfirm;
   initWidget(win, session, { autoStart: start });
   if (start) void runReview(win, session, { level: session.level });
+}
+
+/** A finished hover-card run the panel shows once it is ready (Open, Security S-2 M2). */
+let cardRunToShow: ReviewSession | null = null;
+
+/** Open on the hover card: the panel takes over the run that already streamed; nothing is sent again. */
+function adoptCardRun(run: ReviewSession): void {
+  panelSession?.abort?.abort();
+  const { win } = openPanel();
+  panelSession = run;
+  cardRunToShow = run;
+  if (panelReady) showCardRun(win, run);
+}
+
+function showCardRun(win: BrowserWindow, run: ReviewSession): void {
+  cardRunToShow = null;
+  initWidget(win, run, { autoStart: false });
+  win.webContents.send('review:event', { type: 'token', text: run.explanationText ?? '' });
+  win.webContents.send('review:event', { type: 'done', mock: false, short: true });
 }
 
 const MAX_PICK_BYTES = 200_000;
@@ -1007,6 +1027,10 @@ app.whenReady().then(() => {
     panelReady = true;
     const session = panelSession;
     if (!session) return;
+    if (cardRunToShow === session) {
+      showCardRun(win, session);
+      return;
+    }
     const start = Boolean(session.code) && !session.awaitingConfirm;
     initWidget(win, session, { autoStart: start });
     if (start) void runReview(win, session, { level: session.level });
@@ -1473,11 +1497,17 @@ app.whenReady().then(() => {
     explainAuto: (code, sourceApp) => void startReview({ captured: { code, sourceApp }, suggestFixes: true, points: true }),
     // Instant explain (680): slim top-of-screen panel instead of the full side panel.
     explainInstant: (code, sourceApp) => showInstantPanel(code, sourceApp),
-    // Hover card (691): compact card below the selection. Cursor position captured at call time.
+    // Hover card (691): compact card below the selection, cursor position captured at call time. It takes a trial
+    // build's selected-code credit as a press does; with none left, nothing shows or is sent (Security S-2 M1).
     explainHoverCard: (code, sourceApp) => {
       const cursor = screen.getCursorScreenPoint();
-      showHoverCard(code, sourceApp, cursor.x, cursor.y);
+      startHoverExplain(code, sourceApp, {
+        takeCredit: () => takeSelectionCredit(),
+        show: (c, app, credit) => showHoverCard(c, app, cursor.x, cursor.y, credit),
+      });
     },
+    // A new selection closes the card (Security S-2 L1).
+    selectionChanged: () => hideHoverCard(),
     // Also busy while the open panel waits for the person: a link's Explain or the secret check's question (SHOULD-384b).
     busy: () => explanationInFlight() || Boolean(currentWidget()?.isVisible() && (panelSession?.awaitingConfirm || panelSession?.secretQuestion)),
     // The limits a press stops at: the explanation allowance (startReview) and a trial build's selected-code prompts.
@@ -1492,16 +1522,10 @@ app.whenReady().then(() => {
   });
   ipcMain.on('instant:dismiss', () => hideInstantPanel());
   ipcMain.on('instant:expand', () => expandInstantToWidget());
-  ipcMain.on('instant:fitHeight', (_e, height: number) => fitInstantHeight(height));
+  ipcMain.on('instant:fitHeight', (_e, height: unknown) => { if (typeof height === 'number' && Number.isFinite(height)) fitInstantHeight(height); });
 
-  // --- hover card (691) ---
-  registerHoverCard({
-    expand: (code, sourceApp) => void startReview({ captured: { code, sourceApp }, suggestFixes: true, points: true }),
-    save: (code, sourceApp, _text) => {
-      // Save the explanation to the saved tab (same path as widget:saveLesson)
-      void startReview({ captured: { code, sourceApp }, suggestFixes: true, points: true });
-    },
-  });
+  // --- hover card (691): Open and Save act on the card's finished run; neither sends the code again (S-2 M2) ---
+  registerHoverCard({ adopt: adoptCardRun, pin: (cardWin, run) => pinLesson(cardWin, run, true) });
 
   // --- settings ---
   ipcMain.handle('settings:get', () => settings().all());

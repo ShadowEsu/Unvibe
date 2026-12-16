@@ -1,5 +1,5 @@
 import type { ReactNode } from 'react';
-import { renderInline, renderRich, wrapWords, type WordCounter } from './richText';
+import { highlight, renderInline, renderRich, wrapWords, type WordCounter } from './richText';
 
 const UNSURE = 'Not sure:';
 const POINT = /^[ \t]*- /;
@@ -163,7 +163,7 @@ function pointNodes(point: string, key: boolean, open: boolean, words?: WordCoun
     const code = part.slice(1, -1);
     out.push(
       <code key={`c${i}`} className={words ? 'inline rich-w' : 'inline'} title={key && i === 1 && !parts[0] ? code : undefined}>
-        {code}
+        {highlight(code)}
       </code>,
     );
   });

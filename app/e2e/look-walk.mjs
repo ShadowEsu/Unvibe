@@ -80,8 +80,9 @@ const STORE = {
   loginPromptAsked: true,
   events: [{
     id: 'look-walk-debounce', ts: '2026-11-27T15:35:36.119Z', eventType: 'explanation_completed', localDate: '2026-11-27',
-    timezone: 'America/Los_Angeles', scope: 'selection', level: 'intermediate', outcome: 'understood', lines: 7,
-    language: 'javascript', sourceApp: 'Code', code: DEBOUNCE, concept: 'trailing-edge debounce', conceptLabel: 'Trailing-edge debounce',
+    timezone: 'America/Los_Angeles', scope: 'selection', level: 'intermediate', outcome: 'understood', lines: 9,
+    // Round 4: one line with a string, a number and a call, so the lesson shot shows every syntax colour.
+    language: 'javascript', sourceApp: 'Code', code: `${DEBOUNCE}\n\nconst saveSoon = debounce(() => save('draft'), 300);`, concept: 'trailing-edge debounce', conceptLabel: 'Trailing-edge debounce',
     answeredOn: [], project: 'sample-app', file: 'src/lib/debounce.js',
     explanation: "Turns a burst of calls into one call to `fn`, `wait` ms after the last.\nRisk: Low risk, 1 thing to watch.\n\n## What it does\n- L2 `let timer` lives in the closure, so every call sees it\n- L4 `clearTimeout(timer)` cancels the call that was waiting\n- L5 `setTimeout` schedules a new one `wait` ms out\n\n## Watch out\n- L5 Only the last call's arguments reach `fn`\n\n## Concepts\n- L1-7 Debounce: wait for a pause, then run once",
   }],

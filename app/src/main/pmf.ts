@@ -53,7 +53,9 @@ export interface PmfCardState {
 
 /** A failure names the flagged answer for a secret block; `retry` marks a network failure. */
 export type PmfSendResult =
-  | { ok: true; installId: string; proGranted?: boolean }
+  // signInAgain: the session token was refused (401), so the answer went in without the account and Pro wasn't
+  // unlocked; Plan says "Sign in again to unlock Pro" (Security S-2 I1).
+  | { ok: true; installId: string; proGranted?: boolean; signInAgain?: true }
   | { ok: false; error: string; field?: PmfTextKey; retry?: true };
 
 export const PMF_SEND_FAILED = 'Could not send. Your answers are still here, so you can try again.';
@@ -125,7 +127,7 @@ export async function sendPmfAnswer(input: unknown, deps: PmfDeps): Promise<PmfS
   if (code === 201 || code === 409) {
     deps.saveDraft({ ...EMPTY_PMF_DRAFT });
     deps.setStatus('sent');
-    if (!signedIn) return { ok: true, installId: deps.installId() };
+    if (!signedIn) return token && deps.postSignedIn ? { ok: true, installId: deps.installId(), signInAgain: true } : { ok: true, installId: deps.installId() };
     deps.refreshPlan?.();
     return { ok: true, installId: deps.installId(), proGranted };
   }

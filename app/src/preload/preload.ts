@@ -109,7 +109,7 @@ const api = {
   pmfState: (): Promise<{ show: boolean; draft: PmfDraft }> => ipcRenderer.invoke('pmf:state'),
   pmfSaveDraft: (draft: PmfDraft) => ipcRenderer.send('pmf:draft', draft),
   pmfDismiss: (): Promise<{ ok: boolean; error?: string }> => ipcRenderer.invoke('pmf:dismiss'),
-  pmfSend: (draft: PmfDraft): Promise<{ ok: true; installId: string; proGranted?: boolean } | { ok: false; error: string; field?: PmfTextKey; retry?: true }> => ipcRenderer.invoke('pmf:send', draft),
+  pmfSend: (draft: PmfDraft): Promise<{ ok: true; installId: string; proGranted?: boolean; signInAgain?: true } | { ok: false; error: string; field?: PmfTextKey; retry?: true }> => ipcRenderer.invoke('pmf:send', draft),
   onShowPage: (cb: (page: string) => void) => {
     const listener = (_event: Electron.IpcRendererEvent, page: string) => cb(page);
     ipcRenderer.on('companion:showPage', listener);
@@ -198,15 +198,11 @@ const api = {
   hoverCardReady: () => ipcRenderer.send('hoverCard:ready'),
   hoverCardDismiss: () => ipcRenderer.send('hoverCard:dismiss'),
   hoverCardOpen: () => ipcRenderer.send('hoverCard:open'),
-  hoverCardSave: (text: string) => ipcRenderer.send('hoverCard:save', text),
+  // Save pins the lesson main already recorded from the card's run; the renderer sends no text (Security S-2 M2).
+  hoverCardSave: () => ipcRenderer.send('hoverCard:save'),
   hoverCardFitHeight: (height: number) => ipcRenderer.send('hoverCard:fitHeight', height),
   hoverCardPointerEnter: () => ipcRenderer.send('hoverCard:pointerEnter'),
   hoverCardPointerLeave: () => ipcRenderer.send('hoverCard:pointerLeave'),
-  onHoverCardRequestText: (cb: () => void) => {
-    const listener = () => cb();
-    ipcRenderer.on('hoverCard:requestText', listener);
-    return () => ipcRenderer.removeListener('hoverCard:requestText', listener);
-  },
 
   // permissions
   accessibility: () => ipcRenderer.invoke('perms:accessibility'),

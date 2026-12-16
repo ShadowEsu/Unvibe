@@ -999,7 +999,10 @@ function PlanUsageBoard({ compact = false, signedIn, onSignedIn }: {
       return;
     }
     setOverview(result.data.overview);
-    if (result.data.feedbackProGranted === true) setFeedbackPro(true);
+    // The overview decides: off Pro, the "unlocked with your feedback" line goes (Security S-2 I2); a Pro overview keeps
+    // a grant this session's survey reply showed (welcome-trial accounts).
+    if (!isProPlan(result.data.overview.subscription.plan)) setFeedbackPro(false);
+    else if (result.data.feedbackProGranted === true) setFeedbackPro(true);
     setMessage('');
   };
   useEffect(() => {
@@ -1053,7 +1056,7 @@ function PlanUsageBoard({ compact = false, signedIn, onSignedIn }: {
             <p>200 explanations a month, git diffs and nearby files.</p>
             {signedIn
               ? feedbackOpen
-                ? <PlanFeedback onSent={(granted) => { setFeedbackOpen(false); if (granted) setFeedbackPro(true); void load(); }} />
+                ? <PlanFeedback onSent={(granted, signInAgain) => { setFeedbackOpen(false); if (granted) setFeedbackPro(true); void load().then(() => { if (signInAgain) setMessage('Your sign-in has expired, so your answers were sent without your account. Sign in again to unlock Pro.'); }); }} />
                 : <button type="button" className="m-btn m-btn--filled primary-btn" onClick={() => setFeedbackOpen(true)}>Share feedback</button>
               : <p>Feedback unlocks Pro after you sign in.</p>}
           </article>

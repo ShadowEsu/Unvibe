@@ -66,7 +66,8 @@ function App() {
     return () => window.removeEventListener('keydown', handler);
   }, []);
 
-  // IPC: review events from main process (same channel as widget)
+  // IPC: review events from main process (same channel as widget). Registered once: a listener per phase change
+  // would add every token again.
   useEffect(() => {
     const handler = (ev: unknown) => {
       const e = ev as { type?: string; text?: string; message?: string };
@@ -78,21 +79,20 @@ function App() {
       } else if (e.type === 'error') {
         setError(e.message ?? 'Could not explain this.');
         setPhase('error');
+      } else if (e.type === 'blocked' || e.type === 'consent') {
+        // Security S-2 L1: the secret check stopped this selection; nothing was sent.
+        setError('This selection looks like it holds a secret, so nothing was sent.');
+        setPhase('error');
+      } else if (e.type === 'aiConsent') {
+        setError('Unvibe needs your OK before it sends code. Press the shortcut to answer in the panel.');
+        setPhase('error');
       } else if (e.type === 'status') {
-        if (phase === 'idle') setPhase('thinking');
+        setPhase(prev => (prev === 'idle' ? 'thinking' : prev));
       }
     };
     window.unvibe.onReviewEvent(handler);
     // No cleanup available for onReviewEvent (it doesn't return unsubscribe in all windows)
-  }, [phase]);
-
-  // Handle save text request from main
-  useEffect(() => {
-    const unsub = window.unvibe.onHoverCardRequestText(() => {
-      window.unvibe.hoverCardSave(text);
-    });
-    return () => { unsub(); };
-  }, [text]);
+  }, []);
 
   // Tell main we're ready
   useEffect(() => {
@@ -132,10 +132,10 @@ function App() {
         </div>
       )}
 
-      {(phase === 'done' || bullets.length > 0) && (
+      {phase === 'done' && (
         <div className="hc-actions">
           <button className="hc-btn primary" onClick={() => window.unvibe.hoverCardOpen()}>Open</button>
-          <button className="hc-btn" onClick={() => window.unvibe.hoverCardSave(text)}>Save</button>
+          <button className="hc-btn" onClick={() => window.unvibe.hoverCardSave()}>Save</button>
         </div>
       )}
 
