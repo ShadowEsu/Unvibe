@@ -36,7 +36,7 @@ test('the card says Pro unlocks free with feedback, and its button only opens Pl
   const html = renderToStaticMarkup(card);
   assert.match(html, /Explaining a change is part of Pro/);
   assert.match(html, /The brief stays free/);
-  assert.match(html, /Pro unlocks free when you share feedback/);
+  assert.match(html, /Pro unlocks free when you sign in and share feedback/);
   assert.doesNotMatch(html, /Buy|\$|checkout|Stripe|subscription|opens soon/i);
   const button = cardButton(card);
   assert.equal(button.label, 'Open Plan');

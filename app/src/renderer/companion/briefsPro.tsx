@@ -20,7 +20,7 @@ export function BriefsProCard({ onPlan }: { onPlan: () => void }) {
       <h2>Explaining a change is part of Pro</h2>
       <p>
         The brief stays free and is built on this {deviceName}. Explain the change and Understand the brief send the
-        git diff to AI for a full explanation, and come with Unvibe Pro. Pro unlocks free when you share feedback.
+        git diff to AI for a full explanation, and come with Unvibe Pro. Pro unlocks free when you sign in and share feedback.
       </p>
       <button type="button" className="primary-btn" onClick={onPlan}>Open Plan</button>
     </section>

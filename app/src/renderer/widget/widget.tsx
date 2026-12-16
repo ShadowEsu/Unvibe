@@ -7,7 +7,7 @@ import { configureTones, playTone } from '../shared/tones';
 import { renderRich } from '../shared/richText';
 import { ShortAnswer } from '../shared/shortAnswer';
 import { linesLabel } from '../../core/linesLabel';
-import { limitOfferCopy, proForFeedbackLine } from '../shared/limitOffer';
+import { limitOfferCopy, PRO_FOR_FEEDBACK_LINE } from '../shared/limitOffer';
 import { shortcutCaps } from '../shared/prettyShortcut';
 import { isMac, isWindows, reviewKeyHint, voiceHowTo } from '../shared/platform';
 import { selectionSource, selectionTitle } from '../shared/languageName';
@@ -878,7 +878,7 @@ function Widget() {
           <div className="ob-state" role="alert">
             <ProblemHead title={outOfExplanations && offer ? offer.title : proGate ? 'Pro feature' : "Couldn't explain that"} />
             <p className="ob-sub">{s.error}</p>
-            {proGate && !outOfExplanations ? <p className="ob-sub">{proForFeedbackLine(usage?.plan)}</p> : null}
+            {proGate && !outOfExplanations ? <p className="ob-sub">{PRO_FOR_FEEDBACK_LINE}</p> : null}
             <div className="ob-actions">
               {outOfExplanations || proGate ? (
                 <>

@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import { limitOfferCopy, proForFeedbackLine } from '../src/renderer/shared/limitOffer';
+import { limitOfferCopy, PRO_FOR_FEEDBACK_LINE } from '../src/renderer/shared/limitOffer';
 import { refillDate } from '../src/renderer/shared/planStatus';
 
 const usage = { used: 30, limit: 30, resetsAt: '2026-09-01T00:00:00.000Z' };
@@ -11,10 +11,10 @@ test('Free, trial and local pause the session and say how Pro unlocks with feedb
     const copy = limitOfferCopy(plan, usage);
     assert.equal(copy.title, 'Session paused', String(plan));
     assert.equal(copy.paused, true, String(plan));
-    assert.ok(copy.body.endsWith(proForFeedbackLine(plan)), String(plan));
+    assert.ok(copy.body.endsWith(PRO_FOR_FEEDBACK_LINE), String(plan));
   }
   assert.equal(limitOfferCopy('free', usage).primary, 'Share feedback');
-  assert.match(proForFeedbackLine('trial'), /sign in/);
+  assert.equal(PRO_FOR_FEEDBACK_LINE, 'Pro unlocks free when you sign in and share feedback.');
 });
 
 test('Pro says when it refills and sells nothing', () => {

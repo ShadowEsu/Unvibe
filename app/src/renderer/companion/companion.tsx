@@ -1026,7 +1026,7 @@ function PlanUsageBoard({ compact = false, signedIn, onSignedIn }: {
           <div>
             <div className="eyebrow">Plan & usage</div>
             <h1><InkTitle text="Unvibe is free for everyone." /></h1>
-            <p>Pro unlocks free when you share feedback.</p>
+            <p>Pro unlocks free when you sign in and share feedback.</p>
           </div>
         </div>
       )}
@@ -1139,12 +1139,12 @@ function WhatsNewBanner({ onPlan }: { onPlan: () => void }) {
     <div className="whats-new" role="region" aria-label="What's new in 0.1.58">
       <div className="whats-new__content">
         <strong>Unvibe is free for everyone</strong>
-        <p>Pro unlocks free when you share feedback.</p>
+        <p>Pro unlocks free when you sign in and share feedback.</p>
         <ul>
           <li>A cleaner look: flat surfaces, one purple, and code in full colour.</li>
           <li>Answers start with a one-line summary and a risk level, then short points grouped as What it does, Watch out, Fix and Concepts.</li>
           <li>Each point shows the line it talks about.</li>
-          <li>Select code and a small card shows the summary and the two points that matter most.</li>
+          <li>With Explain automatically when I select code on, the explanation opens as a small card by your pointer.</li>
         </ul>
       </div>
       <div className="whats-new__actions">

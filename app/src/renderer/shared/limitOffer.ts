@@ -10,10 +10,8 @@ export interface LimitOfferCopy {
   paused: boolean;
 }
 
-/** How Pro unlocks (692): signed in, feedback on Plan unlocks it; signed out (trial or local), after signing in. */
-export function proForFeedbackLine(plan: string | undefined): string {
-  return plan === 'free' ? 'Pro unlocks free when you share feedback on Plan.' : 'Pro unlocks free when you sign in and share feedback on Plan.';
-}
+/** How Pro unlocks (692), the same words on every Pro line (Security S-2: each one says "sign in"). */
+export const PRO_FOR_FEEDBACK_LINE = 'Pro unlocks free when you sign in and share feedback.';
 
 /**
  * Unvibe is free for everyone and sells nothing (692), so a used-up Free allowance says when it comes back
@@ -35,7 +33,7 @@ export function limitOfferCopy(plan: string | undefined, usage: { used: number; 
     : plan === 'trial' ? 'The free explanations on this computer don\'t refill. Sign in to keep going on the Free plan, which refills every month. ' : '';
   return {
     title: 'Session paused',
-    body: `${when}${proForFeedbackLine(plan)}`,
+    body: `${when}${PRO_FOR_FEEDBACK_LINE}`,
     primary: plan === 'free' ? 'Share feedback' : 'Open Plan',
     paused: true,
   };
