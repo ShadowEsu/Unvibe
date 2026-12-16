@@ -40,8 +40,10 @@ export default function AccessibilityHelpPage() {
       <section className="verify" aria-labelledby="why-title">
         <h2 id="why-title">What it&apos;s for</h2>
         <p>
-          In the app&apos;s words: Unvibe uses it &ldquo;only to copy the code you selected when you press Control+U, then sends that code
-          to Anthropic (Claude) through Unvibe to explain it. It never reads your keystrokes or your screen.&rdquo;
+          In the app&apos;s words: Unvibe uses it &ldquo;only to copy what you selected when you press Control+U or the Unvibe
+          button and, if you turn on Explain automatically, to read what you select in other apps and check on your computer
+          whether it&apos;s code. What you select is sent to Anthropic (Claude) through Unvibe only when you press, or when
+          Explain automatically finds code. It never reads your keystrokes or your screen.&rdquo;
         </p>
       </section>
 

@@ -20,7 +20,8 @@ const PATH = "/vs/ask-your-ai";
  * The day we last read every other product's own pages for this page (Pacific). The source note shows it; change it only
  * after re-reading every SOURCES page, and re-check each sentence that cites one (competitor-pages skill: every fact
  * about another product comes from its own public page, with an "as of" date).
- * Evidence: agents/unvibe-content/vs-ai/competitor-facts.md (quotes, URLs, the date).
+ * Evidence: agents/unvibe-content/vs-ai/competitor-facts.md (quotes, URLs, the date), and for ChatGPT's desktop app
+ * and appshots agents/unvibe-content/vs-chatgpt/competitor-facts.md.
  */
 const CHECKED = "28 Nov 2026";
 
@@ -50,6 +51,8 @@ const SOURCES = [
     links: [
       { label: "using ChatGPT", href: "https://learn.chatgpt.com/docs/use-chatgpt" },
       { label: "code blocks", href: "https://help.openai.com/en/articles/20001246-working-with-writing-blocks-and-code-blocks-in-chatgpt" },
+      { label: "desktop app", href: "https://help.openai.com/en/articles/20001276-moving-to-the-new-chatgpt-desktop-app" },
+      { label: "appshots", href: "https://learn.chatgpt.com/docs/appshots" },
       { label: "work with apps on macOS", href: "https://help.openai.com/en/articles/10119604-work-with-apps-on-macos" },
       { label: "browser extension", href: "https://learn.chatgpt.com/docs/chrome-extension" },
       { label: "study mode", href: "https://help.openai.com/en/articles/11780217-using-study-mode-in-chatgpt" },
@@ -165,8 +168,9 @@ export default async function VsAskYourAiPage() {
             <>
               Each works in the editors, terminals, chat apps or websites it supports. GitHub Copilot, for example,
               works in VS Code, Visual Studio, JetBrains IDEs, Xcode and other editors, and in its own CLI and apps.
-              Some reach further. ChatGPT Classic for macOS can read code you select in editors such as VS Code and
-              Xcode and in Terminal, and its browser extension brings text you highlight on a web page into a chat.
+              Some reach further. ChatGPT&apos;s desktop app on macOS and Windows can send the front app window to a chat
+              as an appshot, ChatGPT Classic for macOS can read code you select in editors such as VS Code and Xcode and
+              in Terminal, and ChatGPT&apos;s browser extension brings text you highlight on a web page into a chat.
               Copilot Chat is available from any page on GitHub, and Claude Code sees the code you highlight in VS
               Code.
             </>

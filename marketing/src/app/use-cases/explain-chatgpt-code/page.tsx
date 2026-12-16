@@ -132,7 +132,7 @@ export default async function ExplainChatgptCodePage() {
           Unvibe&apos;s explanation sits beside the code wherever you selected it, at the depth you chose, is saved to
           your Library, and Test me can check that you got it. It still works a week later, after you have pasted the
           code into your project and changed it. More in{" "}
-          <Link className="paper-text-link" href="/vs/ask-your-ai">Unvibe vs. asking your AI</Link>.
+          <Link className="paper-text-link" href="/vs/chatgpt">Unvibe vs ChatGPT</Link>.
         </p>
         <p>
           Once the code is in a project, Briefs list what changed in your working tree, staged files, the latest commit

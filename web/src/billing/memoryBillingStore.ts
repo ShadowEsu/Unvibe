@@ -44,6 +44,7 @@ interface MemoryBillingData {
   webhooks: Map<string, { status: 'processing' | 'completed' | 'failed'; claimedAt: number }>;
   audits: Array<{ userId: string | null; workspaceId: string | null; action: string; metadata: Record<string, unknown>; at: string }>;
   usageEvents: MemoryUsageEvent[];
+  feedbackGrants: Set<string>;
 }
 
 function membershipKey(workspaceId: string, userId: string): string {
@@ -101,6 +102,7 @@ export class MemoryBillingStore implements BillingStore {
       webhooks: new Map(),
       audits: [],
       usageEvents: [],
+      feedbackGrants: new Set(),
     };
     this.data = global.__uncodeBillingData;
   }
@@ -140,20 +142,22 @@ export class MemoryBillingStore implements BillingStore {
   async overview(userId: string, workspaceId?: string): Promise<BillingOverview> {
     const workspace = await this.requireAccess(userId, workspaceId);
     const subscription = this.data.subscriptions.get(workspace.id) ?? defaultSubscription(workspace.id);
-    const plan = effectivePlan(
+    let plan = effectivePlan(
       subscription.plan,
       subscription.status,
       subscription.gracePeriodEndsAt,
       this.now(),
       subscription.currentPeriodEnd,
     );
+    const feedbackProGranted = plan === 'free' && this.data.feedbackGrants.has(userId);
+    if (feedbackProGranted) plan = 'pro';
     const { startsAt, resetsAt } = monthWindow(this.now());
     const occupiedSeats = [...this.data.memberships.keys()].filter((key) => key.startsWith(`${workspace.id}:`)).length;
     const pendingInvitations = [...this.data.invitations.values()].filter((invite) => invite.workspaceId === workspace.id && invite.status === 'pending' && new Date(invite.expiresAt) > this.now()).length;
     const kinds: UsageKind[] = ['ai_explanation', 'project_question', 'indexed_project', 'dictionary_item', 'saved_item'];
     return {
       workspace,
-      subscription: { ...subscription, plan },
+      subscription: { ...subscription, plan, ...(feedbackProGranted ? { status: 'active' as const } : {}) },
       usage: kinds.map((kind) => {
         const used = this.data.usage.get(usageKey(workspace.id, kind, startsAt)) ?? 0;
         const limit = planLimit(plan, kind, subscription.seats);
@@ -164,6 +168,7 @@ export class MemoryBillingStore implements BillingStore {
       minimumBillableSeats: workspace.type === 'team' ? minimumSeatsForUsage(occupiedSeats, pendingInvitations) : 1,
       canManageBilling: canManageBilling(workspace.role),
       canManageMembers: canManageMembers(workspace.role),
+      feedbackProGranted,
     };
   }
 
@@ -471,5 +476,13 @@ export class MemoryBillingStore implements BillingStore {
     const proUntil = (earlier > now ? earlier : now).toISOString();
     this.data.subscriptions.set(workspace.id, { ...current, currentPeriodEnd: proUntil });
     return { paidUntouched: false, moved: proUntil !== end.toISOString(), proUntil };
+  }
+
+  async grantFeedbackPro(userId: string): Promise<void> {
+    this.data.feedbackGrants.add(userId);
+  }
+
+  async hasFeedbackProGrant(userId: string): Promise<boolean> {
+    return this.data.feedbackGrants.has(userId);
   }
 }

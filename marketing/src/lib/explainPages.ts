@@ -2623,6 +2623,161 @@ uploads/*
       "`!` can't bring back a file whose folder is left out, because git never looks inside that folder. With `logs/` and then `!logs/keep.txt`, `git status` still didn't list `logs/keep.txt`. Writing `logs/*` leaves out the folder's contents instead of the folder, and then `!logs/keep.txt` worked.",
   },
   {
+    id: "sql-foreign-key",
+    fileName: "nightly-import.txt",
+    sampleIsOutput: true,
+    published: "2026-11-29",
+    heading: "SQL foreign key errors",
+    title: "SQL: violates foreign key constraint, explained",
+    related: ["sql", "sql-joins", "prisma-schema", "supabase-rls"],
+    lead: "Paste a SQL foreign key error, such as violates foreign key constraint, and Vibe explains it in plain English: which row points at something missing, which table must fill first and why dropping the key backfires.",
+    description:
+      "Paste a SQL foreign key constraint error and get it explained in plain English. The sample is a nightly CSV import that loads orders before customers.",
+    sampleSummary: "What PostgreSQL 19 printed for a nightly import script that copied orders.csv into orders before customers.csv into customers: each line as psql read it, the foreign key error, and the counts after the script carried on. Nothing is left out.",
+    sample: `$ psql -a -f import.sql
+-- nightly import from the shop's CSV exports
+\\copy orders FROM 'orders.csv' WITH (FORMAT csv, HEADER)
+psql:import.sql:2: ERROR:  insert or update on table "orders" violates foreign key constraint "orders_customer_id_fkey"
+DETAIL:  Key (customer_id)=(1) is not present in table "customers".
+\\copy customers FROM 'customers.csv' WITH (FORMAT csv, HEADER)
+COPY 3
+SELECT (SELECT COUNT(*) FROM customers) AS customers, (SELECT COUNT(*) FROM orders) AS orders;
+ customers | orders 
+-----------+--------
+         3 |      0
+(1 row)`,
+    shows: [
+      {
+        concept: "the message",
+        text: "`violates foreign key constraint \"orders_customer_id_fkey\"` means an order named a customer the database doesn't have: `Key (customer_id)=(1) is not present in table \"customers\"`. The whole orders copy was rejected, then psql went on, loaded customers and ended with 3 customers and 0 orders.",
+      },
+      {
+        concept: "load order",
+        text: "When the orders were copied, the customers table was still empty: a count right after the tables were recreated showed 0 customers. So the very first order, for customer 1, failed its check.",
+      },
+      {
+        concept: "the fix that worked",
+        text: "Loading the parent table first fixed it. With customers.csv copied before orders.csv, both `COPY 3` lines ran and the counts came out 3 and 3.",
+      },
+      {
+        concept: "deleting a parent",
+        text: "The key guards deletes as well. Deleting customer cho while order 102 still points at her stopped with `Key (id)=(3) is still referenced from table \"orders\"`.",
+      },
+    ],
+    notes: [
+      "Run with PostgreSQL 19.0 and psql on Linux, on one new database built from schema.sql, with both tables recreated empty before each command, in a test folder mounted at /home/dev/shop.",
+      "To remove a customer together with their orders, declare the key with `ON DELETE CASCADE`: deleting cho then also removed order 102, leaving orders 101 and 103.",
+    ],
+    watchOut:
+      "Dropping the constraint lets the import through, but nothing checks the rows anymore: an order for customer 7, who doesn't exist, loaded too. The orders table counted 4 rows while the report that joins customers showed 3, so order 104 vanished from it.",
+  },
+  {
+    id: "go-deadlock",
+    fileName: "thumbnails.txt",
+    sampleIsOutput: true,
+    published: "2026-11-29",
+    heading: "Go deadlock errors",
+    title: "Go deadlock: all goroutines are asleep, explained",
+    related: ["go", "rust", "asyncio", "segmentation-fault"],
+    lead: "Paste a Go deadlock error, such as all goroutines are asleep, and Vibe explains it in plain English: which goroutine waits on which, what the stack dump says and how to restructure the channel.",
+    description:
+      "Paste a Go all goroutines are asleep deadlock error and get it explained in plain English. The sample is a thumbnail job that waits before it reads results.",
+    sampleSummary: "What Go 1.27 printed when a thumbnail job started 2 goroutines that send results on an unbuffered channel, then called wg.Wait() before reading any: the fatal error, the stack of each goroutine and go run's exit status. Nothing is left out.",
+    sample: `$ go run .
+fatal error: all goroutines are asleep - deadlock!
+
+goroutine 1 [sync.WaitGroup.Wait]:
+sync.runtime_SemacquireWaitGroup(0x37d03e0aa020?, 0xe0?)
+	/usr/local/go/src/runtime/sema.go:114 +0x2e
+sync.(*WaitGroup).Wait(0x37d03e09e020)
+	/usr/local/go/src/sync/waitgroup.go:206 +0x85
+main.main()
+	/home/dev/thumbnails/main.go:21 +0xef
+
+goroutine 19 [chan send]:
+main.resize(0x0?, 0x37d03e09c070, 0x0?)
+	/home/dev/thumbnails/main.go:10 +0x9b
+created by main.main in goroutine 1
+	/home/dev/thumbnails/main.go:19 +0x65
+
+goroutine 20 [chan send]:
+main.resize(0x0?, 0x37d03e09c070, 0x0?)
+	/home/dev/thumbnails/main.go:10 +0x9b
+created by main.main in goroutine 1
+	/home/dev/thumbnails/main.go:19 +0x65
+exit status 2`,
+    shows: [
+      {
+        concept: "the message",
+        text: "Go stops a program when every goroutine is blocked and none can wake another. The dump shows the standoff: goroutine 1 sits in `sync.WaitGroup.Wait` at main.go line 21, and the 2 workers sit in `chan send` at line 10, each waiting for a receiver that comes only after `Wait` returns.",
+      },
+      {
+        concept: "unbuffered channels",
+        text: "A send on an unbuffered channel finishes only when another goroutine receives it. Each worker calls `wg.Done()` after its send, so the `WaitGroup` can't reach zero while `main` is waiting on it instead of receiving.",
+      },
+      {
+        concept: "the fix that worked",
+        text: "Moving `wg.Wait()` and `close(results)` into a goroutine of their own lets `main` start receiving at once. Both photos printed as resized, then `all photos done`, exit code 0.",
+      },
+      {
+        concept: "a channel nobody closes",
+        text: "Ranging over a channel that is never closed deadlocks at the end instead: both results printed, then `main` waited for a third that would never come, `goroutine 1 [chan receive]`.",
+      },
+    ],
+    notes: [
+      "Run with Go 1.27.4 on Linux in a test folder mounted at /home/dev/thumbnails. Goroutine numbers, the pointer values in the dump and the order of the result lines change between runs.",
+      "Go reports a deadlock only when every goroutine is stuck. With a ticker goroutine still running, the same mistake printed nothing and hung until `timeout` ended it after 3 seconds with status 124.",
+    ],
+    watchOut:
+      "A buffer of 1, `make(chan string, 1)`, only moves the limit: one send fit in the buffer, the other still waited, and the run stopped with the same `all goroutines are asleep - deadlock!`.",
+  },
+  {
+    id: "git-local-changes",
+    fileName: "pull-config.txt",
+    sampleIsOutput: true,
+    published: "2026-11-29",
+    heading: "Git local change errors",
+    title: "Git: local changes would be overwritten, explained",
+    related: ["git-merge-conflict", "git-rebase", "git-log", "git-diff"],
+    lead: "Paste a git error, such as local changes would be overwritten by merge, and Vibe explains it in plain English: which file blocks the pull, what stash does and how to keep both edits.",
+    description:
+      "Paste a git error about local changes being overwritten and get it explained in plain English. The sample is a git pull blocked by an uncommitted edit.",
+    sampleSummary: "What git 2.55 printed when git pull fetched a teammate's change to config.json while the same file had an uncommitted edit: the fetched branches, the error with the file it protects, and Aborting. Nothing is left out.",
+    sample: `$ git pull
+From /home/dev/remote/shop
+   efed654..4c4420d  main       -> origin/main
+ * [new branch]      release    -> origin/release
+error: Your local changes to the following files would be overwritten by merge:
+	config.json
+Please commit your changes or stash them before you merge.
+Aborting
+Updating efed654..4c4420d`,
+    shows: [
+      {
+        concept: "the message",
+        text: "The fetch worked and updated `origin/main`, but the merge stopped before touching anything: config.json has local changes, and the incoming commit changes config.json too. Git aborted rather than overwrite the edit, exit code 1.",
+      },
+      {
+        concept: "what is local",
+        text: "`git status --short` marked the file, `M config.json`, and `git diff` showed the uncommitted edit: port 3000 changed to 4000. The teammate's commit changed a different line of the same file.",
+      },
+      {
+        concept: "the fix that worked",
+        text: "`git stash` put the edit aside, the pull went through, and `git stash pop` put it back on top: config.json ended with `\"port\": 4000` and the teammate's `\"taxRate\": 0.0825`.",
+      },
+      {
+        concept: "switching branches",
+        text: "Switching branches checks the same way: `git switch release` stopped with `would be overwritten by checkout`, because the release branch has its own config.json.",
+      },
+    ],
+    notes: [
+      "Run with git 2.55.0 on Linux in a test folder mounted at /home/dev, with a local remote and fixed commit dates, so commit ids are the same on every run.",
+      "`git pull --autostash` does the stash and pop for you: it printed `Created autostash` and `Applied autostash.`, and the edit was still there afterwards, `1 file changed`.",
+    ],
+    watchOut:
+      "`git pull --force` doesn't force the merge; `--force` is about fetching branches. It stopped with the same error and `Aborting`.",
+  },
+  {
     id: "ssh-config",
     fileName: "config",
     published: "2026-11-05",
@@ -3173,6 +3328,147 @@ src/invoice.ts(25,36): error TS2339: Property 'total' does not exist on type 'In
       "Silencing the errors keeps the wrong numbers. With `\"12000\" as any`, `invoice.discount!` and a `// @ts-ignore` line, tsc printed nothing, and the run printed the same `Subtotal $12000240030.00`, `Discount $NaN` and `Total $NaN` with exit code 0. When an AI tool fixes type errors this way, run the code and read what it prints.",
   },
   {
+    id: "csharp-nullreference",
+    fileName: "order-labels.txt",
+    sampleIsOutput: true,
+    published: "2026-11-29",
+    heading: "C# null references",
+    title: "NullReferenceException in C#, explained",
+    related: ["csharp", "java-stack-trace", "js-typeerror", "json"],
+    lead: "Paste a C# null reference error, such as NullReferenceException, and Vibe explains it in plain English: which line read through a null, why that value was never set and how to handle it.",
+    description:
+      "Paste C#'s NullReferenceException, Object reference not set to an instance of an object, and get it explained in plain English. The sample is a dotnet run.",
+    sampleSummary: "What dotnet run printed with .NET SDK 10.0.404 when the 5th order in a list had no customer: the compiler's nullable warning, the 4 lines printed before the crash, and the exception with its 2 stack frames. Nothing is left out.",
+    sample: `$ dotnet run
+/home/dev/orders/Program.cs(20,21): warning CS8618: Non-nullable property 'Customer' must contain a non-null value when exiting constructor. Consider adding the 'required' modifier or declaring the property as nullable. [/home/dev/orders/orders.csproj]
+Order 1042: Dev Team
+Order 1043: Ops Team
+Order 1044: Dev Team
+Order 1045: QA Team
+Unhandled exception. System.NullReferenceException: Object reference not set to an instance of an object.
+   at Program.<<Main>$>g__Label|0_0(Order order) in /home/dev/orders/Program.cs:line 15
+   at Program.<Main>$(String[] args) in /home/dev/orders/Program.cs:line 12`,
+    shows: [
+      {
+        concept: "the message",
+        text: "`Object reference not set to an instance of an object.` means code read a member through a variable that held null. Order 1046 was created without a Customer, so `order.Customer.Name` read Name from nothing. The top frame, `Program.cs:line 15`, is where it failed, inside Label; `line 12` is the call in the loop. Exit code 134.",
+      },
+      {
+        concept: "the warnings before it",
+        text: "The compiler saw it coming. `warning CS8618` said Customer can still be null when an Order's constructor finishes, and with the property declared as `Customer?` the warning moved to the line itself: `warning CS8602: Dereference of a possibly null reference.` The build still succeeded, and the run crashed the same way.",
+      },
+      {
+        concept: "the fix that worked",
+        text: "With Customer declared as `Customer?`, `order.Customer?.Name ?? \"no customer\"` reads Name only when there is a customer and falls back otherwise. Every order printed, ending with `Order 1046: no customer`, exit code 0.",
+      },
+      {
+        concept: "FirstOrDefault",
+        text: "`FirstOrDefault` returns the type's default when nothing matches; for a class like Order that's null. Looking up order 2000 and printing `order.Id` crashed with the same exception at `Program.cs:line 8`, after the same CS8602 warning on that line. Check the result for null before using it.",
+      },
+    ],
+    notes: [
+      "Run with .NET SDK 10.0.404 (net10.0, from dotnet new console, Nullable enabled) on Linux, in a test folder mounted at /home/dev/orders, with telemetry and the first-run message turned off.",
+      "Marking the property `required` moves the check to build time: `error CS9035: Required member 'Order.Customer' must be set in the object initializer` pointed at `Program.cs(7,5)`, the order with no customer, and the build failed.",
+    ],
+    watchOut:
+      "`order.Customer!.Name` makes the warnings go away: the build reported `0 Warning(s)`. The `!` only tells the compiler to stop checking. At run time the same order crashed with the same NullReferenceException at line 15.",
+  },
+  {
+    id: "java-classnotfound",
+    fileName: "report-run.txt",
+    sampleIsOutput: true,
+    published: "2026-11-29",
+    heading: "Java classpath errors",
+    title: "ClassNotFoundException in Java, explained",
+    related: ["java", "java-stack-trace", "kotlin", "sql"],
+    lead: "Paste a Java class loading error, such as ClassNotFoundException, and Vibe explains it in plain English: which class Java looked for, where it looked and what to add to the classpath.",
+    description:
+      "Paste Java's ClassNotFoundException, NoClassDefFoundError or Could not find or load main class and get it explained in plain English. The sample loads a driver.",
+    sampleSummary: "What Temurin JDK 25 printed when a report program compiled into out/ loaded the PostgreSQL JDBC driver with Class.forName and ran with only out/ on the classpath: the exception and its 7-frame stack trace, after the javac and java commands. Nothing is left out.",
+    sample: `$ javac -d out $(find src -name "*.java") && java -cp out com.example.report.Main
+Exception in thread "main" java.lang.ClassNotFoundException: org.postgresql.Driver
+	at java.base/jdk.internal.loader.BuiltinClassLoader.loadClass(BuiltinClassLoader.java:580)
+	at java.base/java.lang.ClassLoader.loadClass(ClassLoader.java:490)
+	at java.base/java.lang.Class.forName0(Native Method)
+	at java.base/java.lang.Class.forName(Class.java:467)
+	at java.base/java.lang.Class.forName(Class.java:458)
+	at com.example.report.Db.loadDriver(Db.java:5)
+	at com.example.report.Main.main(Main.java:5)`,
+    shows: [
+      {
+        concept: "the message",
+        text: "`java.lang.ClassNotFoundException: org.postgresql.Driver` means Java searched the classpath for that class and didn't find it. The classpath was only `-cp out`, the program's own compiled classes, and the driver lives in a jar. The last 2 frames show who asked: `Db.loadDriver(Db.java:5)`, called from `Main.main(Main.java:5)`.",
+      },
+      {
+        concept: "where Java looked",
+        text: "The jar was right there: `ls` listed `postgresql-42.7.15.jar` in `lib`. Java doesn't look inside `lib` on its own. It reads only the paths given with `-cp`, and here that was `out`.",
+      },
+      {
+        concept: "the fix that worked",
+        text: "`-cp out:lib/postgresql-42.7.15.jar` lists both, separated by a colon (a semicolon on Windows). The driver loaded, `Loaded org.postgresql.Driver 42.7.15`, and the report printed `Total: $152.75`.",
+      },
+      {
+        concept: "NoClassDefFoundError",
+        text: "`NoClassDefFoundError: com/example/report/Money` is the same problem for a class that existed at compile time. With Money.class deleted after javac, `Main.java:6` failed when it first used Money, and the `Caused by: java.lang.ClassNotFoundException` line names the class.",
+      },
+    ],
+    notes: [
+      "Run with Eclipse Temurin JDK 25.0.5.1 on Linux, in a test folder mounted at /home/dev/report, with postgresql-42.7.15.jar from Maven Central. Nothing connected to a database.",
+      "The main class needs its package: `java -cp out:lib/postgresql-42.7.15.jar Main` gave `Error: Could not find or load main class Main`, because the class is com.example.report.Main.",
+    ],
+    watchOut:
+      "Setting `-cp` to the driver jar alone leaves out the program's own classes: `Error: Could not find or load main class com.example.report.Main`, exit code 1. List every folder and jar the program needs.",
+  },
+  {
+    id: "python-unicodedecodeerror",
+    fileName: "expenses-report.txt",
+    sampleIsOutput: true,
+    published: "2026-11-29",
+    heading: "Python decode errors",
+    title: "UnicodeDecodeError: 'utf-8' codec, explained",
+    related: ["python", "python-traceback", "csv", "pip-error"],
+    lead: "Paste a Python decode error, such as UnicodeDecodeError, and Vibe explains it in plain English: which byte broke the read, what encoding the file is really in and how to open it right.",
+    description:
+      "Paste Python's UnicodeDecodeError, 'utf-8' codec can't decode byte, and get it explained in plain English. The sample reads a CSV saved as Windows-1252.",
+    sampleSummary: "What Python 3.14 printed when a script read a 4-line expenses CSV, saved as Windows-1252, with csv.DictReader and the default UTF-8: the traceback through the csv module and the error naming byte 0xe9 at position 31. Nothing is left out.",
+    sample: `$ python3 report.py
+Traceback (most recent call last):
+  File "/home/dev/budget/report.py", line 4, in <module>
+    for row in csv.DictReader(f):
+               ~~~~~~~~~~~~~~^^^
+  File "/usr/lib/python3.14/csv.py", line 176, in __next__
+    self.fieldnames
+  File "/usr/lib/python3.14/csv.py", line 163, in fieldnames
+    self._fieldnames = next(self.reader)
+                       ~~~~^^^^^^^^^^^^^
+  File "<frozen codecs>", line 325, in decode
+UnicodeDecodeError: 'utf-8' codec can't decode byte 0xe9 in position 31: invalid continuation byte`,
+    shows: [
+      {
+        concept: "the message",
+        text: "`'utf-8' codec can't decode byte 0xe9 in position 31: invalid continuation byte` means Python read the file as UTF-8, its default here, and byte 31 isn't valid UTF-8. The file was saved as Windows-1252, where 0xe9 is é, the é in Café. Your own code is the first frame: `line 4, in <module>`.",
+      },
+      {
+        concept: "finding the encoding",
+        text: "`file expenses.csv` said `CSV ISO-8859 text`, so not UTF-8, and `xxd` showed the byte in place: `Caf.`, with `66e9` for f and é. UTF-8 stores é as 2 bytes, c3 a9, so a lone e9 breaks it.",
+      },
+      {
+        concept: "the fix that worked",
+        text: "`encoding=\"cp1252\"` tells open() how the file was written. All 3 rows printed, `Café latte` and `Crème brûlée` included, exit code 0.",
+      },
+      {
+        concept: "pandas read_csv",
+        text: "`pd.read_csv` fails the same way inside pandas' C parser: `can't decode byte 0xe9 in position 3`, counted from the start of the field this time. The same `encoding=\"cp1252\"` fixed it there, and the table printed.",
+      },
+    ],
+    notes: [
+      "Run with Python 3.14.7, pandas 3.1.1 and numpy 2.5.5 on Linux with LANG=C.UTF-8, in a test folder mounted at /home/dev/budget. The CSV was written as Windows-1252.",
+      "A UTF-16 file fails at the first byte: `file` said `UTF-16, little-endian text`, and Python gave `can't decode byte 0xff in position 0: invalid start byte`, 0xff being the start of the byte order mark. With `encoding=\"utf-16\"` the first row read correctly.",
+    ],
+    watchOut:
+      "`errors=\"ignore\"` makes the error go away by dropping every byte it can't read. The script ran with exit code 0 and printed `Caf latte` and `Crme brle`: the data is quietly wrong.",
+  },
+  {
     id: "package-lock",
     fileName: "package-lock.json",
     sampleIsOutput: true,
@@ -3613,6 +3909,164 @@ https://react.dev/link/hydration-mismatch
       "`suppressHydrationWarning` on the paragraph made the error disappear and left the wrong text: the page still said `Times are shown in UTC.` to a browser in New York, because React kept the server's text where the warning was suppressed. It hides the message, not the mismatch.",
   },
   {
+    id: "js-max-call-stack",
+    fileName: "breadcrumbs.txt",
+    sampleIsOutput: true,
+    published: "2026-11-29",
+    heading: "JS call stack errors",
+    title: "Maximum call stack size exceeded, explained",
+    related: ["javascript", "js-typeerror", "json", "typescript"],
+    lead: "Paste a JavaScript stack error, such as Maximum call stack size exceeded, and Vibe explains it in plain English: which function keeps calling itself, why it never stops and how to end the loop.",
+    description:
+      "Paste JavaScript's RangeError: Maximum call stack size exceeded and get it explained in plain English. The sample is a Node.js script with a category loop.",
+    sampleSummary: "What Node.js 25 printed when a script built breadcrumb paths recursively from a categories file in which Sale and Clearance are each other's parent: the 3 paths it printed, the line, and the error with its 10 stack frames. Nothing is left out.",
+    sample: `$ node breadcrumbs.js
+Home
+Home > Kitchen
+Home > Kitchen > Mugs
+file:///home/dev/shop/breadcrumbs.js:7
+  if (!category.parent) return category.name;
+                ^
+
+RangeError: Maximum call stack size exceeded
+    at path (file:///home/dev/shop/breadcrumbs.js:7:17)
+    at path (file:///home/dev/shop/breadcrumbs.js:8:13)
+    at path (file:///home/dev/shop/breadcrumbs.js:8:13)
+    at path (file:///home/dev/shop/breadcrumbs.js:8:13)
+    at path (file:///home/dev/shop/breadcrumbs.js:8:13)
+    at path (file:///home/dev/shop/breadcrumbs.js:8:13)
+    at path (file:///home/dev/shop/breadcrumbs.js:8:13)
+    at path (file:///home/dev/shop/breadcrumbs.js:8:13)
+    at path (file:///home/dev/shop/breadcrumbs.js:8:13)
+    at path (file:///home/dev/shop/breadcrumbs.js:8:13)
+
+Node.js v25.7.0`,
+    shows: [
+      {
+        concept: "the message",
+        text: "`RangeError: Maximum call stack size exceeded` usually means a function kept calling itself without returning, until Node hit its limit on nested calls. The first 3 paths printed; then `path` met Sale, whose parent Clearance has Sale as its parent, so it never reached a category without one.",
+      },
+      {
+        concept: "reading the stack",
+        text: "Every frame below the first is the same call, `at path (file:///home/dev/shop/breadcrumbs.js:8:13)`, the line that calls `path` again. Node printed only the newest 10 frames, so the start of the loop isn't shown. Following the parents by hand gives `Sale -> Clearance -> Sale -> Clearance -> Sale`.",
+      },
+      {
+        concept: "the fix that worked",
+        text: "Remembering which categories the walk has passed and stopping when one comes round again ends it: `skipped Sale: category loop at Sale (id 4)`, exit code 0, while Home, Kitchen and Mugs printed as before. The parent in the data still needs fixing.",
+      },
+      {
+        concept: "a setter calling itself",
+        text: "A setter that assigns to its own property recurses too. Inside `set price`, assigning `this.price` calls `set price` again, and the stack showed `at set price (file:///home/dev/shop/product.js:8:16)` 10 times.",
+      },
+    ],
+    notes: [
+      "Run with Node.js 25.7.0 on Linux, in a test folder mounted at /home/dev/shop, with no packages installed.",
+      "Correct recursion can hit the limit too: summing 100,000 numbers with a function that calls itself once per number failed with the same RangeError, while a plain loop over the same list printed `loop: 399995`.",
+    ],
+    watchOut:
+      "`node --stack-size=65500` gives the loop more room instead of ending it. Node crashed with no message at all, exit code 139, a segmentation fault.",
+  },
+  {
+    id: "python-valueerror-int",
+    fileName: "item-count.txt",
+    sampleIsOutput: true,
+    published: "2026-11-29",
+    heading: "Python int() errors",
+    title: "ValueError: invalid literal for int(), explained",
+    related: ["python", "python-traceback", "csv", "requirements-txt"],
+    lead: "Paste a Python ValueError, such as invalid literal for int(), and Vibe explains it in plain English: which text int() was given, where that text came from and how to check it first.",
+    description:
+      "Paste Python's ValueError: invalid literal for int() with base 10 and get it explained in plain English. The sample is a CSV report that reads its header row.",
+    sampleSummary: "What Python 3.14 printed when a report summed the qty column of a 4-line orders CSV with csv.reader and int(): the traceback through item_count and the error quoting the text 'qty'. Nothing is left out.",
+    sample: `$ python3 report.py
+Traceback (most recent call last):
+  File "/home/dev/shop/report.py", line 12, in <module>
+    print(f"Items ordered: {item_count('orders.csv')}")
+                            ~~~~~~~~~~^^^^^^^^^^^^^^
+  File "/home/dev/shop/report.py", line 8, in item_count
+    total += int(row[2])
+             ~~~^^^^^^^^
+ValueError: invalid literal for int() with base 10: 'qty'`,
+    shows: [
+      {
+        concept: "the message",
+        text: "`invalid literal for int() with base 10: 'qty'` means int() was given text that isn't a whole number, and the quotes show the exact text: qty. The traceback goes from the print on `line 12` into item_count, where `total += int(row[2])` failed.",
+      },
+      {
+        concept: "where the text came from",
+        text: "`csv.reader` hands over every row, the header too. The first row was `['order', 'item', 'qty']`, so the first value int() saw was the column name.",
+      },
+      {
+        concept: "the fix that worked",
+        text: "`csv.DictReader` reads the first row as column names and hands over the rest as dictionaries, so `int(row[\"qty\"])` only sees numbers. The report printed `Items ordered: 6`.",
+      },
+      {
+        concept: "typed input",
+        text: "Typed input fails the same way: `int(input())` given 2.5 raised `invalid literal for int() with base 10: '2.5'`, and an empty line raised it with `''`. int() reads only whole-number text, so check typed input before converting it.",
+      },
+    ],
+    notes: [
+      "Run with Python 3.14.7 on Linux in a test folder mounted at /home/dev/shop. The input() answers came through a pipe, so the prompt and the traceback share a line.",
+      "`int()` ignores spaces and newlines around the number, so `\" 3\\n\"` gave 3, but a thousands separator isn't a digit: `int(\"3,000\")` raised `invalid literal for int() with base 10: '3,000'`.",
+    ],
+    watchOut:
+      "`int(float(input()))` lets 2.5 through but drops the .5 without a word: the order became `Ordering 2 mugs at $12.50: $25.00`, exit code 0. Decide what 2.5 mugs should mean instead of letting int() cut it.",
+  },
+  {
+    id: "nextjs-cant-resolve",
+    fileName: "notes-page.txt",
+    sampleIsOutput: true,
+    published: "2026-11-29",
+    heading: "Next.js import errors",
+    title: "Module not found: Can't resolve, explained",
+    related: ["react-useeffect", "javascript", "npm-error", "package-lock"],
+    lead: "Paste a bundler import error, such as Can't resolve 'fs', and Vibe explains it in plain English: which import failed, why the browser bundle can't have it and what to change.",
+    description:
+      "Paste Next.js's Module not found: Can't resolve error and get it explained in plain English. The sample is a client component that imports Node's fs module.",
+    sampleSummary: "What next dev 16.4.6 printed when a \"use client\" component imported readFileSync from fs: the message, a code frame at the import, the import trace from page.js and the docs link. Startup lines, 2 extra blank lines and the request line, GET / 500, are left out.",
+    sample: `$ npx next dev
+⨯ ./app/Notes.js:3:1
+Error: Module not found: Can't resolve 'fs'
+  1 | "use client";
+  2 | import { useState } from "react";
+> 3 | import { readFileSync } from "fs";
+    | ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  4 |
+  5 | export default function Notes() {
+  6 |   const [open, setOpen] = useState(false);
+
+Import trace:
+  Server Component:
+    ./app/Notes.js
+    ./app/page.js
+
+https://nextjs.org/docs/messages/module-not-found`,
+    shows: [
+      {
+        concept: "the message",
+        text: "`Module not found: Can't resolve 'fs'` means the bundler found nothing to put in place of that import. `fs` is part of Node.js, and `\"use client\"` makes Notes.js browser code too, where there is no file system. The `^` marks underline the import on `./app/Notes.js:3:1`, and the page answered `GET / 500`.",
+      },
+      {
+        concept: "the import trace",
+        text: "`Import trace:` lists who imported the failing file: ./app/page.js imports ./app/Notes.js. When the bad import sits deep inside another package, the trace is how you find the file of yours that pulled it in.",
+      },
+      {
+        concept: "the fix that worked",
+        text: "Reading the file in the server page, with `readFileSync(\"notes.md\", \"utf8\")` in page.js, and passing the text to Notes as a prop fixed it: `GET / 200`, and clicking Show notes showed `## 0.4.0`.",
+      },
+      {
+        concept: "a package not installed",
+        text: "The same message for a package means it isn't in node_modules: `Can't resolve 'lucide-react'`. After `npm install lucide-react` the same page loaded with `GET / 200`.",
+      },
+    ],
+    notes: [
+      "Run with Next.js 16.4.6 (Turbopack), React 19.3.1, lucide-react 1.84.0 and Node.js 25.7.0 on Linux, with next dev in a test folder mounted at /home/dev/shop and Chromium 159 as the browser.",
+      "Import paths are case-sensitive on Linux: `import Notes from \"./notes\"` with the file named Notes.js gave `Can't resolve './notes'`. macOS and Windows usually ignore case, so this can break only on a Linux build server.",
+    ],
+    watchOut:
+      "The webpack answer found online, `config.resolve.fallback` with `fs: false` in next.config.mjs, doesn't apply to next dev's default build in Next.js 16. `next dev` runs Turbopack by default, and with that config it stopped right after starting, saying the build uses Turbopack with a webpack config and no turbopack config. The page never loaded.",
+  },
+  {
     id: "tailwind",
     fileName: "PlanCard.jsx",
     published: "2026-11-06",
@@ -3881,6 +4335,161 @@ GROUP BY c.id;`,
     ],
     watchOut:
       "A total that is too big, with no error, can come from the join, not the data. Add up each table on its own first, then join the results: with orders and refunds each summed per customer in a subquery, Ana came back as 50.0 spent and 10.0 refunded. Running the joined rows without `SUM` and `GROUP BY` shows the repeats: 4 rows for Ana.",
+  },
+  {
+    id: "docker-no-space",
+    fileName: "pull-node24.txt",
+    sampleIsOutput: true,
+    published: "2026-11-29",
+    heading: "Docker disk space errors",
+    title: "Docker no space left on device, explained",
+    related: ["bash", "yaml", "npm-error", "systemd"],
+    lead: "Paste a Docker no space left on device error, such as one from a failed docker pull, and Vibe explains it in plain English: what filled Docker's disk, what prune removes and which prune frees the space.",
+    description:
+      "Paste a Docker no space left on device error and get it explained in plain English. The sample is a docker pull on a machine whose Docker disk holds old images.",
+    sampleSummary: "What Docker 29.10 printed when a machine with a 512 MB Docker disk, already holding node:22-alpine and node:20-alpine, pulled node:24-alpine: the layer progress, then the error from unpacking the node binary. Nothing is left out.",
+    sample: `$ docker pull node:24-alpine
+24-alpine: Pulling from library/node
+86781d25d398: Pulling fs layer
+7bb632bc9bd7: Pulling fs layer
+881fc932939e: Pulling fs layer
+7eb569707982: Pulling fs layer
+881fc932939e: Already exists
+7bb632bc9bd7: Download complete
+2d3614ca85ae: Download complete
+eb1aedd0df58: Download complete
+7eb569707982: Download complete
+86781d25d398: Download complete
+failed to extract layer (application/vnd.oci.image.layer.v1.tar+gzip sha256:86781d25d3989ead8f09c45716da0159c1dd0be2c753a51f15b6c60f4b9a97db) to overlayfs as "extract-907753090-TY6T sha256:d99e8827fdff4ab07b5d3a5cd9f9872bc5e5c8a07de283b3e33b4943cb2d4116": mount callback failed on /var/lib/docker/containerd/daemon/tmpmounts/containerd-mount197124497: write /var/lib/docker/containerd/daemon/tmpmounts/containerd-mount197124497/usr/local/bin/node: no space left on device`,
+    shows: [
+      {
+        concept: "the message",
+        text: "The layers downloaded, then unpacking failed: writing /usr/local/bin/node under /var/lib/docker hit `no space left on device`. Here Docker kept its images and containers under /var/lib/docker, and that disk was full. On a fresh Docker 29 install, images live under /var/lib/containerd instead.",
+      },
+      {
+        concept: "what fills it",
+        text: "`docker system df` showed 2 images using `427.6MB`, nearly all of it `RECLAIMABLE` because no container used them: the node:22 and node:20 images already on the disk.",
+      },
+      {
+        concept: "the fix that worked",
+        text: "`docker image prune -a -f` removed every image no container uses, `Total reclaimed space: 427.6MB`. The pull then finished, and node:24-alpine on its own took `241.4MB`.",
+      },
+      {
+        concept: "containers share it",
+        text: "Running containers write to the same disk. With node:24-alpine in place, a container writing 400 MB stopped with `dd: error writing '/tmp/big': No space left on device`.",
+      },
+    ],
+    notes: [
+      "Run with rootless Docker 29.10.1 on Linux, with /var/lib/docker on a 512 MB disk of its own, in a test folder mounted at /home/dev/orders-api. The temporary names in the error change on every run.",
+      "Once the old images were gone, the build that needed node:24-alpine worked and its container printed `orders api: 2 unpaid orders, $37.50`.",
+    ],
+    watchOut:
+      "`docker system prune` without `-a` doesn't remove tagged images that no container uses, such as node:22-alpine. It printed `Total reclaimed space: 0B`, and the pull failed again the same way.",
+  },
+  {
+    id: "react-invalid-hook-call",
+    fileName: "checkout-click.txt",
+    sampleIsOutput: true,
+    published: "2026-11-29",
+    heading: "React hook call errors",
+    title: "Invalid hook call in React, explained",
+    related: ["react-useeffect", "javascript", "typescript", "js-typeerror"],
+    lead: "Paste a React Invalid hook call error, such as one thrown from a click handler, and Vibe explains it in plain English: which of the 3 listed reasons applies, where hooks may run and how to move the call.",
+    description:
+      "Paste a React Invalid hook call error and get it explained in plain English. The sample is a Next.js cart that calls useRouter() inside its click handler.",
+    sampleSummary: "What next dev 16.4 printed in the terminal when a Checkout button's click handler called useRouter() in a Next.js 16 app with React 19: the browser's error with React's 3 reasons, the stack and the code frame. The startup lines and the GET / line before it are left out.",
+    sample: `$ npx next dev --hostname localhost
+[browser] Uncaught Error: Invalid hook call. Hooks can only be called inside of the body of a function component. This could happen for one of the following reasons:
+1. You might have mismatching versions of React and the renderer (such as React DOM)
+2. You might be breaking the Rules of Hooks
+3. You might have more than one copy of React in the same app
+See https://react.dev/link/invalid-hook-call for tips about how to debug and fix this problem.
+    at handleCheckout (app/Cart.js:6:29)
+    at button (<anonymous>)
+    at Cart (app/Cart.js:13:7)
+    at Page (app/page.js:7:7)
+  4 | export default function Cart() {
+  5 |   function handleCheckout() {
+> 6 |     const router = useRouter();
+    |                             ^
+  7 |     router.push("/checkout");
+  8 |   }
+  9 |`,
+    shows: [
+      {
+        concept: "the message",
+        text: "React lists 3 possible reasons, and the code frame settles which: `const router = useRouter();` at app/Cart.js line 6 runs inside handleCheckout, which React calls on a click, not while it renders Cart. The page stayed where it was, so the button did nothing.",
+      },
+      {
+        concept: "ruling out copies",
+        text: "Reasons 1 and 3 are about the installed React packages. `npm ls react react-dom` showed one react@19.3.1 and one react-dom@19.3.1, every other mention `deduped`, which leaves reason 2: the Rules of Hooks.",
+      },
+      {
+        concept: "the fix that worked",
+        text: "Calling `useRouter()` at the top of Cart and keeping `router.push(\"/checkout\")` inside the handler fixed it. The click went to `/checkout` with no page error.",
+      },
+      {
+        concept: "hooks inside an if",
+        text: "A hook inside an if breaks the same rule with a different message. Once the click set ready to true, useRouter ran for the first time and React stopped with `Rendered more hooks than during the previous render.` The cart vanished from the page.",
+      },
+    ],
+    notes: [
+      "Run with Next.js 16.4.6 (Turbopack), React 19.3.1 and Node.js 25.7.0 on Linux: next dev in a test folder mounted at /home/dev/shop, and Chromium 159 clicking the button.",
+      "The browser reports the same error as an uncaught page error. `next dev` copies it to the terminal with the `[browser]` prefix, and the terminal copy is the one with the code frame.",
+    ],
+    watchOut:
+      "Deleting node_modules and running npm install again targets reasons 1 and 3, not this one: after the reinstall, the same click gave the same `Invalid hook call` error.",
+  },
+  {
+    id: "docker-exec-format",
+    fileName: "arm64-build.txt",
+    sampleIsOutput: true,
+    published: "2026-11-29",
+    heading: "Docker platform errors",
+    title: "Docker exec format error, explained",
+    related: ["bash", "npm-error", "segmentation-fault", "yaml"],
+    lead: "Paste a Docker exec format error, such as exec /bin/sh: exec format error, and Vibe explains it in plain English: which CPU the image was built for, which CPU runs it and how to make them match.",
+    description:
+      "Paste a Docker exec format error and get it explained in plain English. The sample is an arm64 build that fails at its first RUN step on an x86_64 machine.",
+    sampleSummary: "What docker build 29.10.1 printed when an x86_64 machine with no emulation built a Node.js image with --platform linux/arm64: BuildKit's summary at the end, with the failed RUN step, the Dockerfile lines around it and the final ERROR. BuildKit's 30 progress lines before the summary are left out.",
+    sample: `$ docker build --progress=plain --platform linux/arm64 -t orders-api .
+------
+ > [4/4] RUN npm install --omit=dev:
+0.116 exec /bin/sh: exec format error
+------
+Dockerfile:4
+--------------------
+   2 |     WORKDIR /app
+   3 |     COPY package.json report.js ./
+   4 | >>> RUN npm install --omit=dev
+   5 |     CMD ["node", "report.js"]
+   6 |     
+--------------------
+ERROR: failed to build: failed to solve: process "/bin/sh -c npm install --omit=dev" did not complete successfully: exit code: 255`,
+    shows: [
+      {
+        concept: "the message",
+        text: "`exec /bin/sh: exec format error` came from RUN npm install, the first step that runs a program inside the image. The base image was the arm64 build of node:24-alpine, and its /bin/sh is arm64 code this x86_64 machine can't run, so the step exited with code 255.",
+      },
+      {
+        concept: "which CPU each side is",
+        text: "`uname -m` printed x86_64 for the machine, and the image built with `--platform linux/arm64` reported `linux/arm64`. With no emulation installed, one can't run the other.",
+      },
+      {
+        concept: "the fix that worked",
+        text: "Building without `--platform` used the machine's own CPU: `docker build -q -t orders-api .` and then `docker run` printed `orders api: 2 unpaid orders, $37.50`. To build for another CPU, install emulation or build on a machine of that kind.",
+      },
+      {
+        concept: "at docker run instead",
+        text: "An arm64 image with no RUN step builds and fails later. `docker run` warned `The requested image's platform (linux/arm64) does not match the detected host platform`, then stopped with `exec /usr/local/bin/docker-entrypoint.sh: exec format error`, exit code 255.",
+      },
+    ],
+    notes: [
+      "Run with rootless Docker 29.10.1 and buildx 0.39.1 on an x86_64 Linux laptop with no emulation for other CPUs, in a test folder mounted at /home/dev/orders-api. The step time before the error changes on every run.",
+      "The same error has a second cause, a script with no #! line: an entrypoint start.sh without one stopped with `exec ./start.sh: exec format error`, and with #!/bin/sh as its first line it printed `starting orders api`.",
+    ],
+    watchOut:
+      "Adding `--platform linux/amd64` to `docker run` doesn't convert an arm64 image. Docker looked for an amd64 version of orders-api:arm, found none and tried to pull one: `pull access denied for orders-api, repository does not exist`, exit code 125.",
   },
   {
     id: "supabase-rls",
@@ -4544,6 +5153,145 @@ tar -xzf site-backup.tar.gz -C ~/restore my-site/package.json`,
     ],
     watchOut:
       "Extracting overwrites files with the same name, without asking. After package.json in ~/restore was changed, extracting the archive into ~/restore again put the archived version back, with no warning and exit code 0. Add `-k` to keep files that already exist: GNU tar then refused each one with `Cannot open: File exists`, and bsdtar skipped them silently. Unpack into an empty folder when you aren't sure what's in an archive.",
+  },
+  {
+    id: "node-heap-out-of-memory",
+    fileName: "orders-export.txt",
+    sampleIsOutput: true,
+    published: "2026-11-29",
+    heading: "Node.js memory errors",
+    title: "JavaScript heap out of memory in Node.js, explained",
+    related: ["javascript", "npm-error", "js-typeerror", "typescript"],
+    lead: "Paste a Node.js heap error, such as FATAL ERROR: JavaScript heap out of memory, and Vibe explains it in plain English: what filled the heap, why a bigger limit only delays it and how to hold less at once.",
+    description:
+      "Paste a Node.js JavaScript heap out of memory crash and get it explained in plain English. The sample is an export job that loads 3 million orders at once.",
+    sampleSummary: "What Node.js 25 printed when an export job running with a 128 MB heap tried to load 3 million orders into one array before writing a CSV: its progress, V8's last garbage collection and the fatal error. The native stack trace printed below it is left out.",
+    sample: `$ node export.js
+loaded 500000 orders
+loaded 1000000 orders
+
+<--- Last few GCs --->
+
+[2:0x40c87000]      603 ms: Mark-Compact (reduce) 125.1 (127.1) -> 123.6 (126.3) MB, pooled: 0.0 MB, 65.90 / 0.00 ms (+ 0.2 ms in 12 steps since start of marking, biggest step 0.1 ms, walltime since start of marking 68 ms) (average mu = 0.172, current mu 
+FATAL ERROR: Ineffective mark-compacts near heap limit Allocation failed - JavaScript heap out of memory`,
+    shows: [
+      {
+        concept: "the message",
+        text: "The job got to `loaded 1000000 orders`, then V8 stopped it with `Ineffective mark-compacts near heap limit Allocation failed - JavaScript heap out of memory`, exit code 134. The last garbage collection freed almost nothing, because every order was still held in the `rows` array.",
+      },
+      {
+        concept: "the limit",
+        text: "`NODE_OPTIONS=--max-old-space-size=128` caps the heap's main space at 128\u00a0MB; the total limit came out at 320\u00a0MB with it and 4288\u00a0MB without it on this laptop. Default limits follow the machine's memory, so a job can pass on a laptop and fail in a small container.",
+      },
+      {
+        concept: "the fix that worked",
+        text: "Writing each batch of 10,000 rows as it arrives keeps one batch in memory instead of every order. Under the same 128\u00a0MB limit the job printed `wrote 3000000 orders to orders.csv`, and `wc -l` counted 3,000,000 lines.",
+      },
+      {
+        concept: "a cache that never forgets",
+        text: "Long-running servers reach the same error more slowly. A response cache that adds every URL and removes none got to `handled 500000 requests, cache holds 500000`, then died with `CALL_AND_RETRY_LAST Allocation failed - JavaScript heap out of memory`.",
+      },
+    ],
+    notes: [
+      "Run with Node.js 25.7.0 on Linux in a test folder mounted at /home/dev/orders-export, with `NODE_OPTIONS=--max-old-space-size=128`. The GC timings and addresses change on every run.",
+      "Keeping the cache to its 1,000 most recent entries fixed the server: all 5 million requests went through, with `cache holds 1000` at every checkpoint.",
+    ],
+    watchOut:
+      "Doubling the limit to 256\u00a0MB only moved the crash: the job loaded 2 million orders instead of 1 million, then failed with the same fatal error. Memory that grows with the input runs out at some size, whatever the limit.",
+  },
+  {
+    id: "sql-group-by",
+    fileName: "revenue.txt",
+    sampleIsOutput: true,
+    published: "2026-11-29",
+    heading: "SQL GROUP BY errors",
+    title: "SQL: must appear in the GROUP BY clause, explained",
+    related: ["sql", "sql-joins", "sqlite", "supabase-rls"],
+    lead: "Paste a SQL GROUP BY error, such as column must appear in the GROUP BY clause, and Vibe explains it in plain English: why the column could have more than one value per group and the fixes that keep your totals right.",
+    description:
+      "Paste a SQL GROUP BY error and get it explained in plain English. The sample is a revenue per customer report that also selects each order's status.",
+    sampleSummary: "What PostgreSQL 19 printed for a report of revenue per customer that grouped by name but also selected each order's status: the query as psql read it, then the error and the column it marks. Nothing is left out.",
+    sample: `$ psql -a -f revenue.sql
+-- revenue per customer, with the order status
+SELECT c.name, o.status, SUM(o.total) AS revenue
+FROM orders o
+JOIN customers c ON c.id = o.customer_id
+GROUP BY c.name
+ORDER BY c.name;
+psql:revenue.sql:6: ERROR:  column "o.status" must appear in the GROUP BY clause or be used in an aggregate function
+LINE 1: SELECT c.name, o.status, SUM(o.total) AS revenue
+                       ^`,
+    shows: [
+      {
+        concept: "the message",
+        text: "`column \"o.status\" must appear in the GROUP BY clause or be used in an aggregate function` marks `o.status` on line 1. `GROUP BY c.name` folds each customer's orders into one row, and the query asks that row for a status without saying which one.",
+      },
+      {
+        concept: "one row, many values",
+        text: "Listing the orders shows the problem: customer ana has a `shipped` order and a `pending` one, so her single grouped row has no one status to show.",
+      },
+      {
+        concept: "the fix that worked",
+        text: "Ask a question about the statuses that has one answer per customer. With `COUNT(*) FILTER (WHERE o.status = 'pending') AS pending_orders` in place of `o.status`, ana got 115.00 with 1 pending order, ben 120.00 with 0 and cho 20.00 with 1.",
+      },
+      {
+        concept: "grouping by the key",
+        text: "Grouping by the customer's primary key, `GROUP BY c.id`, lets the query select `c.name` and `c.email` as well, since each id has exactly one of each. PostgreSQL accepted it and returned the same 3 totals.",
+      },
+    ],
+    notes: [
+      "Run with PostgreSQL 19.0 and psql on Linux, on one new database built from schema.sql, in a test folder mounted at /home/dev/shop. The orders table holds 5 orders from 3 customers.",
+      "SQLite runs the original query without an error and picks a status for each customer on its own: ana came back as `('ana', 'shipped', 115)`, although one of her orders is pending.",
+    ],
+    watchOut:
+      "Adding the column to GROUP BY, `GROUP BY c.name, o.status`, makes the error go away but changes the question: ana split into 2 rows, `pending` 75.00 and `shipped` 40.00, and the report gave 4 rows instead of one per customer.",
+  },
+  {
+    id: "git-not-a-repository",
+    fileName: "build-run.txt",
+    sampleIsOutput: true,
+    published: "2026-11-29",
+    heading: "Git repository errors",
+    title: "Git fatal: not a git repository, explained",
+    related: ["git-log", "git-diff", "npm-scripts", "gitignore"],
+    lead: "Paste a git error, such as fatal: not a git repository, and Vibe explains it in plain English: which folder git looked in, why there's no .git there and how to get a real repository.",
+    description:
+      "Paste a fatal: not a git repository error and get it explained in plain English. The sample is a build script run in a project downloaded as a zip.",
+    sampleSummary: "What npm 11 and git 2.55 printed when npm run build, whose first step records the commit with git rev-parse, ran in a copy of the project downloaded as a zip: npm's script lines, then git's error. Nothing is left out.",
+    sample: `$ npm run build
+
+> orders-api@1.4.0 build
+> npm run version && node build.js
+
+
+> orders-api@1.4.0 version
+> git rev-parse --short HEAD > COMMIT
+
+fatal: not a git repository (or any of the parent directories): .git`,
+    shows: [
+      {
+        concept: "the message",
+        text: "`fatal: not a git repository (or any of the parent directories): .git` means git looked for a .git folder in the current folder and every folder above it and found none. The build stopped at the version step with exit code 128.",
+      },
+      {
+        concept: "no .git folder",
+        text: "A zip download holds the files but not the history. `ls -a` listed package.json, server.js and build.js but no .git, and `git rev-parse --is-inside-work-tree` gave the same fatal error.",
+      },
+      {
+        concept: "the fix that worked",
+        text: "Cloning the repository brings the .git folder with it: after `git clone -q remote/orders-api.git orders-api` the same build printed `built orders-api 1.4.0 (def64de)`.",
+      },
+      {
+        concept: "the parent folder",
+        text: "The right project still fails from the wrong folder. From the folder above the clone, `git log --oneline -1` gave the same not a git repository error, while `git -C orders-api log --oneline -1` printed the commit.",
+      },
+    ],
+    notes: [
+      "Run with git 2.55.0, Node.js 25.7.0 and npm 11.10.1 on Linux, in a test folder mounted at /home/dev; the repository's commit dates are fixed, so the commit id is the same on every run.",
+      "The failed step still left something behind: the redirect created an empty `COMMIT` file before git failed, and `ls -a` listed it afterwards.",
+    ],
+    watchOut:
+      "Running `git init` makes the not a git repository error go away, but the new repository has no commits yet. The build failed at the same step with a different message, `fatal: Needed a single revision`, exit code 128.",
   },
   {
     id: "rsync",
@@ -5929,6 +6677,143 @@ Vary: Origin
       "An error status doesn't make curl fail. For a missing page the server answered `HTTP/1.1 404 Not Found` and curl exited with code 0, so a script that checks only the exit code sees success. With `-f`, curl exited with code 22 on the 404.",
   },
   {
+    id: "python-zip-truncation",
+    fileName: "billing-run.txt",
+    sampleIsOutput: true,
+    published: "2026-11-29",
+    heading: "Python zip lengths",
+    title: "Python zip with different lengths, explained",
+    related: ["python", "python-traceback", "csv", "json"],
+    lead: "Paste a Python loop where zip loses items, such as zip(customers, amounts), and Vibe explains it in plain English: why zip stops at the shortest list, how strict=True catches it and what zip_longest does.",
+    description:
+      "Paste a Python zip loop that skips items and get it explained in plain English. The sample is a billing run that bills 3 of 4 customers without an error.",
+    sampleSummary: "What Python 3.14 printed when a billing script read 4 customer names and 3 amounts and paired them with zip: the counts it read, the invoices it wrote and the total. Nothing is left out.",
+    sample: `$ python3 bill.py
+Reading customers.txt: 4 names
+Reading amounts.txt: 3 amounts
+  ana: 40.00
+  ben: 15.50
+  cho: 22.00
+Invoices written: 3
+Total billed: 77.50`,
+    shows: [
+      {
+        concept: "what happened",
+        text: "The script read `4 names` and `3 amounts`, printed `Invoices written: 3` and never mentioned dee. `zip` raised no error and the exit code was 0, so the missing invoice shows up only if you compare the counts.",
+      },
+      {
+        concept: "shortest wins",
+        text: "`zip` pairs items until the shortest input runs out and drops the rest without a word: 4 names and 3 amounts gave `[('ana', 40.0), ('ben', 15.5), ('cho', 22.0)]`.",
+      },
+      {
+        concept: "the fix that worked",
+        text: "`zip(customers, amounts, strict=True)` turns the silent drop into an error once the short list runs out: `zip() argument 2 is shorter than argument 1`, exit code 1. Then fix the data, here dee's missing line in amounts.txt.",
+      },
+      {
+        concept: "zip_longest",
+        text: "`zip_longest`, from itertools, goes on to the end of the longest input and fills the gaps with None. With a check for None, the run printed `dee: no amount, invoice not written` and still billed the other 3.",
+      },
+    ],
+    notes: [
+      "Run with Python 3.14.7 on Linux in a test folder mounted at /home/dev/billing, with no packages installed.",
+      "`map` over 2 lists stops at the shortest the same way: adding [1, 2, 3] and [10, 20] item by item gave `[11, 22]`.",
+    ],
+    watchOut:
+      "`zip_longest` on its own swaps one bug for another: dee's amount arrives as None, and formatting it stopped the run with `unsupported format string passed to NoneType.__format__` after 3 invoices.",
+  },
+  {
+    id: "sql-count-null",
+    fileName: "order-counts.txt",
+    sampleIsOutput: true,
+    published: "2026-11-29",
+    heading: "SQL COUNT and NULL",
+    title: "SQL COUNT(*) vs COUNT(column): NULLs, explained",
+    related: ["sql", "sql-joins", "sqlite", "supabase-rls"],
+    lead: "Paste a SQL count that looks wrong, such as COUNT(*) over a LEFT JOIN, and Vibe explains it in plain English: which rows COUNT(*) counts, which NULLs COUNT(column) skips and which one your report needs.",
+    description:
+      "Paste a SQL query whose COUNT looks wrong and get it explained in plain English. The sample is a LEFT JOIN report that counts 1 order for a customer with none.",
+    sampleSummary: "What PostgreSQL 19 returned for a report of orders per customer using COUNT(*) over a LEFT JOIN, where dee has no orders: the 4 customers and their counts. Nothing is left out.",
+    sample: `$ psql -f orders-per-customer.sql
+ name | orders 
+------+--------
+ ana  |      3
+ ben  |      1
+ cho  |      1
+ dee  |      1
+(4 rows)`,
+    shows: [
+      {
+        concept: "what happened",
+        text: "Customer dee has no orders, yet the report gave dee 1, the same as ben and cho, with no error. The LEFT JOIN keeps dee as one row with NULL in every orders column, and COUNT(*) counts that row.",
+      },
+      {
+        concept: "star versus column",
+        text: "COUNT(*) counts rows; COUNT(column) counts rows where that column isn't NULL. On 4 customers, 2 of them without a phone, the query gave `all_rows` 4 and `with_phone` 2.",
+      },
+      {
+        concept: "the fix that worked",
+        text: "Counting a column from the joined table, `COUNT(o.id)`, skips dee's NULL row. The report gave dee 0 and kept ana at 3.",
+      },
+      {
+        concept: "AVG skips them too",
+        text: "AVG skipped the NULLs the same way. Only 2 of the 5 orders have a rating, so `AVG(rating)` gave `4.0000000000000000`, while the sum spread over all 5 orders gave `1.6000000000000000`.",
+      },
+    ],
+    notes: [
+      "Run with PostgreSQL 19.0 and psql on Linux, on one new database built from schema.sql, in a test folder mounted at /home/dev/shop.",
+      "To count only some rows in PostgreSQL, `COUNT(*) FILTER (WHERE total > 20)` gave 3 of the 5 orders in the same query as the full count.",
+    ],
+    watchOut:
+      "Wrapping it as `COALESCE(COUNT(*), 0)` changes nothing: COUNT returns a number even for dee, and the extra row is still counted, so dee stayed at 1.",
+  },
+  {
+    id: "sql-having",
+    fileName: "top-customers.txt",
+    sampleIsOutput: true,
+    published: "2026-11-29",
+    heading: "SQL WHERE vs HAVING",
+    title: "SQL WHERE vs HAVING: filtering on SUM and COUNT",
+    related: ["sql", "sql-joins", "sqlite", "supabase-rls"],
+    lead: "Paste a SQL error about aggregates, such as aggregate functions are not allowed in WHERE, and Vibe explains it in plain English: when WHERE runs, when HAVING runs and which filter goes where.",
+    description:
+      "Paste a SQL aggregate error or a WHERE vs HAVING question and get it explained in plain English. The sample filters customers by total spent in WHERE.",
+    sampleSummary: "What PostgreSQL 19 printed for a query meant to list customers who spent more than 100, with SUM(total) > 100 in the WHERE clause: the query as psql read it, then the error and the position it marks. Nothing is left out.",
+    sample: `$ psql -a -f top-customers.sql
+-- customers who spent more than 100
+SELECT customer, SUM(total) AS spent
+FROM orders
+WHERE SUM(total) > 100
+GROUP BY customer
+ORDER BY spent DESC;
+psql:top-customers.sql:6: ERROR:  aggregate functions are not allowed in WHERE
+LINE 3: WHERE SUM(total) > 100
+              ^`,
+    shows: [
+      {
+        concept: "the message",
+        text: "`aggregate functions are not allowed in WHERE` points at line 3 of the query, `WHERE SUM(total) > 100`. WHERE looks at one order row at a time, before GROUP BY has formed the customers, so there's no SUM yet to compare.",
+      },
+      {
+        concept: "WHERE comes first",
+        text: "WHERE filters rows before grouping. With `WHERE status = 'paid'`, ben's refunded order was gone before the sum, so ben came out with 1 order and 90.00.",
+      },
+      {
+        concept: "the fix that worked",
+        text: "`HAVING SUM(total) > 100` after GROUP BY filters the groups once their sums exist. The query returned dee at 130.00, ben at 120.00 and ana at 115.00.",
+      },
+      {
+        concept: "both together",
+        text: "WHERE and HAVING can work in one query: `WHERE status = 'paid'` dropped the refund first, then HAVING kept customers over 100. The total for ben fell to 90.00, so ben left the list; dee and ana stayed.",
+      },
+    ],
+    notes: [
+      "Run with PostgreSQL 19.0 and psql on Linux, on one new database built from schema.sql, in a test folder mounted at /home/dev/shop. psql printed the error but exited 0: a script run with -f carries on past errors unless ON_ERROR_STOP is set.",
+      "SQLite accepted the alias: the same `HAVING spent > 100` query returned dee, ben and ana there, so a query tested on SQLite can fail on PostgreSQL.",
+    ],
+    watchOut:
+      "Using the alias, `HAVING spent > 100`, fails in PostgreSQL, which stopped with `column \"spent\" does not exist`. Repeat the expression, SUM(total), in HAVING.",
+  },
+  {
     id: "dns-records",
     fileName: "notes-app.zone",
     heading: "DNS records",
@@ -5978,6 +6863,97 @@ _dmarc  IN  TXT   "v=DMARC1; p=quarantine; rua=mailto:dmarc@notes-app.example"
     ],
     watchOut:
       "The dot at the end of a name matters. With `mx1.mail.example` written without it, named-checkzone still said `OK`, with only a warning that `mx1.mail.example.notes-app.example` has no address records, but the server answered `10 mx1.mail.example.notes-app.example.`: a name without the final dot gets the zone's own domain added. In a DNS provider's web form the rules can differ, so compare what dig returns with what you meant.",
+  },
+  {
+    id: "sql-not-in-null",
+    fileName: "never-ordered.txt",
+    sampleIsOutput: true,
+    published: "2026-11-29",
+    heading: "SQL NOT IN and NULL",
+    title: "SQL NOT IN returns no rows: the NULL problem",
+    related: ["sql", "sql-joins", "sqlite", "supabase-rls"],
+    lead: "Paste a SQL NOT IN query that returns nothing, such as NOT IN over a subquery, and Vibe explains it in plain English: how one NULL empties the result and why NOT EXISTS doesn't have that problem.",
+    description:
+      "Paste a SQL NOT IN query that returns no rows and get it explained in plain English. The sample looks for customers who never ordered and finds none.",
+    sampleSummary: "What PostgreSQL 19 printed for a query meant to list customers who have never ordered, using NOT IN over the orders table, where one guest order has no customer_id: the query as psql read it and the empty result. Nothing is left out.",
+    sample: `$ psql -a -f never-ordered.sql
+-- customers who have never placed an order
+SELECT name
+FROM customers
+WHERE id NOT IN (SELECT customer_id FROM orders)
+ORDER BY name;
+ name 
+------
+(0 rows)`,
+    shows: [
+      {
+        concept: "what happened",
+        text: "Customers dee and eli have never ordered, yet the query returned `(0 rows)` with no error. The subquery's list of customer IDs includes the guest order's NULL, and that one NULL is enough to empty the result.",
+      },
+      {
+        concept: "why one NULL",
+        text: "NOT IN asks whether the ID differs from every value in the list. Against NULL the answer is unknown, not true, so the row is dropped: `4 NOT IN (1, 2)` was t, while `4 NOT IN (1, 2, NULL)` was NULL.",
+      },
+      {
+        concept: "the fix that worked",
+        text: "`NOT EXISTS (SELECT 1 FROM orders o WHERE o.customer_id = c.id)` checks each customer for a matching order, and the guest order never matches anyone. It returned dee and eli.",
+      },
+      {
+        concept: "the LEFT JOIN version",
+        text: "A LEFT JOIN that keeps only customers with no matching order, `WHERE o.id IS NULL`, gave the same 2 rows, dee and eli.",
+      },
+    ],
+    notes: [
+      "Run with PostgreSQL 19.0 and psql on Linux, on one new database built from schema.sql, in a test folder mounted at /home/dev/shop. Order 104, a guest checkout, is the only one with no customer_id.",
+      "IN without NOT isn't affected: the same subquery with IN returned ana, ben and cho, because a match is found before the NULL matters.",
+    ],
+    watchOut:
+      "Rewriting it as `id <> ALL (SELECT customer_id FROM orders)` reads differently but asks the same question, and the NULL still empties it: `(0 rows)`.",
+  },
+  {
+    id: "sql-null-comparison",
+    fileName: "no-phone.txt",
+    sampleIsOutput: true,
+    published: "2026-11-29",
+    heading: "SQL NULL comparisons",
+    title: "SQL = NULL vs IS NULL: why = NULL finds nothing",
+    related: ["sql", "sql-joins", "sqlite", "supabase-rls"],
+    lead: "Paste a SQL query that compares with NULL, such as WHERE phone = NULL, and Vibe explains it in plain English: why = NULL never matches, what IS NULL does and how <> quietly skips NULL rows.",
+    description:
+      "Paste a SQL query that compares a column with = NULL and get it explained in plain English. The sample looks for customers without a phone and finds none.",
+    sampleSummary: "What PostgreSQL 19 printed for a query meant to list customers with no phone number, using WHERE phone = NULL, when 2 of the 4 have none: the query as psql read it and the empty result. Nothing is left out.",
+    sample: `$ psql -a -f no-phone.sql
+-- customers we can't call: no phone number on file
+SELECT name, phone
+FROM customers
+WHERE phone = NULL;
+ name | phone 
+------+-------
+(0 rows)`,
+    shows: [
+      {
+        concept: "what happened",
+        text: "Customers ben and dee have no phone, yet the query returned `(0 rows)` with no error or warning. `WHERE phone = NULL` is never true, for any row.",
+      },
+      {
+        concept: "NULL means unknown",
+        text: "NULL stands for a missing value, so comparing with it gives unknown, shown as NULL, and WHERE keeps only rows where the test is true. `NULL = NULL` and `NULL <> 1` both gave NULL; `NULL IS NULL` gave t.",
+      },
+      {
+        concept: "the fix that worked",
+        text: "`WHERE phone IS NULL` tests for a missing value directly and returned ben and dee.",
+      },
+      {
+        concept: "not equal skips NULLs",
+        text: "The same rule hides rows from `<>`: `phone <> '555-0101'` returned only cho, leaving out ben and dee. `IS DISTINCT FROM '555-0101'` treats NULL as a value and returned ben, cho and dee.",
+      },
+    ],
+    notes: [
+      "Run with PostgreSQL 19.0 and psql on Linux, on one new database built from schema.sql, in a test folder mounted at /home/dev/shop. psql shows NULL as an empty cell by default, so ben's and dee's phones look blank.",
+      "SQLite behaves the same: `phone = NULL` counted 0 rows and `phone IS NULL` counted 2.",
+    ],
+    watchOut:
+      "Searching for an empty string, `WHERE phone = ''`, looks like it should match a blank phone, but NULL and an empty string are different values. It returned `(0 rows)` as well.",
   },
   {
     id: "js-typeerror",
@@ -6530,17 +7506,23 @@ export function explainHeading(page: ExplainPage): string {
   return page.heading ?? `${explainLanguage(page).name} code`;
 }
 
+/** The pages that explain a language's or a framework's code (no `heading`), in data order. */
+export const explainLanguagePages: readonly ExplainPage[] = explainPages.filter((page) => !page.heading);
+
 /**
  * The heading as rendered on the page (H1, index link, download H2): a 2-word command at its start ("git log",
  * "ps aux") gets a no-break space so a narrow screen never breaks "Explain git / log output" (Design S-1 on #283);
  * a hyphen inside a file name or flag ("package-lock.json", "-i") gets a word joiner after it, and the space before a
  * flag becomes no-break, so neither "package- / lock.json" nor "rebase / -i" happens at 390 px (Design on heading 2).
+ * SQL's 2-word operator "NOT IN" gets a no-break space too, so it never reads "SQL NOT / IN" (Design SHOULD-428b).
  * Plain-text uses (<title>, card alt, llms-full.txt) keep explainHeading().
  */
 export function explainHeadingText(page: ExplainPage): string {
   return explainHeading(page)
+    .replace(/\bGROUP BY\b/g, "GROUP\u00a0BY")
     .replace(/^(git|ps) /, "$1\u00a0")
     .replace(/ (-[a-z])\b/g, "\u00a0$1")
+    .replace(/\bNOT IN\b/g, "NOT\u00a0IN")
     .replace(/-(\S)/g, "-\u2060$1");
 }
 

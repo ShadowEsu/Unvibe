@@ -828,16 +828,18 @@ function Widget() {
             <h2 className="ob-title" id="confirm-title">Explain this code?</h2>
             <p className="ob-meta">{[language ?? 'Code selection', linesLabel(s.meta.lines ?? 0), s.meta.sourceApp].filter(Boolean).join(' · ')}</p>
             {s.meta.preview ? (
-              <section className="ob-preview" aria-label={s.confirmFromHighlight ? 'The last text you highlighted' : 'Code from your clipboard'}>
+              <section className="ob-preview" aria-label={s.confirmFromHighlight ? 'The last text you highlighted' : s.confirmFromLink ? 'Code loaded by a link' : 'Code from your clipboard'}>
                 <pre tabIndex={0}><code>{s.meta.preview}</code></pre>
               </section>
             ) : null}
             <p className="ob-sub">
               {s.confirmFromHighlight
                 ? 'This is the last text you highlighted, in any app. It may be from earlier, so check it is the code you mean.'
-                : s.confirmAfterAgree
-                  ? 'This is what is on your clipboard now.'
-                  : 'Your editor or a link asked Unvibe to explain what is on your clipboard.'}{' '}
+                : s.confirmFromLink
+                  ? 'A link opened Unvibe with what is on your clipboard. Check it is the code you mean.'
+                  : s.confirmAfterAgree
+                    ? 'This is what is on your clipboard now.'
+                    : 'Your editor asked Unvibe to explain what is on your clipboard.'}{' '}
               Nothing has been sent yet. Explain sends it to {s.providerName}.
             </p>
             <div className="ob-actions">

@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { ChangelogHashOpen } from "@/components/paper/ChangelogHashOpen";
-import { ExplainDownload } from "@/components/paper/ExplainParts";
+import { ExplainByLanguage, ExplainDownload } from "@/components/paper/ExplainParts";
 import { faqCategories, faqItems } from "@/data/faq";
 import { breadcrumbJsonLd, faqPageJsonLd, jsonLdScript } from "@/lib/jsonLd";
 import { pageMetadata } from "@/lib/pageMeta";
@@ -61,6 +61,7 @@ export default function FaqPage() {
         </section>
       ))}
 
+      <ExplainByLanguage look="plain" />
       <ExplainDownload surface="faq" />
       {/* /faq#<question-id> opens that question (the same hash handler as the changelog's month archive) */}
       <ChangelogHashOpen />

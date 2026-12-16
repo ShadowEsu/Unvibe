@@ -24,6 +24,7 @@ export async function GET(req: Request): Promise<Response> {
       lifetimeAvailable: lifetimeCheckoutOpen(),
       teamsAvailable: checkoutOpen() && teamsCheckoutEnabled(),
       paymentsOpen: !paymentsLocked(),
+      feedbackProGranted: overview.feedbackProGranted ?? false,
     });
   } catch (error) {
     return billingError(error);

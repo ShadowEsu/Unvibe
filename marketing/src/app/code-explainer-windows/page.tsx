@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import Image from "next/image";
 import Link from "next/link";
+import { ExplainByLanguage } from "@/components/paper/ExplainParts";
 import { InstallBox } from "@/components/paper/InstallBox";
 import { BETA_WINDOWS_DIRECT_DOWNLOAD, BETA_WINDOWS_INSTALL_COMMAND } from "@/lib/betaOffer";
 import { BETA_WINDOWS_ASSET } from "@/lib/betaInstallScript";
@@ -129,6 +130,8 @@ export default function CodeExplainerWindowsPage() {
           on the <Link className="paper-text-link" href="/beta">download page</Link>.
         </p>
       </section>
+
+      <ExplainByLanguage />
     </article>
   );
 }

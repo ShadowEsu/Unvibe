@@ -13,9 +13,10 @@ export type Title = { before: string; em: string; after?: string };
 export type OsText = string | { readonly mac: string; readonly windows: string };
 
 /** The glass header (mock 19). Investors takes FAQ's place (Preston 6 Nov, ledger 562); /faq stays, linked from the
- *  footer's Resources. */
+ *  footer's Resources. Explain code links the free explainer from every page (sol-seo rank audit 1129, fix 7). */
 export const D_NAV = [
   { label: "Product", href: "/" },
+  { label: "Explain code", href: "/explain" },
   { label: "Pricing", href: "/pricing" },
   { label: "Changelog", href: "/releases" },
   { label: "Investors", href: "/investors" },
