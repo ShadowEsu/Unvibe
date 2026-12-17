@@ -67,9 +67,10 @@
 }
 :root[data-ui="v3"][data-v7] .layout .mles-code pre { max-height: none; margin: 0; padding: 0; overflow: visible; border: 0; background: none; }
 /* A long line wraps under its own text, past the line number (v8; a line wider than the well used to sit cut off at the
-   right edge behind an overlay scrollbar, rc-0158 16-r4 line 9). Each line is a block with a 42 px hanging indent. */
+   right edge behind an overlay scrollbar, rc-0158 16-r4 line 9). Each line is a block with a 42 px hanging indent; 8 px
+   at the right, so a line only wraps when it has to. */
 :root[data-ui="v3"][data-v7] .layout .mles-code code {
-  display: block; width: 100%; box-sizing: border-box; padding: 0 16px 0 0; border: 0; border-radius: 0; background: none;
+  display: block; width: 100%; box-sizing: border-box; padding: 0 8px 0 0; border: 0; border-radius: 0; background: none;
   counter-reset: mles-line; color: var(--sx-plain); font: 400 12px/20px var(--u-font-mono); font-variant-ligatures: none;
   white-space: pre-wrap; overflow-wrap: anywhere; tab-size: 2;
 }
@@ -89,10 +90,11 @@
 :root[data-ui="v3"][data-v7] .layout .mles-field:disabled { opacity: var(--u-off); }
 
 /* My note: fills the column under the code; the field 16 px under the rule; the counter (Inter 12 px grey), the
-   note's state and "Save note" on one line, 12 px under the field and 16 px above the edge. */
+   note's state and "Save note" on one line, 12 px under the field and 16 px above the edge. The field starts from its
+   96 px minimum (not its 4 rows), so in a short window the code takes the room before it has to scroll. */
 :root[data-ui="v3"][data-v7] .layout .mles-note { display: flex; flex-direction: column; flex: 1 0 auto; }
 :root[data-ui="v3"][data-v7] .layout .mles-note__body { display: flex; flex: 1 1 auto; flex-direction: column; padding: 16px 20px; }
-:root[data-ui="v3"][data-v7] .layout .mles-note__field { flex: 1 1 auto; min-height: 96px; }
+:root[data-ui="v3"][data-v7] .layout .mles-note__field { flex: 1 1 96px; min-height: 96px; }
 :root[data-ui="v3"][data-v7] .layout .mles-note__error { margin: 8px 0 0; font: 400 12px/16px var(--u-font); }
 :root[data-ui="v3"][data-v7] .layout .mles-note__actions { display: flex; align-items: center; gap: 12px; margin-top: 12px; }
 :root[data-ui="v3"][data-v7] .layout :is(.mles-note__count, .mles-note__status) { color: var(--u-ink-2); font: 400 12px/16px var(--u-font); white-space: nowrap; }
