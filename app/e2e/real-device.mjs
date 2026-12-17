@@ -12,7 +12,8 @@
 //      DESKTOP_RECORDING=1 (also record the whole screen around the global-shortcut step, for the demo
 //      video; written to DESKTOP_RECORDING_DIR, default <SHOTS_DIR>/desktop-recording),
 //      QA_AI_OK=1 (workflow input ai=true) explains for real: the first-run sample, one pasted own code in setup,
-//      the editor shortcut path and the global shortcut, 4 hosted-AI calls per system; it needs Unvibe 0.1.53+ and
+//      the editor shortcut path and the global shortcut, 4 hosted-AI calls per system, plus 2 hover-card explanations
+//      of a Notepad selection on Windows (Settings' "Explain automatically when I select code"); it needs Unvibe 0.1.53+ and
 //      refuses an older build before sending anything. Anything else (the default, ai=false) is a walk only with NO
 //      hosted-AI call: setup is skipped with "Skip for now" twice, the editor-bridge explanation is skipped, and the
 //      launch-at-login checks, which need an own-code explanation, become NOTEs. The sending steps (the sample's
@@ -223,7 +224,7 @@ const local = process.env.E2E_LOCAL === '1';
 const walkOnly = process.env.QA_AI_OK !== '1';
 report.push(walkOnly
   ? 'NOTE  mode: walk only (QA_AI_OK is not 1; workflow input ai=false): no explanation is requested anywhere in this run (no hosted-AI call)'
-  : 'NOTE  mode: AI (QA_AI_OK=1; workflow input ai=true): the sample, one pasted own code, the editor shortcut path and the global shortcut explain for real (4 hosted-AI calls)');
+  : `NOTE  mode: AI (QA_AI_OK=1; workflow input ai=true): the sample, one pasted own code, the editor shortcut path and the global shortcut explain for real (4 hosted-AI calls${os === 'windows' ? ', plus 2 hover-card explanations' : ''})`);
 // Called before every step that would send code for an explanation: a walk-only run refuses (that step FAILs) and
 // never sends, as the QA_AI_OK=0 / NO_EXPLAIN=1 guard on the install-matrix harness does.
 function mustAllowAi(what) {
@@ -711,6 +712,318 @@ finally {
   if (recording) { await sleep(2000); await recording.stop(); }
 }
 if (!local) log(globalShortcutWorked, 'Configured global shortcut is registered', `${shortcut} (shown by the step above)`);
+
+// --- Hover card (Windows): Explain automatically when I select code, in Notepad ----------------------------------
+// What the app accepts (main/bubble.ts, native/selection-watch/win/main.c): the helper's low-level mouse hook sees a left
+// press over the text I-beam and a release more than 4 px away (a drag), in an app that is not a code editor, so the
+// selection is watched unseen; 700 ms later, with no input since the release and Notepad still in front, the app reads
+// the selection through UI Automation, checks it is code, and opens the hover card (main/hoverCard.ts) below the pointer.
+// Auto starts are at least 15 s apart and the same text is never explained twice within 10 minutes, so the second card
+// is a different function, selected after the 15 s. The card closes on Esc (a global Escape held while it shows), a new
+// selection, or the pointer leaving it; a click elsewhere is not a dismissal. The drags and clicks are real input
+// (user32 SetCursorPos/mouse_event), Esc goes through WScript.Shell SendKeys, as for the global shortcut above.
+const hoverLabel = 'Explain automatically when I select code';
+if (os !== 'windows') report.push('NOTE  hover card in another app: Windows only (this run is the Mac)');
+else if (local) report.push('NOTE  hover card in another app: skipped (E2E_LOCAL: no mouse input into the person\'s own apps)');
+else if (walkOnly) report.push('NOTE  hover card in another app: skipped (walk only: it ends in an explanation)');
+else {
+  const hoverScript = path.join(tmpdir(), 'unvibe-hover-notepad.ps1');
+  writeFileSync(hoverScript, String.raw`param([string]$mode, [int]$x1 = 0, [int]$y1 = 0, [string]$keys = '')
+$ErrorActionPreference = 'Stop'
+Add-Type @"
+using System; using System.Text; using System.Runtime.InteropServices;
+public class Hv {
+  [StructLayout(LayoutKind.Sequential)] public struct PT { public int X; public int Y; }
+  [StructLayout(LayoutKind.Sequential)] public struct RC { public int L; public int T; public int R; public int B; }
+  [StructLayout(LayoutKind.Sequential)] public struct CI { public int cbSize; public int flags; public IntPtr hCursor; public PT pt; }
+  [DllImport("user32.dll")] public static extern bool SetProcessDPIAware();
+  [DllImport("user32.dll")] public static extern uint GetDpiForSystem();
+  [DllImport("user32.dll")] public static extern IntPtr GetForegroundWindow();
+  [DllImport("user32.dll")] public static extern bool SetForegroundWindow(IntPtr h);
+  [DllImport("user32.dll")] public static extern bool ShowWindow(IntPtr h, int c);
+  [DllImport("user32.dll")] public static extern bool MoveWindow(IntPtr h, int x, int y, int w, int hh, bool r);
+  [DllImport("user32.dll")] public static extern bool GetWindowRect(IntPtr h, out RC r);
+  [DllImport("user32.dll")] public static extern void keybd_event(byte k, byte s, uint f, UIntPtr e);
+  [DllImport("user32.dll")] public static extern void mouse_event(uint f, int dx, int dy, uint d, UIntPtr e);
+  [DllImport("user32.dll")] public static extern bool SetCursorPos(int x, int y);
+  [DllImport("user32.dll")] public static extern bool GetCursorInfo(ref CI c);
+  [DllImport("user32.dll")] public static extern IntPtr LoadCursor(IntPtr i, IntPtr n);
+  [DllImport("user32.dll", CharSet = CharSet.Unicode)] public static extern int GetWindowText(IntPtr h, StringBuilder b, int n);
+  public static string Title() { var b = new StringBuilder(512); GetWindowText(GetForegroundWindow(), b, 512); return b.ToString(); }
+  public static int Beam() { var c = new CI(); c.cbSize = Marshal.SizeOf(typeof(CI)); if (!GetCursorInfo(ref c) || c.hCursor == IntPtr.Zero) return -1; return c.hCursor == LoadCursor(IntPtr.Zero, (IntPtr)32513) ? 1 : 0; }
+}
+"@
+[void][Hv]::SetProcessDPIAware()
+Add-Type -AssemblyName UIAutomationClient, UIAutomationTypes, System.Windows.Forms
+function Now { [DateTimeOffset]::UtcNow.ToUnixTimeMilliseconds() }
+$p = $null
+for ($i = 0; $i -lt 40 -and -not $p; $i++) { $p = Get-Process notepad -ErrorAction SilentlyContinue | Where-Object { $_.MainWindowTitle -like '*unvibe-hover*' } | Select-Object -First 1; if (-not $p) { Start-Sleep -Milliseconds 250 } }
+if (-not $p) { throw 'The Notepad window with the hover sample was not found' }
+$h = $p.MainWindowHandle
+$scr = [System.Windows.Forms.Screen]::PrimaryScreen.Bounds
+function Fg { [Hv]::GetForegroundWindow() -eq $h }
+function Front {
+  for ($i = 0; $i -lt 10 -and -not (Fg); $i++) {
+    [Hv]::keybd_event(0x12, 0, 0, [UIntPtr]::Zero); [Hv]::keybd_event(0x12, 0, 2, [UIntPtr]::Zero)
+    [void][Hv]::ShowWindow($h, 9); [void][Hv]::SetForegroundWindow($h); Start-Sleep -Milliseconds 300
+  }
+  if (-not (Fg)) { throw "Notepad is not the foreground window (foreground: $([Hv]::Title()))" }
+}
+function Doc {
+  $root = [System.Windows.Automation.AutomationElement]::FromHandle($h)
+  $cond = New-Object System.Windows.Automation.PropertyCondition([System.Windows.Automation.AutomationElement]::IsTextPatternAvailableProperty, $true)
+  $el = $root.FindFirst([System.Windows.Automation.TreeScope]::Descendants, $cond)
+  if (-not $el) { throw 'Notepad shows no text element with a UI Automation TextPattern' }
+  $el.GetCurrentPattern([System.Windows.Automation.TextPattern]::Pattern)
+}
+function Sel { (@((Doc).GetSelection()) | ForEach-Object { $_.GetText(-1) }) -join '' }
+function Text { (Doc).DocumentRange.GetText(-1) }
+function Lines {
+  $r = (Doc).DocumentRange.Clone()
+  $r.MoveEndpointByRange([System.Windows.Automation.Text.TextPatternRangeEndpoint]::End, $r, [System.Windows.Automation.Text.TextPatternRangeEndpoint]::Start)
+  $out = @()
+  for ($i = 0; $i -lt 12; $i++) {
+    $line = $r.Clone(); $line.ExpandToEnclosingUnit([System.Windows.Automation.Text.TextUnit]::Line)
+    $b = @($line.GetBoundingRectangles())
+    if ($b.Count -gt 0) { $out += [pscustomobject]@{ i = $i; text = $line.GetText(200).TrimEnd(); l = [int]$b[0].Left; t = [int]$b[0].Top; r = [int]$b[0].Right; b = [int]$b[0].Bottom } }
+    if ($r.Move([System.Windows.Automation.Text.TextUnit]::Line, 1) -eq 0) { break }
+  }
+  return ,$out
+}
+function MoveTo([int]$x, [int]$y) {
+  [void][Hv]::SetCursorPos($x, $y)
+  [Hv]::mouse_event(0x8001, [int][Math]::Round($x * 65535 / ($scr.Width - 1)), [int][Math]::Round($y * 65535 / ($scr.Height - 1)), 0, [UIntPtr]::Zero)
+}
+function Cursor { $c = [System.Windows.Forms.Cursor]::Position; @{ x = $c.X; y = $c.Y } }
+function WinRect { $w = New-Object Hv+RC; [void][Hv]::GetWindowRect($h, [ref]$w); @{ x = $w.L; y = $w.T; w = $w.R - $w.L; h = $w.B - $w.T } }
+switch ($mode) {
+  'setup' {
+    Front
+    $wa = [System.Windows.Forms.Screen]::PrimaryScreen.WorkingArea
+    [void][Hv]::ShowWindow($h, 9)
+    [void][Hv]::MoveWindow($h, $wa.Left, $wa.Top + 90, [Math]::Min(1000, $wa.Width), [Math]::Min(560, $wa.Height - 100), $true)
+    Start-Sleep -Milliseconds 600
+    Front
+    [pscustomobject]@{ title = [Hv]::Title(); dpi = [Hv]::GetDpiForSystem(); work = @{ x = $wa.Left; y = $wa.Top; w = $wa.Width; h = $wa.Height }; win = (WinRect); lines = (Lines); text = (Text) } | ConvertTo-Json -Compress -Depth 4
+  }
+  'drag' {
+    # $x1,$y1: start; $keys: "x2,y2" end. One downward drag; nothing moves after the release.
+    Front
+    $end = $keys.Split(',') | ForEach-Object { [int]$_ }
+    MoveTo $x1 $y1; Start-Sleep -Milliseconds 300
+    $beam = [Hv]::Beam()
+    [Hv]::mouse_event(2, 0, 0, 0, [UIntPtr]::Zero); $down = Now
+    Start-Sleep -Milliseconds 150
+    for ($s = 1; $s -le 12; $s++) { MoveTo ([int]($x1 + ($end[0] - $x1) * $s / 12)) ([int]($y1 + ($end[1] - $y1) * $s / 12)); Start-Sleep -Milliseconds 30 }
+    Start-Sleep -Milliseconds 150
+    [Hv]::mouse_event(4, 0, 0, 0, [UIntPtr]::Zero); $up = Now
+    Start-Sleep -Milliseconds 200
+    [pscustomobject]@{ beam = $beam; down = $down; up = $up; cursor = (Cursor); title = [Hv]::Title(); fg = (Fg); sel = (Sel) } | ConvertTo-Json -Compress
+  }
+  'key' {
+    # No refocus: the card must have left Notepad in front.
+    $title = [Hv]::Title()
+    if (-not (Fg)) { [pscustomobject]@{ sent = $false; title = $title } | ConvertTo-Json -Compress; break }
+    (New-Object -ComObject WScript.Shell).SendKeys($keys); $at = Now
+    [pscustomobject]@{ sent = $true; at = $at; title = $title } | ConvertTo-Json -Compress
+  }
+  'click' {
+    $before = Sel; $fgBefore = [Hv]::Title()
+    MoveTo $x1 $y1; Start-Sleep -Milliseconds 250
+    [Hv]::mouse_event(2, 0, 0, 0, [UIntPtr]::Zero); Start-Sleep -Milliseconds 60; [Hv]::mouse_event(4, 0, 0, 0, [UIntPtr]::Zero); $at = Now
+    Start-Sleep -Milliseconds 500
+    [pscustomobject]@{ at = $at; titleBefore = $fgBefore; title = [Hv]::Title(); fg = (Fg); selBefore = $before; sel = (Sel); cursor = (Cursor) } | ConvertTo-Json -Compress
+  }
+  'state' { [pscustomobject]@{ title = [Hv]::Title(); fg = (Fg); text = (Text); sel = (Sel); cursor = (Cursor) } | ConvertTo-Json -Compress }
+  'close' { [void]$p.CloseMainWindow() }
+}
+`.replace(/\r?\n/g, '\r\n'));
+  // Async, so the event loop sees the card's window close while PowerShell runs.
+  const ps = (mode, x = 0, y = 0, keys = '') => new Promise((resolve, reject) => {
+    execFile('powershell', ['-NoProfile', '-STA', '-ExecutionPolicy', 'Bypass', '-File', hoverScript, '-mode', mode, '-x1', String(Math.round(x)), '-y1', String(Math.round(y)), ...(keys ? ['-keys', keys] : [])], { encoding: 'utf8', timeout: 60000 }, (error, stdout, stderr) => {
+      if (error) reject(new Error(`hover PowerShell ${mode}: ${(stderr || error.message).split(/\r?\n/).map((l) => l.trim()).filter(Boolean).slice(0, 3).join(' | ')}`));
+      else { try { resolve(stdout.trim() ? JSON.parse(stdout.trim().split('\n').at(-1)) : {}); } catch { reject(new Error(`hover PowerShell ${mode}: ${stdout.trim().slice(0, 200)}`)); } }
+    });
+  });
+  const openCard = () => app.windows().find((w) => w.url().includes('hoverCard.html') && !w.isClosed()) ?? null;
+  /** The card window, once it is shown with content (main shows it on the page's ready, before the first status). */
+  const waitForCard = async (since, timeout = 60000) => {
+    while (Date.now() - since < timeout) {
+      const card = openCard();
+      if (card && await card.locator('.hcard').count().catch(() => 0)) return { card, at: Date.now() };
+      await sleep(200);
+    }
+    return { card: null, at: Date.now() };
+  };
+  /** Waits for the streamed answer to finish (Open and Save show), then returns the card's text and its bounds. */
+  const readCard = async (card) => {
+    await card.locator('.hc-actions').or(card.locator('.hcard > p.hc-meta')).first().waitFor({ timeout: 90000 });
+    const error = await card.locator('.hcard > p.hc-meta').count() ? (await card.locator('.hcard > p.hc-meta').innerText()).trim() : '';
+    const summary = ((await card.locator('.hc-summary').count()) ? await card.locator('.hc-summary').innerText() : '').trim();
+    const rows = (await card.locator('.hc-row__text').allInnerTexts()).map((t) => t.trim());
+    const box = await card.evaluate(() => {
+      const c = document.querySelector('.hcard').getBoundingClientRect();
+      return { x: window.screenX, y: window.screenY, w: window.outerWidth, h: window.outerHeight, content: { left: c.left, top: c.top, width: c.width, height: c.height } };
+    });
+    return { error, summary, rows, box };
+  };
+  const helperRunning = () => { try { return /unvibe-selection-watch/i.test(execFileSync('tasklist', ['/FI', 'IMAGENAME eq unvibe-selection-watch.exe'], { encoding: 'utf8' })); } catch { return false; } };
+  let autoOn = false;
+  let settingsHow = '';
+  try {
+    // The explanation panel from the global shortcut stays on top of everything: closed first, as a person would.
+    const panel = app.windows().find((w) => w.url().includes('widget.html') && !w.isClosed());
+    if (panel && await panel.getByRole('button', { name: 'Close panel', exact: true }).isVisible().catch(() => false)) {
+      await panel.getByRole('button', { name: 'Close panel', exact: true }).click();
+      await sleep(1000);
+    }
+    const before = await companion.evaluate(() => window.unvibe.bubbleSettings());
+    if (!before.available) throw new Error('Settings has no auto-explain switch: bubble:get says the selection helper is not available in this build');
+    // Settings › General, the switch a person flips. With the Unvibe button off, it asks for both lines (each its own
+    // unticked box) and "Turn on both" (companion.tsx AutoWithButton).
+    await companion.locator('.side-settings').click();
+    await companion.locator('.mside').getByRole('button', { name: 'General', exact: true }).click();
+    await companion.locator('.mbody h2').filter({ hasText: 'General' }).waitFor();
+    const toggle = companion.getByRole('switch', { name: hoverLabel, exact: true });
+    const toggleOn = companion.locator(`[role="switch"][aria-label="${hoverLabel}"][aria-checked="true"]`);
+    await toggle.waitFor({ timeout: 10000 });
+    if ((await toggle.getAttribute('aria-checked')) === 'true') settingsHow = 'the switch was already on';
+    else {
+      await toggle.click();
+      const ask = companion.locator('section.auto-ask');
+      await ask.or(toggleOn).first().waitFor({ timeout: 10000 });
+      if (await ask.count()) {
+        const boxes = ask.locator('input[type="checkbox"]');
+        assert.equal(await boxes.count(), 2, 'auto mode asks for two lines: the button and auto mode');
+        for (let i = 0; i < 2; i++) assert.equal(await boxes.nth(i).isChecked(), false, 'both lines start unticked');
+        for (let i = 0; i < 2; i++) await boxes.nth(i).check();
+        await ask.getByRole('button', { name: 'Turn on both', exact: true }).click();
+        settingsHow = 'Settings › General: switch clicked, both boxes ticked, Turn on both';
+      } else settingsHow = 'Settings › General: switch clicked (the Unvibe button was already on)';
+      await toggleOn.waitFor({ timeout: 10000 });
+    }
+    await shot(companion, 'hover-settings-auto-on');
+    const bubble = await companion.evaluate(() => window.unvibe.bubbleSettings());
+    await companion.getByRole('button', { name: 'Close settings', exact: true }).click();
+    await companion.getByRole('dialog', { name: 'Settings', exact: true }).waitFor({ state: 'detached' });
+    await sleep(2500); // the selection helper starts with the switch
+    autoOn = bubble.auto && bubble.anywhere;
+    log(autoOn, `Settings turns on "${hoverLabel}"`, `${settingsHow}; bubble:get auto=${bubble.auto} anywhere=${bubble.anywhere} button=${bubble.ghost}; helper running=${helperRunning()}`);
+  } catch (e) { log(false, `Settings turns on "${hoverLabel}"`, e.message.split('\n')[0]); await shot(companion, 'hover-settings-stuck'); }
+
+  const cardLine = 'Hover card appears next to the selection';
+  const escLine = 'Esc closes the hover card';
+  const clickLine = 'Click-through to the app behind works';
+  if (!autoOn) for (const line of [cardLine, escLine, clickLine]) log(false, line, 'not run: auto-explain could not be turned on');
+  else {
+    const hoverSample = 'function hoverTotal(items) {\n  return items.reduce((sum, item) => sum + item.price * item.qty, 0);\n}\nfunction hoverCount(items) {\n  return items.filter((item) => item.qty > 0).length;\n}\n';
+    const hoverFile = path.join(tmpdir(), 'unvibe-hover-sample.js');
+    writeFileSync(hoverFile, hoverSample.replace(/\n/g, '\r\n'));
+    let scale = 1;
+    let lines = [];
+    let notepad = null;
+    let text0 = '';
+    let firstAt = 0;
+    let cardLogged = false;
+    let escLogged = false;
+    // Selects lines a..b (a downward drag from the first character to just past the end of line b) and waits for the card.
+    const selectAndWait = async (a, b) => {
+      const from = lines[a];
+      const to = lines[b];
+      const drag = await ps('drag', from.l + 2, (from.t + from.b) / 2, `${to.r + 3},${Math.round((to.t + to.b) / 2)}`);
+      const { card, at } = await waitForCard(drag.up);
+      return { drag, card, at };
+    };
+    // The card's bounds come in DIPs; the cursor and the clicks are physical pixels.
+    const toPx = (box) => ({ x: Math.round(box.x * scale), y: Math.round(box.y * scale), w: Math.round(box.w * scale), h: Math.round(box.h * scale) });
+    const fmt = (r) => `${r.w}x${r.h} at (${r.x},${r.y})`;
+    try {
+      execFile('notepad', [hoverFile]);
+      await sleep(3000);
+      const setup = await ps('setup');
+      scale = (setup.dpi || 96) / 96;
+      lines = setup.lines ?? [];
+      notepad = setup.win;
+      text0 = setup.text;
+      if (lines.length < 6) throw new Error(`Notepad's UI Automation gave ${lines.length} line boxes, not 6 (title ${setup.title})`);
+      report.push(`NOTE  hover card: Notepad "${setup.title}" ${fmt(notepad)}, work area ${setup.work.w}x${setup.work.h}, ${setup.dpi} dpi; line 1 box ${lines[0].l},${lines[0].t}-${lines[0].r},${lines[0].b}`);
+      // 1. Lines 1-3 (hoverTotal).
+      const { drag, card, at } = await selectAndWait(0, 2);
+      const why = `drag from (${lines[0].l + 2},${Math.round((lines[0].t + lines[0].b) / 2)}), released at (${drag.cursor.x},${drag.cursor.y}), I-beam ${drag.beam}, Notepad selection ${drag.sel.length} chars`;
+      if (!card) throw new Error(`no hover card within 60 s of the release (${why}; foreground "${drag.title}"; helper running=${helperRunning()})`);
+      firstAt = at;
+      const shownMs = at - drag.up;
+      const fgShown = await ps('state');
+      const r = await readCard(card);
+      const box = toPx(r.box);
+      const content = `${r.summary} ${r.rows.join(' ')}`.trim();
+      // Next to the selection: the card's nearest edge within 40 px of where the pointer was released.
+      const dx = Math.max(box.x - drag.cursor.x, 0, drag.cursor.x - (box.x + box.w));
+      const dy = Math.max(box.y - drag.cursor.y, 0, drag.cursor.y - (box.y + box.h));
+      await shot(card, 'hover-card-notepad');
+      const problems = [];
+      if (r.error) problems.push(`the card shows an error: ${r.error}`);
+      if (content.length < 20) problems.push(`no streamed summary (${JSON.stringify(content)})`);
+      if (dx > 40 || dy > 40) problems.push(`card is ${dx}x${dy} px away from the release point`);
+      if (!fgShown.fg) problems.push(`the card took the foreground ("${fgShown.title}")`);
+      log(problems.length === 0, cardLine, `${problems.length ? `${problems.join('; ')}; ` : ''}shown ${shownMs} ms after the release; window ${fmt(box)} (content ${Math.round(r.box.content.width)}x${Math.round(r.box.content.height)}), cursor (${drag.cursor.x},${drag.cursor.y}), card top ${box.y - drag.cursor.y} px below it; foreground "${fgShown.title}"; ${why}; summary: ${content.slice(0, 140).replace(/\s+/g, ' ')}`);
+      cardLogged = true;
+
+      // 2. Esc, with Notepad still in front: the card's global Escape closes it; Notepad's text stays as it was.
+      const closed = new Promise((resolve) => card.once('close', () => resolve(Date.now())));
+      const key = await ps('key', 0, 0, '{ESC}');
+      if (!key.sent) throw new Error(`Notepad was not in front before Esc (foreground "${key.title}")`);
+      const closedAt = await Promise.race([closed, sleep(Math.max(0, key.at + 2500 - Date.now())).then(() => 0)]);
+      const after = await ps('state');
+      const hiddenMs = closedAt ? closedAt - key.at : null;
+      const textSame = after.text === text0;
+      log(hiddenMs !== null && hiddenMs <= 2000 && after.fg && textSame, escLine, `${hiddenMs === null ? 'still open 2.5 s after Esc' : `closed ${hiddenMs} ms after Esc`}; foreground before "${key.title}", after "${after.title}"; Notepad text ${textSame ? 'unchanged' : 'CHANGED'} (${after.text.length} chars)`);
+      escLogged = true;
+    } catch (e) {
+      if (!cardLogged) log(false, cardLine, e.message.split('\n')[0]);
+      if (!escLogged) log(false, escLine, cardLogged ? e.message.split('\n')[0] : 'not run: no hover card');
+      desktopShot('hover-card-notepad-failed');
+    }
+    if (openCard()) await openCard().evaluate(() => window.unvibe.hoverCardDismiss()).catch(() => {});
+
+    // 3. A new card for lines 4-6 (hoverCount), 16 s after the first (auto starts are 15 s apart), then a click on
+    // Notepad: inside the card window where it draws nothing, if the window is larger than its content, else beside it.
+    if (firstAt) try {
+      await sleep(Math.max(0, firstAt + 16000 - Date.now()));
+      const { drag, card } = await selectAndWait(3, 5);
+      if (!card) throw new Error(`the second hover card did not appear within 60 s (released at (${drag.cursor.x},${drag.cursor.y}), I-beam ${drag.beam}, Notepad selection ${drag.sel.length} chars, foreground "${drag.title}")`);
+      const r = await readCard(card);
+      const box = toPx(r.box);
+      const c = { left: r.box.content.left * scale, top: r.box.content.top * scale, w: r.box.content.width * scale, h: r.box.content.height * scale };
+      const extraBottom = box.h - (c.top + c.h);
+      const extraRight = box.w - (c.left + c.w);
+      let target;
+      let where;
+      if (extraBottom >= 4) { target = { x: box.x + box.w / 2, y: box.y + c.top + c.h + extraBottom / 2 }; where = `inside the card window, ${Math.round(extraBottom)} px below its content`; }
+      else if (extraRight >= 4) { target = { x: box.x + c.left + c.w + extraRight / 2, y: box.y + box.h / 2 }; where = `inside the card window, ${Math.round(extraRight)} px right of its content`; }
+      else if (box.x + box.w + 40 < notepad.x + notepad.w - 20) { target = { x: box.x + box.w + 40, y: box.y + Math.min(box.h / 2, 30) }; where = 'beside the card, 40 px right of it (the window is no larger than its content)'; }
+      else { target = { x: box.x - 30, y: box.y + Math.min(box.h / 2, 30) }; where = 'beside the card, 30 px left of it (the window is no larger than its content)'; }
+      target = { x: Math.round(target.x), y: Math.round(target.y) };
+      const click = await ps('click', target.x, target.y);
+      await sleep(1000);
+      const stillOpen = Boolean(openCard());
+      if (stillOpen) await shot(openCard(), 'hover-card-clickthrough');
+      else desktopShot('hover-card-clickthrough');
+      const collapsed = click.selBefore.length > 0 && click.sel.length === 0;
+      log(click.fg && collapsed, clickLine, `card window ${fmt(box)}, content ${Math.round(c.w)}x${Math.round(c.h)}; clicked (${target.x},${target.y}) ${where}; foreground before "${click.titleBefore}", after "${click.title}"; Notepad selection ${click.selBefore.length} → ${click.sel.length} chars${collapsed ? ' (collapsed: Notepad got the click)' : ''}; the card ${stillOpen ? 'stays open 1 s later (by design: it closes on Esc, a new selection or the pointer leaving it, not on a click elsewhere)' : 'closed after the click'}`);
+    } catch (e) { log(false, clickLine, e.message.split('\n')[0]); desktopShot('hover-card-clickthrough-failed'); }
+    else log(false, clickLine, 'not run: the first hover card did not appear');
+    // Leave nothing open: the card (Esc again, else its own dismiss), and the unchanged Notepad.
+    try {
+      if (openCard()) {
+        await ps('key', 0, 0, '{ESC}').catch(() => {});
+        await sleep(1000);
+        if (openCard()) await openCard().evaluate(() => window.unvibe.hoverCardDismiss()).catch(() => {});
+      }
+      await ps('close');
+    } catch { /* cleanup only */ }
+  }
+}
 
 // Launch-at-login question: due after the first explanation of the user's own code (the setup paste), never after
 // the built-in sample, and only once (the store flag stops a second ask).
