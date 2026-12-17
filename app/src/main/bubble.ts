@@ -97,9 +97,7 @@ export interface BubbleDeps {
   explainCaptured: (code: string, sourceApp: string) => void;
   /** Auto mode's explanation of a selection it read: the same as explainCaptured, with Suggested fixes (ledger 646). */
   explainAuto: (code: string, sourceApp: string) => void;
-  /** Auto mode's instant panel (680): slim top-of-screen explanation. Falls back to explainAuto when not wired. */
-  explainInstant?: (code: string, sourceApp: string) => void;
-  /** Hover card (691): compact card below the selection. Falls back to explainInstant then explainAuto. */
+  /** Hover card (691): compact card below the selection. Falls back to explainAuto when not wired. */
   explainHoverCard?: (code: string, sourceApp: string) => void;
   /** A new selection began (the hover card closes, Security S-2 L1). */
   selectionChanged?: () => void;

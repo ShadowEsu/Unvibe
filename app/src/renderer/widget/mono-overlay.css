@@ -152,7 +152,8 @@
 :root .ob .ob-level + .ob-code { margin-top: -4px; }
 :root .ob .ob-code__row { height: 36px; gap: 8px; padding: 0 10px 0 12px; }
 :root .ob .ob-code__line { padding: 0; border-radius: 0; background: transparent; color: var(--u-ink); font: 400 12px/18px var(--u-font-mono); }
-:root .ob .ob-code__all { padding: 8px 12px 10px; border-top: 1px solid var(--u-border); background: transparent; font: 400 12px/18px var(--u-font-mono); }
+/* Show code wraps long lines in the 320 pane instead of hiding them past the right edge (0.1.58 follow-ups). */
+:root .ob .ob-code__all { padding: 8px 12px 10px; border-top: 1px solid var(--u-border); background: transparent; font: 400 12px/18px var(--u-font-mono); white-space: pre-wrap; overflow-wrap: anywhere; }
 /* 658: 6 px of padding above and below that the negative margin takes back: a 28 CSS px box (24.5 drawn), same layout.
    659: purple and underlined; on the code row's grey the darker tint (#6f52f2 is 4.42:1 there, the tint 5.72:1). */
 :root .ob .ob-link { display: inline-flex; align-items: center; gap: 2px; margin-block: -6px; padding-block: 6px; color: var(--u-accent-text); font-size: 12px; line-height: 16px; font-weight: 600; text-decoration: underline; text-underline-offset: 3px; }

@@ -219,6 +219,19 @@ for (const theme of ['light', 'dark']) {
     await companion.locator('.mlib-row__open, .mlib-card__go').first().click();
     await sleep(1800);
     log(await companion.locator('.lesson-explain, .mles-code__line').first().isVisible().catch(() => false), `${theme}: the lesson opens`);
+    // Every line of the lesson's code shows whole inside its well: none past the right edge or below the bottom
+    // (rc-0158 16-r4: line 9 sat cut off at the right).
+    const cutLines = await companion.evaluate(() => {
+      const well = document.querySelector('.mles-code');
+      if (!well) return null;
+      const box = well.getBoundingClientRect();
+      return [...well.querySelectorAll('.mles-code__line')].flatMap((line, i) => {
+        const range = document.createRange();
+        range.selectNodeContents(line);
+        return [...range.getClientRects()].some((r) => r.width > 0 && (r.right > box.right + 0.5 || r.bottom > box.bottom + 0.5)) ? [i + 1] : [];
+      });
+    });
+    log(Array.isArray(cutLines) && cutLines.length === 0, `${theme}: every line of the lesson's code shows whole in its well`, cutLines?.length ? `cut: ${cutLines.join(', ')}` : '');
     await shot(companion, `${theme}-lesson`);
 
     let panel = await explain(app, companion, DEBOUNCE, `${theme} debounce`);
