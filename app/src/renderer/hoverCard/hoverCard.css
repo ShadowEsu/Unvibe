@@ -81,7 +81,7 @@ html, body {
   letter-spacing: -0.09px;
   color: var(--ink);
 }
-.hc-row__text { flex: 1 1 auto; min-width: 0; text-wrap: balance; text-wrap: pretty; }
+.hc-row__text { flex: 1 1 auto; min-width: 0; text-wrap: balance; }
 .hc-row .line-pill {
   display: inline-grid;
   place-items: center;

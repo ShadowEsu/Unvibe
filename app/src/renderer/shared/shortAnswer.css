@@ -28,9 +28,10 @@
   color: var(--ink); font: 500 calc(20px * var(--v8-z))/calc(26px * var(--v8-z)) var(--serif); font-variation-settings: "opsz" 20;
   letter-spacing: -0.2px; text-wrap: balance; text-wrap: pretty;
 }
-.short-answer .t-risk { margin-top: calc(8px * var(--v8-z)); color: var(--ink-2); font: 400 calc(12px * var(--v8-z))/calc(16px * var(--v8-z)) var(--sans); text-wrap: balance; text-wrap: pretty; }
-/* Round 4 (BOSS look check): no one-word last line on a row, a summary or the Risk line, in every window. */
-.short-answer__text, .short-answer__points li { text-wrap: balance; text-wrap: pretty; }
+.short-answer .t-risk { margin-top: calc(8px * var(--v8-z)); color: var(--ink-2); font: 400 calc(12px * var(--v8-z))/calc(16px * var(--v8-z)) var(--sans); text-wrap: balance; }
+/* Round 4 (BOSS look check): no one-word last line. Rows and the Risk line are 1-3 lines, so they balance (look walk
+   49935685342: Chromium 136's `pretty` still left "…sees / it"); the summary keeps `pretty` above. */
+.short-answer__text, .short-answer__points li { text-wrap: balance; }
 .short-answer .t-label {
   margin: calc(20px * var(--v8-z)) 0 calc(6px * var(--v8-z)); color: var(--ink-2);
   font: 600 calc(12px * var(--v8-z))/calc(16px * var(--v8-z)) var(--sans); letter-spacing: 0;
