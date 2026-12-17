@@ -396,6 +396,8 @@ function Widget() {
       const r = result as { ok?: boolean; data?: UsageState };
       if (r.ok && r.data) setUsage(r.data);
     });
+    // Main's count, the one the Island and the companion show, when another window spends one.
+    window.unvibe.onUsageChanged((line) => setUsage(line as UsageState));
     const mq = window.matchMedia('(prefers-color-scheme: dark)');
     const onScheme = () => { if (theme === 'system') applyTheme('system'); };
     mq.addEventListener('change', onScheme);

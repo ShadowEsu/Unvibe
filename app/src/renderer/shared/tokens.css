@@ -14,22 +14,33 @@
 
 /* ── v8 light theme ── */
 :root {
+  /* --v8-* hold the values the companion's older layers rename: app-0151.css and mono.css's legacy aliases set --ink,
+     --line, --accent, --on-accent and --accent-soft to --u-* names, so mono.css's --u-* names read these sources, not
+     the renamed ones (reading those closed var() cycles that voided ink, borders and purple fills in the 0.1.58 RC).
+     Every other window reads the plain names below. */
+  --v8-line: #E6E5E2;
+  --v8-ink: #1C1C1A;
+  --v8-accent: #6E56F7;
+  --v8-on-accent: #FFFFFF;
+  --v8-accent-soft: #F0EDFF;
+
   /* §3.2 neutrals */
   --bg: #FFFFFF;
   --bg-2: #F8F8F7;
   --bg-3: #F1F1EF;
   --bg-4: #E9E9E6;
-  --line: #E6E5E2;
+  --line: var(--v8-line);
   --line-2: #D4D3CF;
-  --ink: #1C1C1A;
+  --ink: var(--v8-ink);
   --ink-2: #5B5A56;
-  --ink-3: #73726D;
+  /* 4.65:1 on --bg-3, the darkest ground grey text sits on (v8's #73726D was 4.26:1 there; axe, RC walk). */
+  --ink-3: #6D6C67;
 
   /* §3.3 accent */
-  --accent: #6E56F7;
-  --on-accent: #FFFFFF;
+  --accent: var(--v8-accent);
+  --on-accent: var(--v8-on-accent);
   --accent-ink: #5B3FE6;
-  --accent-soft: #F0EDFF;
+  --accent-soft: var(--v8-accent-soft);
   --accent-soft-2: #E4DEFF;
   --accent-line: #6E56F7;
   --edge: var(--line);
@@ -131,14 +142,17 @@
   --bg-2: #18181B;
   --bg-3: #1F1F23;
   --bg-4: #27272C;
-  --line: #2A2A2F;
+  --v8-line: #2A2A2F;
+  --line: var(--v8-line);
   --line-2: #3A3A41;
-  --ink: #EDEDEF;
+  --v8-ink: #EDEDEF;
+  --ink: var(--v8-ink);
   --ink-2: #A3A3AB;
   --ink-3: #8B8B94;
 
   --accent-ink: #B4A6FF;
-  --accent-soft: #221D3A;
+  --v8-accent-soft: #221D3A;
+  --accent-soft: var(--v8-accent-soft);
   --accent-soft-2: #2F2852;
   --accent-line: #8B74FF;
   --edge: var(--line-2);

@@ -87,7 +87,6 @@
   --u-dark-ink-2: var(--u-ink-3);
   --u-dark-line: var(--u-line);
   --u-shadow-whisper: 0 0 0 1px var(--u-hair);
-  --u-shadow-float: var(--u-shadow);
 }
 :root[data-ui="v3"][data-v7][data-theme="dark"] {
   color-scheme: dark;

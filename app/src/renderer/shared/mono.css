@@ -14,15 +14,17 @@
 
 /* ── Tokens. v8 (ledger 691, Preston: "That's better. Publish."): Mono's roles now take the v8 values in tokens.css, so
    every window has v8's warm neutrals, solid surfaces (no 72 % ground, nothing shows through a box), one purple and no
-   drop shadows. Only the hover of a filled button differs by theme. ── */
+   drop shadows. Only the hover of a filled button differs by theme. Ink, border and the purples read tokens.css's
+   --v8-* sources: the legacy aliases below (and app-0151.css) point --ink, --line, --accent, --on-accent and
+   --accent-soft back at these names, and a var() cycle voids every name in it. ── */
 :root, :root[data-theme="dark"] {
   --u-paper: var(--bg); --u-surface: var(--bg); --u-solid-surface: var(--bg);
-  --u-ink: var(--ink); --u-ink-2: var(--ink-2); --u-ink-3: var(--ink-3);
-  --u-border: var(--line); --u-border-control: var(--line-2); --u-border-seg: var(--line-2);
+  --u-ink: var(--v8-ink); --u-ink-2: var(--ink-2); --u-ink-3: var(--ink-3);
+  --u-border: var(--v8-line); --u-border-control: var(--line-2); --u-border-seg: var(--line-2);
   --u-sunken: var(--bg-3); --u-select: var(--bg-4); --u-seg: var(--bg-4);
-  --u-select-ink: var(--ink); --u-off: 0.35;
-  --u-action: var(--accent); --u-action-on: var(--on-accent); --u-action-hover: var(--accent-ink);
-  --u-accent: var(--accent); --u-accent-hover: var(--accent-ink); --u-accent-on: var(--on-accent); --u-accent-text: var(--accent-ink); --u-accent-tint: var(--accent-ink); --u-accent-soft: var(--accent-soft); --u-highlight: var(--bg-4); --u-focus: var(--accent);
+  --u-select-ink: var(--v8-ink); --u-off: 0.35;
+  --u-action: var(--v8-accent); --u-action-on: var(--v8-on-accent); --u-action-hover: var(--accent-ink);
+  --u-accent: var(--v8-accent); --u-accent-hover: var(--accent-ink); --u-accent-on: var(--v8-on-accent); --u-accent-text: var(--accent-ink); --u-accent-tint: var(--accent-ink); --u-accent-soft: var(--v8-accent-soft); --u-highlight: var(--bg-4); --u-focus: var(--v8-accent);
   /* A transparent zero shadow, not `none`: rules list it after a 1 px ring, where `none` would void the whole value. */
   --u-shadow-float: 0 0 #0000; --u-shadow-card: none;
   --u-radius-card: var(--r-xl); --u-radius-chip: 999px; --u-radius-field: var(--r-md);

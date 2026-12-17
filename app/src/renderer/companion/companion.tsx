@@ -1,4 +1,4 @@
-import { useEffect, useId, useMemo, useReducer, useRef, useState, type ReactNode } from 'react';
+import { createContext, useContext, useEffect, useId, useMemo, useReducer, useRef, useState, type ReactNode } from 'react';
 import { UpdateCard } from './update';
 import { createRoot } from 'react-dom/client';
 import { LogoMark } from '../shared/logo';
@@ -10,6 +10,7 @@ import { Gift } from './gift';
 import { configureTones, playTone, playUiTone } from '../shared/tones';
 import { defaultShortcut, prettyShortcut, shortcutCaps } from '../shared/prettyShortcut';
 import { giftStatusLine, resetLabel } from '../shared/planStatus';
+import { collectUsageMeters, type AppUsageLine } from '../shared/usageMeters';
 import { isProPlan } from '../../core/plan';
 import { PlanFeedback } from './planFeedback';
 import { deviceName, isMac, isWindows, modKey, platformAttr, reviewKeyHint } from '../shared/platform';
@@ -132,15 +133,6 @@ interface BillingOverview {
   hasBillingAccount: boolean;
 }
 
-interface AppUsageLine {
-  used: number;
-  limit: number;
-  remaining: number;
-  resetsAt: string;
-  plan?: string;
-  selections?: { used: number; limit: number; remaining: number; resetsAt: string };
-}
-
 type PlanId = 'free' | 'pro' | 'teams' | 'local' | 'trial' | 'full';
 
 /** The free plan has one name everywhere, "Free": signed in, the public-beta trial, or counted locally. 692: no team plan is offered. */
@@ -174,33 +166,6 @@ function usageKindLabel(kind: string): string {
   if (kind === 'indexed_project') return 'Active projects';
   if (kind === 'selected_code') return 'Selected code';
   return kind.replaceAll('_', ' ');
-}
-
-type UsageMeter = { kind: string; used: number; limit: number; remaining: number; resetsAt: string };
-
-function collectUsageMeters(
-  overview: BillingOverview | null,
-  local: AppUsageLine | null,
-): UsageMeter[] {
-  const meters: UsageMeter[] = [];
-  const fromOverview = overview?.usage.filter((line) =>
-    line.kind === 'ai_explanation' || line.kind === 'project_question',
-  ) ?? [];
-  if (fromOverview.length) {
-    meters.push(...fromOverview);
-  } else if (local) {
-    meters.push({
-      kind: 'ai_explanation',
-      used: local.used,
-      limit: local.limit,
-      remaining: local.remaining,
-      resetsAt: local.resetsAt,
-    });
-  }
-  if (local?.selections) {
-    meters.push({ kind: 'selected_code', ...local.selections });
-  }
-  return meters;
 }
 
 const PAGES: Record<Exclude<PageId, 'Home' | 'Progress' | 'Plan' | 'Gift' | 'Learn' | 'Study' | 'History' | 'Quiz' | 'Chat'>, PageDef> = {
@@ -970,13 +935,17 @@ function LoginScreen({ onSignedIn, onSkip, shortcut, notice = '' }: { onSignedIn
   );
 }
 
+/** Main's count (usage:get, then every usage:changed), held once by the companion's root for the rail, Ask Vibe and
+ * the Plan board (its page and Settings' Account tab), so none of them keeps a count of its own. */
+const UsageContext = createContext<AppUsageLine | null>(null);
+
 function PlanUsageBoard({ compact = false, signedIn, onSignedIn }: {
   compact?: boolean;
   signedIn: boolean;
   onSignedIn?: () => void;
 }) {
+  const usage = useContext(UsageContext);
   const [overview, setOverview] = useState<BillingOverview | null>(null);
-  const [localUsage, setLocalUsage] = useState<AppUsageLine | null>(null);
   const [message, setMessage] = useState(compact || !signedIn ? '' : 'Loading plan…');
   // 692: Pro unlocked with feedback, from the overview or (welcome-trial accounts, whose overview still says the
   // trial) from this session's survey reply. Display only: the entitlement is the server's.
@@ -989,8 +958,8 @@ function PlanUsageBoard({ compact = false, signedIn, onSignedIn }: {
       setFeedbackPro(false);
       setMessage('');
     }
-    const usage = await window.unvibe.usageGet() as { ok: boolean; data?: AppUsageLine };
-    if (usage.ok && usage.data) setLocalUsage(usage.data);
+    // Main reads the count again and sends it to every window (usage:changed), this board through UsageContext.
+    void window.unvibe.usageGet();
     if (!signedIn) return;
     const result = await window.unvibe.billingOverview() as { ok: boolean; data?: { overview: BillingOverview; feedbackProGranted?: boolean }; error?: string };
     if (!result.ok || !result.data) {
@@ -1014,10 +983,10 @@ function PlanUsageBoard({ compact = false, signedIn, onSignedIn }: {
     return () => { window.removeEventListener('focus', onFocus); offRefreshed(); };
   }, [signedIn]);
 
-  const currentPlan = asPlanId(overview?.subscription.plan ?? localUsage?.plan);
+  const currentPlan = asPlanId(overview?.subscription.plan ?? usage?.plan);
   const gifted = currentPlan === 'pro' && overview && !feedbackPro;
-  const meters = collectUsageMeters(overview, localUsage);
-  const resetIso = meters[0]?.resetsAt ?? localUsage?.resetsAt;
+  const meters = collectUsageMeters(overview, usage);
+  const resetIso = meters[0]?.resetsAt ?? usage?.resetsAt;
   const unlimited = currentPlan === 'full';
   // 692: no paid plans. Pro unlocks free with feedback; Teams and Full are not offered.
   const offerPro = !feedbackPro && !isProPlan(currentPlan);
@@ -1752,6 +1721,10 @@ function App() {
     }
   };
 
+  // Main's count, whichever window spent it (the panel, the hover card, the shortcut): the rail, Ask Vibe and the Plan
+  // board all read usageLine, the Island the same value.
+  useEffect(() => window.unvibe.onUsageChanged((line) => setUsageLine(line as AppUsageLine)), []);
+
   useEffect(() => {
     void window.unvibe.appInfo().then((i) => setInfo(i as typeof info));
     void (async () => {
@@ -2091,7 +2064,7 @@ function App() {
 
   // The stage starts with the first real screen: the window is still hidden before it (#208).
   return (
-    <ShellContext.Provider value={shellApi}>
+    <ShellContext.Provider value={shellApi}><UsageContext.Provider value={usageLine}>
       {introOn ? <SharksIntro onPhase={setIntro} /> : null}
       <ConsentDialog buttonClass="field-btn" />
       {/* Drag strip only. Clickable controls live in the topbar: macOS drag regions swallow
@@ -2282,7 +2255,7 @@ function App() {
       <UpdateCard />
       {feedbackOpen ? <FeedbackCard onClose={() => setFeedbackOpen(false)} /> : null}
       {toast && <div className={`toast${toastLeaving ? ' is-leaving' : ''}`} role="status">{toast}</div>}
-    </ShellContext.Provider>
+    </UsageContext.Provider></ShellContext.Provider>
   );
 }
 

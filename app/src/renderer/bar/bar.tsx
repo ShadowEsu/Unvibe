@@ -168,6 +168,16 @@ function Bar() {
     }, 220);
   };
 
+  // Main's count, the one the companion's rail and Plan page show: the chip follows it as soon as any window spends one.
+  useEffect(() => window.unvibe.onUsageChanged((value) => {
+    const usage = value as { used: number; limit: number; remaining: number; selections?: Snapshot['selections'] };
+    setSnapshot((current) => current && {
+      ...current,
+      quota: { used: usage.used, limit: usage.limit, remaining: usage.remaining },
+      selections: usage.selections ?? current.selections,
+    });
+  }), []);
+
   useEffect(() => {
     refresh();
     let theme: ThemePreference = 'light';

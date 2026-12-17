@@ -1,5 +1,6 @@
 import { build } from 'esbuild';
-import { cpSync, mkdirSync, readFileSync, rmSync, readdirSync, writeFileSync } from 'node:fs';
+import { cpSync, mkdirSync, readdirSync, rmSync, writeFileSync } from 'node:fs';
+import { RENDERER_WINDOWS, windowCss } from './windowCss.mjs';
 
 const testsOnly = process.argv.includes('--tests');
 const releaseBackend = process.env.UNVIBE_BACKEND?.trim() ?? '';
@@ -48,7 +49,7 @@ await build({
 });
 
 // Renderers (browser/iife) + static html/css
-for (const name of ['bar', 'widget', 'companion', 'ghost', 'hoverCard']) {
+for (const name of RENDERER_WINDOWS) {
   await build({
     entryPoints: [`src/renderer/${name}/${name}.tsx`],
     outfile: `dist/renderer/${name}/${name}.js`,
@@ -60,23 +61,7 @@ for (const name of ['bar', 'widget', 'companion', 'ghost', 'hoverCard']) {
   });
   mkdirSync(`dist/renderer/${name}`, { recursive: true });
   cpSync(`src/renderer/${name}/${name}.html`, `dist/renderer/${name}/${name}.html`);
-  const tokens = readFileSync('src/renderer/shared/tokens.css', 'utf8');
-  const rings = readFileSync('src/renderer/shared/usageRings.css', 'utf8');
-  const buddy = readFileSync('src/renderer/shared/buddy.css', 'utf8');
-  const vibeBubble = readFileSync('src/renderer/shared/vibeBubble.css', 'utf8');
-  const pasteTarget = readFileSync('src/renderer/shared/pasteTarget.css', 'utf8');
-  const shortcutGuide = readFileSync('src/renderer/shared/shortcutGuide.css', 'utf8');
-  const consentForm = readFileSync('src/renderer/shared/consentForm.css', 'utf8');
-  // v8 (ledger 691): the syntax colours and the short answer (grouped rows, line pills) look the same in every window.
-  const answer = `${readFileSync('src/renderer/shared/syntax.css', 'utf8')}\n${readFileSync('src/renderer/shared/shortAnswer.css', 'utf8')}`;
-  const css = readFileSync(`src/renderer/${name}/${name}.css`, 'utf8');
-  // The companion's v3 design layer loads last so it wins over the older layers; the 0.1.51 redesign (app-0151.css) after v7.
-  const v3 = name === 'companion' ? `\n${readFileSync('src/renderer/companion/v3.css', 'utf8')}\n${readFileSync('src/renderer/companion/v5.css', 'utf8')}\n${readFileSync('src/renderer/companion/v7.css', 'utf8')}\n${readFileSync('src/renderer/companion/app-0151.css', 'utf8')}` : '';
-  // Mono (shared/mono.css: tokens + shared rules) loads last in every window, then that window's Mono slices
-  // (src/renderer/<name>/mono-*.css, in name order): frame, screens, quiz, overlay, island.
-  const look = readFileSync('src/renderer/shared/mono.css', 'utf8');
-  const slices = readdirSync(`src/renderer/${name}`).filter((f) => /^mono-.*\.css$/.test(f)).sort().map((f) => readFileSync(`src/renderer/${name}/${f}`, 'utf8')).join('\n');
-  writeFileSync(`dist/renderer/${name}/${name}.css`, `${readFileSync('src/renderer/shared/fonts.css', 'utf8')}\n${tokens}\n${rings}\n${buddy}\n${vibeBubble}\n${pasteTarget}\n${shortcutGuide}\n${consentForm}\n${answer}\n${css}${v3}\n${look}\n${slices}`);
+  writeFileSync(`dist/renderer/${name}/${name}.css`, windowCss(name));
   for (const file of readdirSync(`src/renderer/${name}`).filter((f) => /\.(png|webp|ttf|woff2?|txt)$/i.test(f))) {
     cpSync(`src/renderer/${name}/${file}`, `dist/renderer/${name}/${file}`);
   }
