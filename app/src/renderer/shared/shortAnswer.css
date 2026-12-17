@@ -1,4 +1,4 @@
-/* Short answers (shared/shortAnswer.tsx) in every window: the panel, the instant panel and the lesson.
+/* Short answers (shared/shortAnswer.tsx) in every window: the panel, the hover card's source run and the lesson.
    v8 (ledger 691, redesign-680/v2/styles-v8.css): an Inter body, the summary in Newsreader, the risk line and group
    labels quiet, each bullet a row with its line pill at the right end, inline code in the mono face on a fill step and
    in the syntax colours. Windows draw at UI_ZOOM 7/8 (658), so sizes are v8's on-screen px times --v8-z (8/7); a window

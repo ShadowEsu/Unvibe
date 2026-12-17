@@ -1,5 +1,5 @@
 /**
- * Local "is this code?" check for instant explain (ledger 680 A.1). Pure, synchronous, no network,
+ * Local "is this code?" check for automatic explanations (ledger 680 A.1). Pure, synchronous, no network,
  * no model call. Composes the existing detectors (codeDetector, secretFilter, language) behind one
  * interface so the wiring layer only needs `isCodeCheck(input)`.
  *

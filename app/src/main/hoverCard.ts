@@ -17,7 +17,11 @@ import { settings } from './settings';
 import { initWidget, runReview, type ReviewSession } from './review';
 import type { ExplanationLevel } from '../core/protocol';
 import type { SelectionCredit } from './selectionCredit';
-import { cardAction, closeCardRun } from './hoverCardFlow';
+import { cardAction, closeCardRun, reholdEscape } from './hoverCardFlow';
+import { store } from './store';
+
+/** A selected-code credit that paid for an answer the closed card never got goes back (as for a press). */
+const refundCredit = (): void => { store().refundBetaSelectedCodePrompt(); };
 
 const page = (name: string) => path.join(__dirname, `../renderer/${name}/${name}.html`);
 
@@ -117,7 +121,7 @@ export function showHoverCard(code: string, sourceApp: string, cursorX: number, 
     suggestFixes: false,
     points: true,
   };
-  // A trial build's credit is refunded by review.ts if this run fails, as for a press.
+  // A trial build's credit goes back if this run fails (review.ts) or the card closes before its answer (closeCardRun).
   if (credit === 'held') run.selectionCredit = 'held';
   session = run;
 
@@ -133,7 +137,7 @@ export function showHoverCard(code: string, sourceApp: string, cursorX: number, 
   bw.on('closed', () => {
     ipcMain.removeListener('hoverCard:ready', onReady);
     if (win === bw) {
-      closeCardRun(session, handedOver);
+      closeCardRun(session, handedOver, refundCredit);
       holdEscape(false);
       win = null;
       session = null;
@@ -148,7 +152,7 @@ export function showHoverCard(code: string, sourceApp: string, cursorX: number, 
 export function hideHoverCard(): void {
   clearDismissTimer();
   holdEscape(false);
-  closeCardRun(session, handedOver);
+  closeCardRun(session, handedOver, refundCredit);
   const closing = win;
   win = null;
   session = null;
@@ -191,6 +195,17 @@ function holdEscape(on: boolean): void {
     globalShortcut.unregister('Escape');
     escapeHeld = false;
   }
+}
+
+/**
+ * registerShortcut's `globalShortcut.unregisterAll()` also drops the card's Esc: main calls this right after it, so the
+ * card stays dismissable with Esc while it shows (Security S-2 follow-up).
+ */
+export function refreshHoverCardEscape(): void {
+  escapeHeld = reholdEscape(escapeHeld, {
+    isRegistered: () => globalShortcut.isRegistered('Escape'),
+    register: () => globalShortcut.register('Escape', () => hideHoverCard()),
+  });
 }
 
 // ---------------------------------------------------------------------------

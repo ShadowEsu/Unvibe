@@ -146,8 +146,7 @@ import { productEvent } from '../core/productEvents';
 import { isProPlan } from '../core/plan';
 import { tableFitLine } from '../core/tableFit';
 import { refreshBubble, registerBubble } from './bubble';
-import { showInstantPanel, hideInstantPanel, expandInstantToWidget, fitInstantHeight, registerInstantPanel } from './instantPanel';
-import { hideHoverCard, showHoverCard, registerHoverCard } from './hoverCard';
+import { hideHoverCard, showHoverCard, registerHoverCard, refreshHoverCardEscape } from './hoverCard';
 import { startHoverExplain } from './hoverCardFlow';
 
 function osUserName(): string {
@@ -747,6 +746,8 @@ async function startReview(options: { preferClipboard?: boolean; sample?: boolea
 
 function registerShortcut(accel: string): boolean {
   globalShortcut.unregisterAll();
+  // unregisterAll also dropped the hover card's Esc: take it back while the card shows (Security S-2 follow-up).
+  refreshHoverCardEscape();
   // The Unvibe button follows the same off switch as the shortcut (sending switched off: neither runs).
   refreshBubble();
   const keys = shortcutKeys(accel, isMac, sendingSwitchedOff());
@@ -1495,8 +1496,6 @@ app.whenReady().then(() => {
     explainCaptured: (code, sourceApp) => void startReview({ captured: { code, sourceApp } }),
     // Select anywhere and auto mode (ledger 655): the explanation is dot points, with Suggested fixes after them.
     explainAuto: (code, sourceApp) => void startReview({ captured: { code, sourceApp }, suggestFixes: true, points: true }),
-    // Instant explain (680): slim top-of-screen panel instead of the full side panel.
-    explainInstant: (code, sourceApp) => showInstantPanel(code, sourceApp),
     // Hover card (691): compact card below the selection, cursor position captured at call time. It takes a trial
     // build's selected-code credit as a press does; with none left, nothing shows or is sent (Security S-2 M1).
     explainHoverCard: (code, sourceApp) => {
@@ -1515,14 +1514,6 @@ app.whenReady().then(() => {
     // Only Settings (the companion) may change the switches (lead and Security NIT N1).
     fromSettings: (sender) => Boolean(companion && BrowserWindow.fromWebContents(sender) === companion),
   });
-
-  // --- instant explain panel (680) ---
-  registerInstantPanel({
-    expand: (code, sourceApp) => void startReview({ captured: { code, sourceApp }, suggestFixes: true, points: true }),
-  });
-  ipcMain.on('instant:dismiss', () => hideInstantPanel());
-  ipcMain.on('instant:expand', () => expandInstantToWidget());
-  ipcMain.on('instant:fitHeight', (_e, height: unknown) => { if (typeof height === 'number' && Number.isFinite(height)) fitInstantHeight(height); });
 
   // --- hover card (691): Open and Save act on the card's finished run; neither sends the code again (S-2 M2) ---
   registerHoverCard({ adopt: adoptCardRun, pin: (cardWin, run) => pinLesson(cardWin, run, true) });
