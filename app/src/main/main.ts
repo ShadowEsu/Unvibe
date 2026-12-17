@@ -111,7 +111,7 @@ import { setBar, notify, pulseBar, settleBar } from './notify';
 import { setShortcutRecording } from './commandUHint';
 import { computeProfile, computeLearningItems, computeReviewQueue, computeToday, localDayKey } from '../core/learning';
 import { sendFeedback, type FeedbackInput } from './feedback';
-import { cachedAppUsage, invalidateAppUsage, refreshAppUsage, resolveAppUsage } from './usage';
+import { cachedAppUsage, invalidateAppUsage, onAppUsage, refreshAppUsage, resolveAppUsage } from './usage';
 import { installHardening } from './hardening';
 import { aiKeyStatus, clearAiKey, writeAiKey } from './aiKey';
 import {
@@ -1757,6 +1757,12 @@ app.whenReady().then(() => {
   ipcMain.handle('usage:get', async () => {
     try { return { ok: true, data: { ...await refreshAppUsage(), selections: store().betaSelectedCodeUsage() } }; }
     catch (err) { return { ok: false, error: err instanceof Error ? err.message : 'Could not load usage.' }; }
+  });
+  // One count everywhere: each fresh value goes to every window (the companion's rail and Plan page, the Island, the
+  // panel), in usage:get's shape, so no window keeps an older one.
+  onAppUsage((usage) => {
+    const line = { ...usage, selections: store().betaSelectedCodeUsage() };
+    for (const win of BrowserWindow.getAllWindows()) if (!win.isDestroyed()) win.webContents.send('usage:changed', line);
   });
   ipcMain.handle('update:check', async () => {
     try { return { ok: true, ...(await checkForUpdate(true)) }; }

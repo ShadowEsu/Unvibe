@@ -289,6 +289,12 @@ const api = {
     return () => { ipcRenderer.removeListener('billing:refreshed', listener); };
   },
   usageGet: () => ipcRenderer.invoke('usage:get'),
+  /** Main's explanation count changed (any window spent one, or a refresh read the server): every count shows this. */
+  onUsageChanged: (cb: (usage: unknown) => void) => {
+    const listener = (_e: unknown, usage: unknown) => cb(usage);
+    ipcRenderer.on('usage:changed', listener);
+    return () => { ipcRenderer.removeListener('usage:changed', listener); };
+  },
   giftStatus: () => ipcRenderer.invoke('gift:status'),
   giftClaim: (codeOrLink: string) => ipcRenderer.invoke('gift:claim', codeOrLink) as Promise<{ ok: boolean; monthAdded?: boolean; error?: string }>,
   updateCheck: () => ipcRenderer.invoke('update:check'),
