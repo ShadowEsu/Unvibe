@@ -769,12 +769,29 @@ function Front {
   }
   if (-not (Fg)) { throw "Notepad is not the foreground window (foreground: $([Hv]::Title()))" }
 }
+# As the app's own read (selection.ts PS_AX_READ): the focused element or one of up to 8 parents with a TextPattern;
+# else any element of the Notepad window that has one. Fails with what the focused element offers instead.
 function Doc {
-  $root = [System.Windows.Automation.AutomationElement]::FromHandle($h)
-  $cond = New-Object System.Windows.Automation.PropertyCondition([System.Windows.Automation.AutomationElement]::IsTextPatternAvailableProperty, $true)
-  $el = $root.FindFirst([System.Windows.Automation.TreeScope]::Descendants, $cond)
-  if (-not $el) { throw 'Notepad shows no text element with a UI Automation TextPattern' }
-  $el.GetCurrentPattern([System.Windows.Automation.TextPattern]::Pattern)
+  $tp = $null
+  $el = $null
+  try { $el = [System.Windows.Automation.AutomationElement]::FocusedElement } catch { $el = $null }
+  $walker = [System.Windows.Automation.TreeWalker]::ControlViewWalker
+  for ($i = 0; $el -ne $null -and $i -lt 8 -and -not $tp; $i++) {
+    $pat = $null
+    if ($el.TryGetCurrentPattern([System.Windows.Automation.TextPattern]::Pattern, [ref]$pat)) { $tp = $pat } else { try { $el = $walker.GetParent($el) } catch { $el = $null } }
+  }
+  if (-not $tp) {
+    $root = [System.Windows.Automation.AutomationElement]::FromHandle($h)
+    foreach ($d in $root.FindAll([System.Windows.Automation.TreeScope]::Descendants, [System.Windows.Automation.Condition]::TrueCondition)) {
+      $pat = $null
+      if ($d.TryGetCurrentPattern([System.Windows.Automation.TextPattern]::Pattern, [ref]$pat)) { $tp = $pat; break }
+    }
+  }
+  if (-not $tp) {
+    $f = [System.Windows.Automation.AutomationElement]::FocusedElement
+    throw "Notepad shows no UI Automation TextPattern (focused: $($f.Current.ControlType.ProgrammaticName), class $($f.Current.ClassName), patterns $((@($f.GetSupportedPatterns()) | ForEach-Object { $_.ProgrammaticName }) -join ' '))"
+  }
+  $tp
 }
 function Sel { (@((Doc).GetSelection()) | ForEach-Object { $_.GetText(-1) }) -join '' }
 function Text { (Doc).DocumentRange.GetText(-1) }
