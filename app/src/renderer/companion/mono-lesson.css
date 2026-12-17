@@ -66,12 +66,16 @@
   background: color-mix(in srgb, var(--u-ink) 5%, var(--u-paper));
 }
 :root[data-ui="v3"][data-v7] .layout .mles-code pre { max-height: none; margin: 0; padding: 0; overflow: visible; border: 0; background: none; }
+/* A long line wraps under its own text, past the line number (v8; a line wider than the well used to sit cut off at the
+   right edge behind an overlay scrollbar, rc-0158 16-r4 line 9). Each line is a block with a 42 px hanging indent. */
 :root[data-ui="v3"][data-v7] .layout .mles-code code {
-  display: block; width: max-content; min-width: 100%; box-sizing: border-box; padding: 0 16px 0 0; border: 0; border-radius: 0; background: none;
-  counter-reset: mles-line; color: var(--sx-plain); font: 400 12px/20px var(--u-font-mono); font-variant-ligatures: none; white-space: pre; tab-size: 2;
+  display: block; width: 100%; box-sizing: border-box; padding: 0 16px 0 0; border: 0; border-radius: 0; background: none;
+  counter-reset: mles-line; color: var(--sx-plain); font: 400 12px/20px var(--u-font-mono); font-variant-ligatures: none;
+  white-space: pre-wrap; overflow-wrap: anywhere; tab-size: 2;
 }
+:root[data-ui="v3"][data-v7] .layout .mles-code__line { display: block; padding-left: 42px; text-indent: -42px; }
 :root[data-ui="v3"][data-v7] .layout .mles-code__line::before {
-  counter-increment: mles-line; content: counter(mles-line); display: inline-block; width: 28px; margin-right: 14px;
+  counter-increment: mles-line; content: counter(mles-line); display: inline-block; width: 28px; margin-right: 14px; text-indent: 0;
   color: var(--u-ink-2); font-size: 12px; text-align: right; user-select: none; -webkit-user-select: none;
 }
 
