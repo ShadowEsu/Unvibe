@@ -141,6 +141,9 @@ export const SITE_LOAD_SOURCES = [
   // Migration 0018: Fydemy's coffee collab link (unvibe.site/beta?utm_source=fydemy…), so its loads and download
   // clicks are counted by name for the partner's 18 Jan report (ledger 699).
   "fydemy",
+  // Migration 0019: the QR code printed for the same Fydemy collab (unvibe.site/?utm_source=pantry), counted by name
+  // for the same 18 Jan report (ledger 699).
+  "pantry",
 ] as const;
 
 type KnownSource = (typeof SITE_LOAD_SOURCES)[number];
