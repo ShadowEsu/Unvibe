@@ -37,25 +37,40 @@ const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 
 const DEBOUNCE = 'function debounce(fn, wait) {\n  let timer;\n  return (...args) => {\n    clearTimeout(timer);\n    timer = setTimeout(() => fn(...args), wait);\n  };\n}';
 const COPIED = "async function waitForCopiedText(): Promise<string> {\n  // Windows editors and terminals can take longer to commit the copy after SendKeys.\n  const attempts = isWindows ? 32 : 18;\n  for (let attempt = 0; attempt < attempts; attempt += 1) {\n    await delay(70);\n    const text = clipboard.readText();\n    if (text.trim().length > 0) return text;\n  }\n  return '';\n}";
-// The answer for each selection, matched by a word in its code. The second is a real model answer from the
-// 29 Nov points measurement; its key line is long enough to wrap inside its chip in the 280 px panel.
+// The answer for each selection, matched by a word in its code, in the v8 grouped format the 0.1.58 app asks for
+// (grouped: true, ledger 691): a summary line, a "Risk:" line, then ## groups of "- L3 …" bullets. The second one's
+// What it does key line holds a long code chip, so it must wrap inside its chip in the panel (MUST-655c).
 const ANSWERS = [
   ['waitForCopiedText', [
-    '- Polls the clipboard until copied text appears',
-    '- `const text = clipboard.readText();` reads current clipboard text each 70ms tick',
-    '- Stale clipboard text would be returned immediately',
-    '- Check that callers clear the clipboard before copying',
-    '- Waits about 2.2s on Windows, 1.3s elsewhere',
+    'Polls the clipboard until copied text appears, then returns it.',
+    'Risk: Medium risk, 2 things to watch.',
     '',
-    'Not sure: whether callers clear the clipboard first, and where `clipboard`, `delay` and `isWindows` come from.',
+    '## What it does',
+    '- L3 Tries 32 times on Windows, 18 elsewhere',
+    '- L5 `const text = clipboard.readText(); if (text.trim().length > 0) return text;` reads and returns the copy',
+    '- L4 Waits `70` ms between tries',
+    '',
+    '## Watch out',
+    '- L6 Stale clipboard text would be returned immediately',
+    '- L9 Returns an empty string after the last try',
+    '',
+    '## Fix',
+    '- L5 Clear the clipboard before sending the copy keys',
+    '',
+    '## Concepts',
+    '- L4-8 Polling: check, wait, check again',
   ].join('\n')],
   ['debounce', [
-    '- Wraps `fn` so it runs once, after the calls stop',
-    '- `clearTimeout(timer)` restarts the wait on every call',
-    "- Only the last call's arguments reach `fn`",
-    '- Check that `wait` suits what you debounce',
+    'Wraps `fn` so it runs once, after the calls stop for `wait` ms.',
+    'Risk: Low risk, 1 thing to watch.',
     '',
-    'Not sure: whether `wait` is meant in milliseconds here.',
+    '## What it does',
+    '- L2 Keeps one `timer` shared by every call',
+    '- L4 `clearTimeout(timer)` restarts the wait on every call',
+    "- L5 Runs `fn` with the last call's arguments",
+    '',
+    '## Watch out',
+    '- L5 Check that `wait` suits what you debounce',
   ].join('\n')],
 ];
 // A saved explanation, so Library has a lesson to open; the launch-at-login question already answered, so its
@@ -65,10 +80,11 @@ const STORE = {
   loginPromptAsked: true,
   events: [{
     id: 'look-walk-debounce', ts: '2026-11-27T15:35:36.119Z', eventType: 'explanation_completed', localDate: '2026-11-27',
-    timezone: 'America/Los_Angeles', scope: 'selection', level: 'intermediate', outcome: 'understood', lines: 7,
-    language: 'javascript', sourceApp: 'Code', code: DEBOUNCE, concept: 'trailing-edge debounce', conceptLabel: 'Trailing-edge debounce',
+    timezone: 'America/Los_Angeles', scope: 'selection', level: 'intermediate', outcome: 'understood', lines: 9,
+    // Round 4: one line with a string, a number and a call, so the lesson shot shows every syntax colour.
+    language: 'javascript', sourceApp: 'Code', code: `${DEBOUNCE}\n\nconst saveSoon = debounce(() => save('draft'), 300);`, concept: 'trailing-edge debounce', conceptLabel: 'Trailing-edge debounce',
     answeredOn: [], project: 'sample-app', file: 'src/lib/debounce.js',
-    explanation: "`debounce` returns a wrapper that waits until calls stop for `wait` milliseconds, then runs `fn` once with the last call's arguments. Each call clears the pending timer and starts a new one, so a burst of typing turns into a single search request.\n\n## How it works\n\n- `let timer` lives in the closure, so every call to the wrapper sees the same pending timer.\n- `clearTimeout(timer)` cancels the call that was waiting; `setTimeout` schedules a new one `wait` ms out.\n\n```js\nconst onInput = debounce((q) => search(q), 300);\n```",
+    explanation: "Turns a burst of calls into one call to `fn`, `wait` ms after the last.\nRisk: Low risk, 1 thing to watch.\n\n## What it does\n- L2 `let timer` lives in the closure, so every call sees it\n- L4 `clearTimeout(timer)` cancels the call that was waiting\n- L5 `setTimeout` schedules a new one `wait` ms out\n\n## Watch out\n- L5 Only the last call's arguments reach `fn`\n\n## Concepts\n- L1-7 Debounce: wait for a pause, then run once",
   }],
 };
 
@@ -203,6 +219,19 @@ for (const theme of ['light', 'dark']) {
     await companion.locator('.mlib-row__open, .mlib-card__go').first().click();
     await sleep(1800);
     log(await companion.locator('.lesson-explain, .mles-code__line').first().isVisible().catch(() => false), `${theme}: the lesson opens`);
+    // Every line of the lesson's code shows whole inside its well: none past the right edge or below the bottom
+    // (rc-0158 16-r4: line 9 sat cut off at the right).
+    const cutLines = await companion.evaluate(() => {
+      const well = document.querySelector('.mles-code');
+      if (!well) return null;
+      const box = well.getBoundingClientRect();
+      return [...well.querySelectorAll('.mles-code__line')].flatMap((line, i) => {
+        const range = document.createRange();
+        range.selectNodeContents(line);
+        return [...range.getClientRects()].some((r) => r.width > 0 && (r.right > box.right + 0.5 || r.bottom > box.bottom + 0.5)) ? [i + 1] : [];
+      });
+    });
+    log(Array.isArray(cutLines) && cutLines.length === 0, `${theme}: every line of the lesson's code shows whole in its well`, cutLines?.length ? `cut: ${cutLines.join(', ')}` : '');
     await shot(companion, `${theme}-lesson`);
 
     let panel = await explain(app, companion, DEBOUNCE, `${theme} debounce`);

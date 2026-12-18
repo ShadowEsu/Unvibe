@@ -9,7 +9,7 @@
   padding: 0;
   cursor: default;
 }
-button.usage-rings { cursor: pointer; }
+button.usage-rings { cursor: default; }
 .usage-ring {
   display: grid;
   justify-items: center;
@@ -75,7 +75,7 @@ button.usage-rings { cursor: pointer; }
 .usage-ring:hover .usage-ring__detail, .usage-ring:focus .usage-ring__detail { opacity: 1; visibility: visible; transform: translateY(0); }
 .usage-ring__bar { height: 5px; background: #ffffff19; border-radius: 5px; overflow: hidden; }
 .usage-ring__bar i { display: block; height: 100%; background: linear-gradient(90deg,#fbad91,#a78bfa,#7dd3fc); }
-.usage-plan { font: var(--u-text-s) -apple-system,sans-serif; color: inherit; border: 0; background: transparent; cursor: pointer; padding: 5px 8px; border-radius: 6px; }
+.usage-plan { font: var(--u-text-s) -apple-system,sans-serif; color: inherit; border: 0; background: transparent; cursor: default; padding: 5px 8px; border-radius: 6px; }
 .usage-plan:hover { background: #a78bfa22; }
 @keyframes uv-ring-in { from { stroke-dasharray: 0 95; } }
 @media (prefers-reduced-motion: reduce) { .usage-ring *, .usage-ring { animation: none !important; transition: none !important; } }

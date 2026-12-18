@@ -14,7 +14,7 @@
 /* ── The top bar: the root in grey (hover: the text colour), a chevron, the lesson's name semibold. ── */
 :root[data-ui="v3"][data-v7] .layout .mles-bar { display: flex; align-items: center; gap: 8px; flex: 1; min-width: 0; height: 100%; color: var(--u-ink); font: 400 14px/20px var(--u-font); }
 /* 658: the root's box reaches 28 CSS px (24.5 drawn) through padding the negative margin takes back. */
-:root[data-ui="v3"][data-v7] .layout .mles-bar__root { flex: none; margin: -4px 0; padding: 4px 0; border: 0; background: none; color: var(--u-ink-2); font: inherit; cursor: pointer; }
+:root[data-ui="v3"][data-v7] .layout .mles-bar__root { flex: none; margin: -4px 0; padding: 4px 0; border: 0; background: none; color: var(--u-ink-2); font: inherit; cursor: default; }
 :root[data-ui="v3"][data-v7] .layout .mles-bar__root:hover { color: var(--u-ink); }
 :root[data-ui="v3"][data-v7] .layout .mles-bar__chev { flex: none; width: 14px; height: 14px; fill: none; stroke: var(--u-ink-2); stroke-width: 1.5; }
 :root[data-ui="v3"][data-v7] .layout .mles-bar__lesson { min-width: 0; overflow: hidden; font-weight: 600; text-overflow: ellipsis; white-space: nowrap; }
@@ -41,7 +41,7 @@
 /* Remove: a 28 px grey icon button, 12 px left of the segmented control. */
 :root[data-ui="v3"][data-v7] .layout .mles-head .row-trash {
   display: grid; place-items: center; flex: none; width: 28px; height: 28px; margin: 0; padding: 0; border: 0; border-radius: 999px;
-  background: transparent; box-shadow: none; color: var(--u-ink-2); opacity: 1; cursor: pointer;
+  background: transparent; box-shadow: none; color: var(--u-ink-2); opacity: 1; cursor: default;
 }
 :root[data-ui="v3"][data-v7] .layout .mles-head .row-trash:hover { background: var(--u-sunken); color: var(--u-ink); }
 :root[data-ui="v3"][data-v7] .layout .mles-head .row-trash svg { width: 16px; height: 16px; }
@@ -58,7 +58,7 @@
 
 /* Selected code: the block 16 px under the rule, 20 px at the sides and 16 px under it. As in the quiz: the ground
    with a grey wash, 8 px corners, 20 px lines, 10 px above and below; numbers 12 px grey right-aligned 28 px in,
-   code 12.5 px from 42 px in. */
+   code 12.5 px from 42 px in, in the v8 syntax colours (learn.tsx highlights each line; shared/syntax.css). */
 :root[data-ui="v3"][data-v7] .layout .mles-codebox { display: flex; flex-direction: column; flex: 0 1 auto; min-height: 0; }
 :root[data-ui="v3"][data-v7] .layout .mles-codebox__body { display: flex; flex-direction: column; min-height: 0; padding: 16px 20px; }
 :root[data-ui="v3"][data-v7] .layout .mles-code {
@@ -66,12 +66,17 @@
   background: color-mix(in srgb, var(--u-ink) 5%, var(--u-paper));
 }
 :root[data-ui="v3"][data-v7] .layout .mles-code pre { max-height: none; margin: 0; padding: 0; overflow: visible; border: 0; background: none; }
+/* A long line wraps under its own text, past the line number (v8; a line wider than the well used to sit cut off at the
+   right edge behind an overlay scrollbar, rc-0158 16-r4 line 9). Each line is a block with a 42 px hanging indent; 8 px
+   at the right, so a line only wraps when it has to. */
 :root[data-ui="v3"][data-v7] .layout .mles-code code {
-  display: block; width: max-content; min-width: 100%; box-sizing: border-box; padding: 0 16px 0 0; border: 0; border-radius: 0; background: none;
-  counter-reset: mles-line; color: var(--u-ink); font: 400 12px/20px var(--u-font-mono); font-variant-ligatures: none; white-space: pre; tab-size: 2;
+  display: block; width: 100%; box-sizing: border-box; padding: 0 8px 0 0; border: 0; border-radius: 0; background: none;
+  counter-reset: mles-line; color: var(--sx-plain); font: 400 12px/20px var(--u-font-mono); font-variant-ligatures: none;
+  white-space: pre-wrap; overflow-wrap: anywhere; tab-size: 2;
 }
+:root[data-ui="v3"][data-v7] .layout .mles-code__line { display: block; padding-left: 42px; text-indent: -42px; }
 :root[data-ui="v3"][data-v7] .layout .mles-code__line::before {
-  counter-increment: mles-line; content: counter(mles-line); display: inline-block; width: 28px; margin-right: 14px;
+  counter-increment: mles-line; content: counter(mles-line); display: inline-block; width: 28px; margin-right: 14px; text-indent: 0;
   color: var(--u-ink-2); font-size: 12px; text-align: right; user-select: none; -webkit-user-select: none;
 }
 
@@ -85,10 +90,11 @@
 :root[data-ui="v3"][data-v7] .layout .mles-field:disabled { opacity: var(--u-off); }
 
 /* My note: fills the column under the code; the field 16 px under the rule; the counter (Inter 12 px grey), the
-   note's state and "Save note" on one line, 12 px under the field and 16 px above the edge. */
+   note's state and "Save note" on one line, 12 px under the field and 16 px above the edge. The field starts from its
+   96 px minimum (not its 4 rows), so in a short window the code takes the room before it has to scroll. */
 :root[data-ui="v3"][data-v7] .layout .mles-note { display: flex; flex-direction: column; flex: 1 0 auto; }
 :root[data-ui="v3"][data-v7] .layout .mles-note__body { display: flex; flex: 1 1 auto; flex-direction: column; padding: 16px 20px; }
-:root[data-ui="v3"][data-v7] .layout .mles-note__field { flex: 1 1 auto; min-height: 96px; }
+:root[data-ui="v3"][data-v7] .layout .mles-note__field { flex: 1 1 96px; min-height: 96px; }
 :root[data-ui="v3"][data-v7] .layout .mles-note__error { margin: 8px 0 0; font: 400 12px/16px var(--u-font); }
 :root[data-ui="v3"][data-v7] .layout .mles-note__actions { display: flex; align-items: center; gap: 12px; margin-top: 12px; }
 :root[data-ui="v3"][data-v7] .layout :is(.mles-note__count, .mles-note__status) { color: var(--u-ink-2); font: 400 12px/16px var(--u-font); white-space: nowrap; }
@@ -96,19 +102,18 @@
 :root[data-ui="v3"][data-v7] .layout .mles-note__status { margin-left: auto; }
 :root[data-ui="v3"][data-v7] .layout .mles-note__status.is-error { color: var(--u-ink); }
 
-/* Explanation: the reading face (658, Source Serif 4) at 16/25.14 CSS px, 14/22 on screen; headings 600 a step up,
-   with 30 px to the text under them; paragraphs and list items in ink (659: main had them grey through v3/v7's
-   `.page p`; the panel answer is ink); 18 px between a paragraph and the next heading, 12 px between a sentence and
-   its table, 16 px under a table. Tables stay in the interface face. */
+/* Explanation (v8): Inter at 16/22.86 CSS px (v8's 14/20 on screen at the 7/8 zoom); headings 600 a step up, 18 px
+   between a paragraph and the next heading, 12 px between a sentence and its table, 16 px under a table. A grouped
+   answer (shared/shortAnswer.tsx) brings its own summary, labels and rows. Tables stay in the interface face. */
 :root[data-ui="v3"][data-v7] .layout .mles-explain__body { padding: 18px 20px 20px; }
-:root[data-ui="v3"][data-v7] .layout .mles .mles-rich { margin: 0; color: var(--u-ink); font: 400 16px/25.14px var(--u-font-read); }
+:root[data-ui="v3"][data-v7] .layout .mles .mles-rich { margin: 0; color: var(--u-ink); font: 400 16px/22.86px var(--u-font); }
 :root[data-ui="v3"][data-v7] .layout .mles .mles-rich :is(p, li) { color: var(--u-ink); }
 :root[data-ui="v3"][data-v7] .layout .mles .mles-rich > * { margin: 0; }
 :root[data-ui="v3"][data-v7] .layout .mles .mles-rich > * + * { margin-top: 12px; }
 :root[data-ui="v3"][data-v7] .layout .mles .mles-rich > * + .rich-heading { margin-top: 18px; }
 :root[data-ui="v3"][data-v7] .layout .mles .mles-rich > .rich-heading + * { margin-top: 0; }
 :root[data-ui="v3"][data-v7] .layout .mles .mles-rich > .rich-table + * { margin-top: 16px; }
-:root[data-ui="v3"][data-v7] .layout .mles .mles-rich .rich-heading { margin-bottom: 8px; color: var(--u-ink); font: 600 17.14px/25.14px var(--u-font-read); letter-spacing: 0; }
+:root[data-ui="v3"][data-v7] .layout .mles .mles-rich .rich-heading { margin-bottom: 8px; color: var(--u-ink); font: 600 17.14px/22.86px var(--u-font); letter-spacing: 0; }
 :root[data-ui="v3"][data-v7] .layout .mles .mles-rich .rich-heading--4 { font-size: 16px; }
 :root[data-ui="v3"][data-v7] .layout .mles .mles-rich .rich-list { padding-left: 20px; }
 :root[data-ui="v3"][data-v7] .layout .mles .mles-rich .codeblock .cb-head { font-family: var(--u-font); }
@@ -122,10 +127,9 @@
 :root[data-ui="v3"][data-v7] .layout .mles .mles-rich .rich-table td { border-top: 1px solid var(--u-border); }
 :root[data-ui="v3"][data-v7] .layout .mles .mles-rich .rich-table :is(th, td).is-center { text-align: center; }
 :root[data-ui="v3"][data-v7] .layout .mles .mles-rich .rich-table :is(th, td).is-right { text-align: right; }
-/* Inline code: the text colour in the mono face at 0.85em of its sentence, on the mist chip 20 px high, 5 px corners,
-   6 px at the sides. */
+/* Inline code: a fill step in the mono face at 0.85em of its sentence, in the syntax colours, 20 px high, 4 px corners. */
 :root[data-ui="v3"][data-v7] .layout .mles .mles-rich code.inline {
-  display: inline-block; max-width: 100%; box-sizing: border-box; padding: 0 6px; border-radius: 5px; background: var(--u-accent-soft); color: var(--u-ink);
+  display: inline-block; max-width: 100%; box-sizing: border-box; padding: 0 4px; border-radius: var(--r-sm); background: var(--bg-3); color: var(--sx-plain);
   font: 400 0.85em/20px var(--u-font-mono); font-variant-ligatures: none; overflow-wrap: anywhere;
 }
 

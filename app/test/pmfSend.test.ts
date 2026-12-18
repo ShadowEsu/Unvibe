@@ -210,3 +210,35 @@ test('the card copy is the spec wording with Unvibe, Security\'s consent line, a
   assert.equal(/[\u2013\u2014]/.test(copy), false);
   assert.equal(/partner|official|trusted by/i.test(copy), false);
 });
+
+test('692: signed in, Send goes with the session token, and a 201 or 409 reads the plan again whatever proGranted says', async () => {
+  for (const [code, granted] of [[201, true], [409, true], [409, false]] as const) {
+    const { deps, posts, saved } = fakeInstall({ status: 'sent' });
+    const signedIn: Array<{ installId: string; token: string }> = [];
+    let refreshed = 0;
+    const result = await sendPmfAnswer(answers, {
+      ...deps,
+      sessionToken: () => 'session-abc',
+      postSignedIn: async (installId, token) => { signedIn.push({ installId, token }); return { code, proGranted: granted }; },
+      refreshPlan: () => { refreshed += 1; },
+    });
+    assert.deepEqual(result, { ok: true, installId: 'install123abc', proGranted: granted }, `${code}`);
+    assert.deepEqual(signedIn, [{ installId: 'install123abc', token: 'session-abc' }], 'sent even after an earlier anonymous answer');
+    assert.equal(posts.length, 0, 'no anonymous copy');
+    assert.equal(refreshed, 1);
+    assert.equal(saved.status, 'sent');
+  }
+});
+
+test('692: a signed-in Send the server refuses (401) goes anonymously and says to sign in again (S-2 I1); a failure keeps the draft and reads nothing', async () => {
+  const stale = fakeInstall();
+  const result = await sendPmfAnswer(answers, { ...stale.deps, sessionToken: () => 'old', postSignedIn: async () => ({ code: 401, proGranted: false }), refreshPlan: () => assert.fail('no refresh') });
+  assert.deepEqual(result, { ok: true, installId: 'install123abc', signInAgain: true });
+  assert.equal(stale.posts.length, 1);
+  const down = fakeInstall();
+  let refreshed = 0;
+  const failed = await sendPmfAnswer(answers, { ...down.deps, sessionToken: () => 'tok', postSignedIn: async () => ({ code: null, proGranted: false }), refreshPlan: () => { refreshed += 1; } });
+  assert.equal(failed.ok, false);
+  assert.equal(refreshed, 0);
+  assert.notEqual(down.saved.status, 'sent');
+});

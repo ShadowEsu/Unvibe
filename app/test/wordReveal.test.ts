@@ -3,10 +3,11 @@ import assert from 'node:assert/strict';
 import { renderToStaticMarkup } from 'react-dom/server';
 import { createElement, Fragment } from 'react';
 import { renderRich } from '../src/renderer/shared/richText';
+import { plainSyntax } from './plainSyntax';
 import { revealStep } from '../src/renderer/widget/reveal';
 import { ShortAnswer } from '../src/renderer/shared/shortAnswer';
 
-const html = (text: string, words: boolean, streaming = false) => renderToStaticMarkup(createElement(Fragment, null, ...renderRich(text, streaming, { words })));
+const html = (text: string, words: boolean, streaming = false) => plainSyntax(renderToStaticMarkup(createElement(Fragment, null, ...renderRich(text, streaming, { words }))));
 const textOf = (markup: string) => markup.replace(/<[^>]+>/g, '');
 
 /** Runs the reveal as an answer streams in `chunk`-sized pieces, then finishes; returns every text shown. */
@@ -91,7 +92,7 @@ test('only the last text part fades: words before a code fence are already finis
 });
 
 test('a short answer fades its words too, in whichever part is still arriving', () => {
-  const short = (text: string) => renderToStaticMarkup(createElement(ShortAnswer, { text, streaming: true, words: true }));
+  const short = (text: string) => plainSyntax(renderToStaticMarkup(createElement(ShortAnswer, { text, streaming: true, words: true })));
   assert.match(short('It waits for quiet.'), /<span class="rich-w">waits<\/span>/);
   const withUnsure = short('It waits for quiet. Not sure: the exact delay.');
   assert.ok(!/rich-w">waits/.test(withUnsure), 'the finished paragraph is plain');
@@ -100,7 +101,7 @@ test('a short answer fades its words too, in whichever part is still arriving', 
 
 test('dot points fade their words in as they arrive, and each point keeps its words as the next one streams', () => {
   const POINTS = '- Waits for input to go quiet\n- `clearTimeout(timer)` drops the last call\n- Only the final call runs\n\nNot sure: what calls it.';
-  const short = (text: string, streaming = true) => renderToStaticMarkup(createElement(ShortAnswer, { text, streaming, words: true }));
+  const short = (text: string, streaming = true) => plainSyntax(renderToStaticMarkup(createElement(ShortAnswer, { text, streaming, words: true })));
   const points = (markup: string) => [...markup.matchAll(/<li>(.*?)<\/li>/g)].map((m) => m[1]!);
   // The reveal stops between words in a list too, and never takes text back.
   for (const chunk of [1, 5, 16]) {

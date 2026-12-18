@@ -1,58 +1,40 @@
+import { isProPlan } from '../../core/plan';
 import { refillDate } from './planStatus';
 
-export const BETA_SURVEY_URL = 'https://unvibe.site/feedback';
-
+/** A used-up allowance: what to say, and the one button, which always opens Plan. */
 export interface LimitOfferCopy {
   title: string;
   body: string;
   primary: string;
-  primaryKind: 'survey' | 'plan';
-  showPlan: boolean;
+  /** Free, trial or local: the session pauses and Plan is where feedback unlocks Pro. */
+  paused: boolean;
 }
+
+/** How Pro unlocks (692), the same words on every Pro line (Security S-2: each one says "sign in"). */
+export const PRO_FOR_FEEDBACK_LINE = 'Pro unlocks free when you sign in and share feedback.';
 
 /**
- * While Pro is closed nothing can be bought, so a used-up Free allowance says when it comes back
- * (`resetsAt` as a date). The public-beta trial never refills; it points to the Free plan instead.
+ * Unvibe is free for everyone and sells nothing (692), so a used-up Free allowance says when it comes back
+ * (`resetsAt` as a date, never a countdown) and how Pro unlocks. The public-beta trial never refills; it points to the
+ * Free plan instead.
  */
-function refillSentence(plan: string | undefined, usage: { limit: number; resetsAt: string }): string {
+export function limitOfferCopy(plan: string | undefined, usage: { used: number; limit: number; resetsAt: string }): LimitOfferCopy {
   const refill = refillDate(plan, usage.resetsAt);
-  if (refill) return `Your ${usage.limit} Free explanations refill on ${refill}.`;
-  if (plan === 'trial') return 'The free explanations on this computer don\'t refill. Sign in to keep going on the Free plan, which refills every month.';
-  return '';
-}
-
-export function limitOfferCopy(plan: string | undefined, usage: {
-  used: number;
-  limit: number;
-  resetsAt: string;
-}, proOpen: boolean): LimitOfferCopy {
-  const reset = new Date(usage.resetsAt).toLocaleDateString(undefined, { month: 'long', day: 'numeric' });
-  const refill = proOpen ? '' : refillSentence(plan, usage);
-  if (plan === 'trial' || plan === 'local' || plan === 'free' || !plan) {
-    return {
-      title: 'Session paused',
-      // No reward and no upgrade promise: nothing grants Pro for the survey, and Plan itself says
-      // whether payments are open.
-      body: `${refill ? `${refill} ` : ''}Tell us how Unvibe is working for you in a short survey.`,
-      primary: 'Open the survey',
-      primaryKind: 'survey',
-      showPlan: true,
-    };
-  }
-  if (plan === 'pro' || plan === 'teams') {
+  if (plan && isProPlan(plan)) {
     return {
       title: 'Monthly limit reached',
-      body: `You used ${usage.used} of ${usage.limit} explanations. They refill on ${reset}. Open Plan to manage billing.`,
+      body: `You used ${usage.used} of ${usage.limit} explanations.${refill ? ` They refill on ${refill}.` : ''}`,
       primary: 'Open Plan',
-      primaryKind: 'plan',
-      showPlan: false,
+      paused: false,
     };
   }
+  const when = refill
+    ? `Your ${usage.limit} Free explanations refill on ${refill}. `
+    : plan === 'trial' ? 'The free explanations on this computer don\'t refill. Sign in to keep going on the Free plan, which refills every month. ' : '';
   return {
-    title: 'Monthly limit reached',
-    body: `You used all ${usage.limit} Free explanations this month.${proOpen ? ' Open Plan to upgrade.' : refill ? ` ${refill}` : ''}`,
-    primary: 'Open Plan',
-    primaryKind: 'plan',
-    showPlan: true,
+    title: 'Session paused',
+    body: `${when}${PRO_FOR_FEEDBACK_LINE}`,
+    primary: plan === 'free' ? 'Share feedback' : 'Open Plan',
+    paused: true,
   };
 }

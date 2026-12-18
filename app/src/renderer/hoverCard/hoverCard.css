@@ -1,0 +1,168 @@
+/* Hover card (v8, ledger 691 §3.9; select-hover-2-v8.png): 440 px wide, flat, 1 px border, no shadow. The window
+   draws at zoom 1 (main/hoverCard.ts), so these are v8's on-screen px. */
+html, body {
+  margin: 0;
+  padding: 0;
+  background: transparent;
+  overflow: hidden;
+  font-family: var(--sans);
+  color: var(--ink);
+  -webkit-font-smoothing: antialiased;
+  -webkit-app-region: no-drag;
+  cursor: default;
+}
+
+.hcard {
+  box-sizing: border-box;
+  margin: 0;
+  width: 440px;
+  padding: 12px 16px;
+  border-radius: var(--r-lg);
+  background: var(--bg);
+  border: 1px solid var(--edge);
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  animation: card-in var(--dur-pop) var(--ease-out) both;
+}
+@keyframes card-in { from { opacity: 0; transform: translateY(4px) scale(0.98); } }
+
+.hcard.exit { animation: card-out var(--dur-exit) var(--ease-out) forwards; }
+@keyframes card-out { to { opacity: 0; } }
+
+/* Head row: mascot + file/lines + risk */
+.hc-head {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  height: 16px;
+}
+.hc-head .hc-meta {
+  flex: 1;
+  min-width: 0;
+  font: 400 12px/16px var(--sans);
+  color: var(--ink-2);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.hc-head .hc-risk {
+  margin-left: auto;
+  font: 400 12px/16px var(--sans);
+  color: var(--ink-2);
+  white-space: nowrap;
+}
+
+/* Summary in Newsreader */
+.hc-summary {
+  margin: 0;
+  font: 500 16px/22px var(--serif);
+  font-variation-settings: "opsz" 16;
+  letter-spacing: -0.1px;
+  color: var(--ink);
+  text-wrap: balance;
+}
+
+/* Bullet rows: the text, then its line pill at the right end. */
+.hc-rows {
+  display: flex;
+  flex-direction: column;
+}
+.hc-row {
+  display: flex;
+  align-items: flex-start;
+  gap: 12px;
+  min-height: 28px;
+  box-sizing: border-box;
+  padding: 4px 8px;
+  margin: 0 -8px;
+  border-radius: var(--r-md);
+  font: 400 14px/20px var(--sans);
+  letter-spacing: -0.09px;
+  color: var(--ink);
+}
+.hc-row__text { flex: 1 1 auto; min-width: 0; text-wrap: balance; }
+.hc-row .line-pill {
+  display: inline-grid;
+  place-items: center;
+  min-width: 44px;
+  height: 20px;
+  box-sizing: border-box;
+  padding: 0 6px;
+  border-radius: var(--r-sm);
+  background: var(--bg-4);
+  color: var(--ink-2);
+  font: 400 11.5px/16px var(--mono);
+  font-variant-numeric: tabular-nums;
+  font-variant-ligatures: none;
+  flex: none;
+}
+.hc-row code {
+  padding: 0 4px;
+  border-radius: var(--r-sm);
+  background: var(--bg-3);
+  color: var(--sx-plain);
+  font: 400 13px/20px var(--mono);
+  font-variant-ligatures: none;
+  -webkit-box-decoration-break: clone;
+  box-decoration-break: clone;
+}
+
+/* Skeleton while streaming */
+.hc-skel {
+  height: 28px;
+  display: flex;
+  align-items: center;
+}
+.hc-skel i {
+  display: block;
+  height: 12px;
+  border-radius: var(--r-sm);
+  background: var(--bg-3);
+}
+
+/* Streaming caret */
+.hc-caret {
+  display: inline-block;
+  width: 2px;
+  height: 1em;
+  margin-left: 2px;
+  vertical-align: -0.12em;
+  background: var(--accent-ink);
+}
+
+/* Action row: Open (primary) + Save (ghost, no edge: v8 buttons are fills) */
+.hc-actions {
+  display: flex;
+  gap: 4px;
+  margin-top: 4px;
+}
+.hc-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  height: 28px;
+  padding: 0 12px;
+  border: 0;
+  border-radius: var(--r-md);
+  background: none;
+  color: var(--ink-2);
+  font: 500 13px/16px var(--sans);
+  letter-spacing: -0.04px;
+  white-space: nowrap;
+  transition: background-color var(--dur-fast) var(--ease-out), color var(--dur-fast) var(--ease-out);
+}
+.hc-btn:hover { background: var(--bg-3); color: var(--ink); }
+.hc-btn:active { background: var(--bg-4); }
+.hc-btn.primary {
+  background: var(--accent);
+  color: var(--on-accent);
+  border-color: transparent;
+  font-weight: 600;
+}
+.hc-btn.primary:hover { background: var(--accent-ink); }
+
+@media (prefers-reduced-motion: reduce) {
+  .hcard { animation: none; }
+  .hcard.exit { animation: none; opacity: 0; }
+}

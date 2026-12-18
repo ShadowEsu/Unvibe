@@ -373,3 +373,13 @@ jobs:
             app/release/*.exe
           if-no-files-found: warn
           retention-days: 14
+
+      # The zipped Apple silicon .app alone, so a Mac can pull it without the dmg, blockmaps and x64 builds.
+      - name: Upload the Mac arm64 app
+        if: matrix.os == 'macos-latest'
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+        with:
+          name: unvibe-mac-arm64-app
+          path: app/release/*-mac-arm64.zip
+          if-no-files-found: error
+          retention-days: 14

@@ -5,39 +5,32 @@
    states, links, focus rings, switches, inline code chips and the Island's activity. No blur, no gradient, no shadow on
    boxes (a shadow only on what floats). Loaded last in every window (scripts/build.mjs), so these tokens win over
    tokens.css and the rules below win over the glass rules in app-0151.css / widget.css / bar.css. Token map (old →
-   Mono): --u-paper ground · --u-surface box (ground at 72 %) · --u-sunken grey fill · --u-select strong grey fill ·
+   Mono): --u-paper ground · --u-surface box (solid since v8) · --u-sunken grey fill · --u-select strong grey fill ·
    --u-seg selected segment · --u-border box border · --u-border-control control border · --u-ink text · --u-ink-2 /
    --u-ink-3 grey text (no third level) · --u-action/--u-action-on the filled (primary) button, purple · --u-accent the
    same purple (the sharks too) · --u-accent-text purple text and links · --u-accent-tint purple text on the mist (the
    plain purple is 4.28:1 there) · --u-accent-soft / --u-mist the mist (selected fills, inline code) · --u-focus the
    focus ring · --u-font-read the reading face (658). ── */
 
-/* ── Tokens. Every grey has R = G = B. ── */
-:root {
-  --u-paper: #ffffff; --u-surface: rgb(255 255 255 / 0.72); --u-solid-surface: #ffffff;
-  --u-ink: #111111; --u-ink-2: #555555; --u-ink-3: #555555;
-  --u-border: #d9d9d9; --u-border-control: #8c8c8c; --u-border-seg: rgb(17 17 17 / 0.26);
-  --u-sunken: rgb(17 17 17 / 0.06); --u-select: rgb(17 17 17 / 0.084); --u-seg: rgb(17 17 17 / 0.12);
-  --u-select-ink: #111111; --u-off: 0.35;
-  --u-action: #6f52f2; --u-action-on: #ffffff; --u-action-hover: #5f43e6;
-  --u-accent: #6f52f2; --u-accent-hover: #5f43e6; --u-accent-on: #ffffff; --u-accent-text: #6f52f2; --u-accent-tint: #5a3fe0; --u-accent-soft: #eeeafd; --u-highlight: rgb(17 17 17 / 0.084); --u-focus: #6f52f2;
-  --u-sharks-alpha: 0.45;
-  --u-lilac: #b8a6ff; --u-amber: #b45309;
-  --u-shadow-float: 0 8px 24px rgb(0 0 0 / 0.12); --u-shadow-card: none;
-  --u-radius-card: 12px; --u-radius-chip: 999px; --u-radius-field: 8px;
+/* ── Tokens. v8 (ledger 691, Preston: "That's better. Publish."): Mono's roles now take the v8 values in tokens.css, so
+   every window has v8's warm neutrals, solid surfaces (no 72 % ground, nothing shows through a box), one purple and no
+   drop shadows. Only the hover of a filled button differs by theme. Ink, border and the purples read tokens.css's
+   --v8-* sources: the legacy aliases below (and app-0151.css) point --ink, --line, --accent, --on-accent and
+   --accent-soft back at these names, and a var() cycle voids every name in it. ── */
+:root, :root[data-theme="dark"] {
+  --u-paper: var(--bg); --u-surface: var(--bg); --u-solid-surface: var(--bg);
+  --u-ink: var(--v8-ink); --u-ink-2: var(--ink-2); --u-ink-3: var(--ink-3);
+  --u-border: var(--v8-line); --u-border-control: var(--line-2); --u-border-seg: var(--line-2);
+  --u-sunken: var(--bg-3); --u-select: var(--bg-4); --u-seg: var(--bg-4);
+  --u-select-ink: var(--v8-ink); --u-off: 0.35;
+  --u-action: var(--v8-accent); --u-action-on: var(--v8-on-accent); --u-action-hover: var(--accent-ink);
+  --u-accent: var(--v8-accent); --u-accent-hover: var(--accent-ink); --u-accent-on: var(--v8-on-accent); --u-accent-text: var(--accent-ink); --u-accent-tint: var(--accent-ink); --u-accent-soft: var(--v8-accent-soft); --u-highlight: var(--bg-4); --u-focus: var(--v8-accent);
+  /* A transparent zero shadow, not `none`: rules list it after a 1 px ring, where `none` would void the whole value. */
+  --u-shadow-float: 0 0 #0000; --u-shadow-card: none;
+  --u-radius-card: var(--r-xl); --u-radius-chip: 999px; --u-radius-field: var(--r-md);
 }
-:root[data-theme="dark"] {
-  --u-paper: #000000; --u-surface: rgb(0 0 0 / 0.72); --u-solid-surface: #000000;
-  --u-ink: #f5f5f5; --u-ink-2: #b8b8b8; --u-ink-3: #b8b8b8;
-  --u-border: #363636; --u-border-control: #7a7a7a; --u-border-seg: rgb(245 245 245 / 0.35);
-  --u-sunken: rgb(245 245 245 / 0.10); --u-select: rgb(245 245 245 / 0.14); --u-seg: rgb(245 245 245 / 0.20);
-  --u-select-ink: #f5f5f5;
-  --u-action: #7357f6; --u-action-on: #ffffff; --u-action-hover: #6448ea;
-  --u-accent: #7357f6; --u-accent-hover: #6448ea; --u-accent-on: #ffffff; --u-accent-text: #b8a6ff; --u-accent-tint: #b8a6ff; --u-accent-soft: #342c60; --u-highlight: rgb(245 245 245 / 0.14); --u-focus: #b8a6ff;
-  --u-sharks-alpha: 0.75;
-  --u-lilac: #b8a6ff; --u-amber: #fbbf24;
-  --u-shadow-float: 0 8px 24px rgb(0 0 0 / 0.6); --u-shadow-card: none;
-}
+/* On dark, --accent-ink is the light lilac used for text; a filled button darkens to v8's pressed purple instead. */
+:root[data-theme="dark"] { --u-action-hover: #5b3fe6; --u-accent-hover: #5b3fe6; }
 /* ── Structure shared by every look. ── The dark selector is repeated because tokens.css sets the same names under
    :root[data-theme="dark"], which outranks :root; without it the old navy sheet (rgb 26 23 38) showed in dark. */
 :root, :root[data-theme="dark"] {
@@ -50,7 +43,8 @@
   --u-lime: var(--u-highlight);
   --u-shadow: var(--u-shadow-float); --u-shadow-sm: var(--u-shadow-card);
   --u-radius-pane: var(--u-radius-card);
-  --u-font-read: "Source Serif 4", Georgia, "Times New Roman", serif;
+  /* v8: answers, lessons and Ask read in Inter; Newsreader is only for an answer's summary (shared/shortAnswer.css). */
+  --u-font-read: var(--sans);
 }
 /* Legacy aliases that app-0151.css / v3 / v5 / v7 map to the accent: the fills and violets are the purple, the soft
    fills the mist, selected text the purple tint; edges and glows stay the control border, so untouched screens keep
@@ -73,11 +67,11 @@
 :root[data-ui="v3"][data-v7] .modal .settings-preview__line { display: block; width: 46%; height: 6px; border-radius: 3px; background: var(--u-ink-2); }
 :root[data-ui="v3"][data-v7] .modal .settings-preview__line--title { width: 58%; height: 9px; background: var(--u-ink); }
 :root[data-ui="v3"][data-v7] .modal .settings-preview__line--long { width: 82%; }
-/* Code blocks in answers: the solid ground with the grey wash on top (the old navy base showed through a 72 % surface);
-   code in the code font (app-0151 set Inter). Inline code: a grey chip, mono 1.5 px smaller than the text around it. */
-:root[data-ui="v3"][data-v7] .layout .rich-text .codeblock { border: 1px solid var(--u-border); background: linear-gradient(var(--u-sunken), var(--u-sunken)), var(--u-paper); box-shadow: none; }
-:root[data-ui="v3"][data-v7] .layout .rich-text .codeblock pre { color: var(--u-ink); font: 400 12.5px/20px var(--u-font-mono); }
-:root[data-ui="v3"][data-v7] .layout .rich-text code.inline { padding: 0 6px; border-radius: 5px; background: var(--u-sunken); color: var(--u-ink); font: 400 calc(1em - 1.5px)/20px var(--u-font-mono); }
+/* Code in answers (v8): blocks on the second ground with a 1 px line, text in the syntax colours (shared/syntax.css);
+   inline code a fill step in the code font and the same colours. */
+:root[data-ui="v3"][data-v7] .layout .rich-text .codeblock { border: 1px solid var(--u-border); background: var(--bg-2); box-shadow: none; }
+:root[data-ui="v3"][data-v7] .layout .rich-text .codeblock pre { color: var(--sx-plain); font: 400 12.5px/20px var(--u-font-mono); }
+:root[data-ui="v3"][data-v7] .layout .rich-text code.inline { padding: 0 6px; border-radius: var(--r-sm); background: var(--bg-3); color: var(--sx-plain); font: 400 calc(1em - 1.5px)/20px var(--u-font-mono); }
 /* "Continue with Google": the white brand button with a 1 px control border and no shadow (app-0151 gave it a lilac drop). */
 :root[data-ui="v3"][data-v7] :is(.login, .modal, .gift-signin) .field-btn.field-btn--google,
 :root[data-ui="v3"][data-v7] :is(.login, .modal, .gift-signin) .field-btn.field-btn--google:not(:disabled):is(:hover, :active) { box-shadow: inset 0 0 0 1px var(--u-border-control); }
@@ -101,7 +95,7 @@
   background: var(--u-surface); -webkit-backdrop-filter: none; backdrop-filter: none; border-radius: var(--u-radius-card);
   border: 1px solid var(--u-border); box-shadow: var(--u-shadow-card);
 }
-:root[data-ui="v3"][data-v7] .layout .side { background: var(--u-sunken); -webkit-backdrop-filter: none; backdrop-filter: none; border: 1px solid var(--u-border); box-shadow: none; }
+:root[data-ui="v3"][data-v7] .layout .side { background: var(--bg-2); -webkit-backdrop-filter: none; backdrop-filter: none; border: 1px solid var(--u-border); box-shadow: none; }
 :root[data-ui="v3"][data-v7] .layout .ask-dock,
 :root[data-ui="v3"][data-v7] :is(.acct-menu, .search-palette, .fbk) { background: var(--u-surface); -webkit-backdrop-filter: none; backdrop-filter: none; border: 1px solid var(--u-border); box-shadow: var(--u-shadow-float); }
 :root[data-ui="v3"][data-v7] .layout :is(.home-cta, .history-continue):hover,
@@ -135,7 +129,7 @@
 :root[data-ui="v3"][data-v7] .layout :is(.learn-filters, .briefings__scopes) button:is(.on, [aria-pressed="true"], [aria-selected="true"]),
 :root[data-ui="v3"][data-v7][data-theme="dark"] .layout :is(.learn-filters, .briefings__scopes) button:is(.on, [aria-pressed="true"], [aria-selected="true"]) { background: var(--u-accent-soft); color: var(--u-accent-tint); }
 :root[data-ui="v3"][data-v7] :is(.layout .rich-text code, .layout .lesson-explain code, .layout .chat-assistant code, .layout .lesson-doc code, .layout .chat-user code),
-:root[data-ui="v3"][data-v7][data-theme="dark"] :is(.layout .rich-text code, .layout .lesson-explain code, .layout .chat-assistant code, .layout .lesson-doc code, .layout .chat-user code) { background: var(--u-accent-soft); color: var(--u-ink); }
+:root[data-ui="v3"][data-v7][data-theme="dark"] :is(.layout .rich-text code, .layout .lesson-explain code, .layout .chat-assistant code, .layout .lesson-doc code, .layout .chat-user code) { background: var(--bg-3); color: var(--sx-plain); }
 :root[data-ui="v3"][data-v7][data-theme="dark"] :is(.layout .pill.pill--understood, .onboard__ok) { background: var(--u-accent-soft); color: var(--u-accent-text); }
 :root[data-ui="v3"][data-v7] .layout .chat-user { background: var(--u-sunken); box-shadow: 0 0 0 1px var(--u-border); }
 /* Settings: section labels in sentence case; the selected item is the mist with the purple tint. The panel's selected
@@ -166,10 +160,6 @@
 :root[data-ui="v3"][data-v7][data-theme="dark"] .overlay { background: rgb(0 0 0 / 0.6); }
 :root[data-ui="v3"][data-v7] .modal { background: var(--u-surface); -webkit-backdrop-filter: none; backdrop-filter: none; border: 1px solid var(--u-border); box-shadow: var(--u-shadow-float); border-radius: var(--u-radius-card); }
 :root[data-ui="v3"][data-v7] .modal .mbody { background: var(--u-surface); }
-/* Sharks (OPTIONS.md "Sharks: behind everything" + Mono): one window-sized canvas behind the rail, the top bar and
-   every box on every page of the main window (placement in companion/mono-sharks.css: fixed, inset 0, under the
-   isolated .layout); #6f52f2 at 45 % light, #7357f6 at 75 % dark. No reserved column, no mask, no minimum width. */
-:root[data-ui="v3"][data-v7] .sharks-band__canvas, :root[data-ui="v3"][data-v7][data-theme="dark"] .sharks-band__canvas { opacity: var(--u-sharks-alpha); }
 :root[data-ui="v3"][data-v7] .layout .home-cols { grid-template-columns: minmax(0, 1fr); }
 /* Today's note under the greeting: Inter regular 15 px text-2, not the serif italic. */
 :root[data-ui="v3"][data-v7] .layout .home-hero__note { font: 400 15px/1.4 var(--u-font); font-style: normal; color: var(--u-ink-2); }

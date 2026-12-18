@@ -1,0 +1,10 @@
+/* "Unvibe One" syntax colours (v8, ledger 691) in every window: richText.tsx `highlight()` marks keywords, strings,
+   numbers, comments, calls, properties, Types and operators; the --sx-* values are in tokens.css. Comments stay upright. */
+.tk-k { color: var(--sx-kw); }
+.tk-s { color: var(--sx-str); }
+.tk-n { color: var(--sx-num); }
+.tk-c { color: var(--sx-comment); font-style: normal; }
+.tk-f { color: var(--sx-fn); }
+.tk-p { color: var(--sx-prop); }
+.tk-t { color: var(--sx-type); }
+.tk-o { color: var(--sx-op); }

@@ -29,27 +29,18 @@ function cardButton(card: ReactElement): { label: string; click: () => void } {
   return { label: button.props.children, click: button.props.onClick };
 }
 
-test('while sales are closed the card says "Pro opens soon", and its button only opens Plan: no checkout or other call', () => {
+test('the card says Pro unlocks free with feedback, and its button only opens Plan: no checkout or other call (692)', () => {
   const calls = recordBridge();
   let planOpened = 0;
-  const card = createElement(BriefsProCard, { proOpen: false, onPlan: () => { planOpened += 1; } });
+  const card = createElement(BriefsProCard, { onPlan: () => { planOpened += 1; } });
   const html = renderToStaticMarkup(card);
   assert.match(html, /Explaining a change is part of Pro/);
   assert.match(html, /The brief stays free/);
-  assert.match(html, />Pro opens soon</);
-  assert.doesNotMatch(html, /Buy|\$|checkout|Stripe/i);
+  assert.match(html, /Pro unlocks free when you sign in and share feedback/);
+  assert.doesNotMatch(html, /Buy|\$|checkout|Stripe|subscription|opens soon/i);
   const button = cardButton(card);
-  assert.equal(button.label, 'Pro opens soon');
+  assert.equal(button.label, 'Open Plan');
   button.click();
   assert.equal(planOpened, 1);
   assert.deepEqual(calls, [], 'no checkout, billing or AI call from the card');
-});
-
-test('once sales open, the same button names buying and still goes through Plan', () => {
-  const calls = recordBridge();
-  let planOpened = 0;
-  const button = cardButton(createElement(BriefsProCard, { proOpen: true, onPlan: () => { planOpened += 1; } }));
-  assert.equal(button.label, 'Buy a subscription');
-  button.click();
-  assert.deepEqual([planOpened, calls], [1, []]);
 });

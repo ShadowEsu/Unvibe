@@ -119,7 +119,7 @@ async function collectReviewText(payload: ReviewRequestPayload, signal: AbortSig
   }
 
   if (usage.remaining <= 0 && !localKey) {
-    throw new Error('Monthly explanation limit reached. Add your own API key in Settings → AI, or upgrade.');
+    throw new Error('Monthly explanation limit reached. Add your own API key in Settings → AI. Pro unlocks free when you sign in and share feedback.');
   }
 
   const abort = new AbortController();
@@ -377,7 +377,7 @@ export async function askChat(input: {
     if (request.signal.aborted) return { ok: false, error: 'The request was cancelled.', remaining };
     const localKey = readAiKey();
     if (usage.remaining <= 0 && !localKey) {
-      return { ok: false, error: 'Monthly AI limit reached. Add your own API key in Settings, or upgrade.', remaining: 0 };
+      return { ok: false, error: 'Monthly AI limit reached. Add your own API key in Settings. Pro unlocks free when you sign in and share feedback.', remaining: 0 };
     }
 
     const prior = (input.messages ?? []).slice(-8)

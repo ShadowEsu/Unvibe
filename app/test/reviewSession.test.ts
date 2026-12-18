@@ -335,7 +335,7 @@ test('the service\'s error text reaches the panel only as a capped string, strea
     assert.equal(await firstError(() => { reviewEvents = [{ type: 'error', message }]; }), 'The explanation service could not complete that request. Please try again.', `streamed ${JSON.stringify(message)}`);
     assert.equal(
       await firstError(() => { reviewRefusal = { status: 429, body: { error: 'plan_limit_reached', message } }; }),
-      'You have used this plan\'s explanations for now. Open Plan & usage to see when they reset or to upgrade.',
+      'You have used this plan\'s explanations for now. Open Plan & usage to see when they refill.',
       `refused ${JSON.stringify(message)}`,
     );
   }

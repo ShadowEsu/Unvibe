@@ -85,7 +85,6 @@ import { SUPPORT_EMAIL } from '../core/support';
 import { isLoginLaunch, launchBringsWindowFront, launchOpensWindow, loginItemFallback, loginPromptStep } from '../core/loginItem';
 import { firstRunEvent, noteCompanionOpen, ownCodeStepNotNow, ownCodeStepShown } from './ownCodeStep';
 import { grantReturnApp, heldReviewToRun, type HeldClipboardReview, type PendingGrant } from '../core/grantReturn';
-import { isBillingUrl } from '../core/permissions';
 import { fullProductBuildEnabled, trialBuildEnabled } from './trial';
 import { answerHeardFrom, reportProgress, syncProgress } from './progress';
 import { flush, onSyncStatus, retrySync, stopSync, syncStatus } from './sync';
@@ -97,9 +96,6 @@ import {
   redeemDeviceAuth,
   accountInfo,
   billingOverview,
-  billingStatus,
-  startBillingCheckout,
-  startBillingPortal,
   giftProgress,
   claimGiftCode,
   type Account as BackendAccount,
@@ -107,6 +103,7 @@ import {
   networkFetch,
   aiAuthHeaders,
   postPmfAnswer,
+  submitPmfFeedback,
 } from './backend';
 import { dismissPmf, PMF_SEND_FAILED, pmfCardState, savePmfDraft, sendPmfAnswer, type PmfDeps } from './pmf';
 import { completedExplanations, EMPTY_PMF_DRAFT, latestIsSample } from '../core/pmf';
@@ -114,7 +111,7 @@ import { setBar, notify, pulseBar, settleBar } from './notify';
 import { setShortcutRecording } from './commandUHint';
 import { computeProfile, computeLearningItems, computeReviewQueue, computeToday, localDayKey } from '../core/learning';
 import { sendFeedback, type FeedbackInput } from './feedback';
-import { cachedAppUsage, invalidateAppUsage, refreshAppUsage, resolveAppUsage } from './usage';
+import { cachedAppUsage, invalidateAppUsage, onAppUsage, refreshAppUsage, resolveAppUsage } from './usage';
 import { installHardening } from './hardening';
 import { aiKeyStatus, clearAiKey, writeAiKey } from './aiKey';
 import {
@@ -149,6 +146,8 @@ import { productEvent } from '../core/productEvents';
 import { isProPlan } from '../core/plan';
 import { tableFitLine } from '../core/tableFit';
 import { refreshBubble, registerBubble } from './bubble';
+import { hideHoverCard, showHoverCard, registerHoverCard, refreshHoverCardEscape } from './hoverCard';
+import { startHoverExplain } from './hoverCardFlow';
 
 function osUserName(): string {
   try {
@@ -373,6 +372,25 @@ function beginCapture(
   const start = Boolean(code) && !session.awaitingConfirm;
   initWidget(win, session, { autoStart: start });
   if (start) void runReview(win, session, { level: session.level });
+}
+
+/** A finished hover-card run the panel shows once it is ready (Open, Security S-2 M2). */
+let cardRunToShow: ReviewSession | null = null;
+
+/** Open on the hover card: the panel takes over the run that already streamed; nothing is sent again. */
+function adoptCardRun(run: ReviewSession): void {
+  panelSession?.abort?.abort();
+  const { win } = openPanel();
+  panelSession = run;
+  cardRunToShow = run;
+  if (panelReady) showCardRun(win, run);
+}
+
+function showCardRun(win: BrowserWindow, run: ReviewSession): void {
+  cardRunToShow = null;
+  initWidget(win, run, { autoStart: false });
+  win.webContents.send('review:event', { type: 'token', text: run.explanationText ?? '' });
+  win.webContents.send('review:event', { type: 'done', mock: false, short: true });
 }
 
 const MAX_PICK_BYTES = 200_000;
@@ -728,6 +746,8 @@ async function startReview(options: { preferClipboard?: boolean; sample?: boolea
 
 function registerShortcut(accel: string): boolean {
   globalShortcut.unregisterAll();
+  // unregisterAll also dropped the hover card's Esc: take it back while the card shows (Security S-2 follow-up).
+  refreshHoverCardEscape();
   // The Unvibe button follows the same off switch as the shortcut (sending switched off: neither runs).
   refreshBubble();
   const keys = shortcutKeys(accel, isMac, sendingSwitchedOff());
@@ -1008,6 +1028,10 @@ app.whenReady().then(() => {
     panelReady = true;
     const session = panelSession;
     if (!session) return;
+    if (cardRunToShow === session) {
+      showCardRun(win, session);
+      return;
+    }
     const start = Boolean(session.code) && !session.awaitingConfirm;
     initWidget(win, session, { autoStart: start });
     if (start) void runReview(win, session, { level: session.level });
@@ -1472,6 +1496,17 @@ app.whenReady().then(() => {
     explainCaptured: (code, sourceApp) => void startReview({ captured: { code, sourceApp } }),
     // Select anywhere and auto mode (ledger 655): the explanation is dot points, with Suggested fixes after them.
     explainAuto: (code, sourceApp) => void startReview({ captured: { code, sourceApp }, suggestFixes: true, points: true }),
+    // Hover card (691): compact card below the selection, cursor position captured at call time. It takes a trial
+    // build's selected-code credit as a press does; with none left, nothing shows or is sent (Security S-2 M1).
+    explainHoverCard: (code, sourceApp) => {
+      const cursor = screen.getCursorScreenPoint();
+      startHoverExplain(code, sourceApp, {
+        takeCredit: () => takeSelectionCredit(),
+        show: (c, app, credit) => showHoverCard(c, app, cursor.x, cursor.y, credit),
+      });
+    },
+    // A new selection closes the card (Security S-2 L1).
+    selectionChanged: () => hideHoverCard(),
     // Also busy while the open panel waits for the person: a link's Explain or the secret check's question (SHOULD-384b).
     busy: () => explanationInFlight() || Boolean(currentWidget()?.isVisible() && (panelSession?.awaitingConfirm || panelSession?.secretQuestion)),
     // The limits a press stops at: the explanation allowance (startReview) and a trial build's selected-code prompts.
@@ -1479,6 +1514,9 @@ app.whenReady().then(() => {
     // Only Settings (the companion) may change the switches (lead and Security NIT N1).
     fromSettings: (sender) => Boolean(companion && BrowserWindow.fromWebContents(sender) === companion),
   });
+
+  // --- hover card (691): Open and Save act on the card's finished run; neither sends the code again (S-2 M2) ---
+  registerHoverCard({ adopt: adoptCardRun, pin: (cardWin, run) => pinLesson(cardWin, run, true) });
 
   // --- settings ---
   ipcMain.handle('settings:get', () => settings().all());
@@ -1566,6 +1604,12 @@ app.whenReady().then(() => {
     installId: () => store().installId(),
     post: trialBuildEnabled() ? (body) => postPmfAnswer(body, aiAuthHeaders(null)) : null,
     appVersion: app.getVersion(),
+    // 692: signed in, the answers unlock Pro for the account; after a 201 or 409 every window reads the plan again.
+    sessionToken: () => store().token() ?? null,
+    postSignedIn: submitPmfFeedback,
+    refreshPlan: () => {
+      for (const win of BrowserWindow.getAllWindows()) if (!win.isDestroyed()) win.webContents.send('billing:refreshed');
+    },
   });
   ipcMain.handle('pmf:state', () => {
     try {
@@ -1704,14 +1748,6 @@ app.whenReady().then(() => {
 
   // --- account ---
   ipcMain.handle('account:get', () => store().account());
-  // Plan card and panel copy: "Pro opens soon" while checkout is closed. The server caches 5 minutes too.
-  let billingStatusCache: { at: number; value: { paymentsOpen: boolean } } | null = null;
-  ipcMain.handle('billing:status', async () => {
-    if (billingStatusCache && Date.now() - billingStatusCache.at < 300_000) return billingStatusCache.value;
-    const value = await billingStatus();
-    billingStatusCache = { at: Date.now(), value };
-    return value;
-  });
   ipcMain.handle('billing:overview', async () => {
     const token = store().token();
     if (!token) return { ok: false, error: 'Sign in to view your plan and cloud usage.' };
@@ -1721,6 +1757,12 @@ app.whenReady().then(() => {
   ipcMain.handle('usage:get', async () => {
     try { return { ok: true, data: { ...await refreshAppUsage(), selections: store().betaSelectedCodeUsage() } }; }
     catch (err) { return { ok: false, error: err instanceof Error ? err.message : 'Could not load usage.' }; }
+  });
+  // One count everywhere: each fresh value goes to every window (the companion's rail and Plan page, the Island, the
+  // panel), in usage:get's shape, so no window keeps an older one.
+  onAppUsage((usage) => {
+    const line = { ...usage, selections: store().betaSelectedCodeUsage() };
+    for (const win of BrowserWindow.getAllWindows()) if (!win.isDestroyed()) win.webContents.send('usage:changed', line);
   });
   ipcMain.handle('update:check', async () => {
     try { return { ok: true, ...(await checkForUpdate(true)) }; }
@@ -1802,28 +1844,6 @@ app.whenReady().then(() => {
   ipcMain.handle('ai:costOverview', (_e, provider?: LocalAiProviderId) => {
     const id = normalizeLocalAiProvider(provider ?? settings().all().aiProvider);
     return { ok: true, data: costOverview(id) };
-  });
-  ipcMain.handle('billing:checkout', async (_e, input: { plan: 'pro' | 'teams'; interval: 'monthly' | 'annual'; seats: number; workspaceId?: string; workspaceName?: string }) => {
-    const token = store().token();
-    if (!token) return { ok: false, error: 'Sign in before starting checkout.' };
-    try {
-      const url = await startBillingCheckout(token, input);
-      if (!isBillingUrl(url)) return { ok: false, error: 'Checkout returned a link Unvibe does not open. Try again from unvibe.site.' };
-      await shell.openExternal(url);
-      return { ok: true };
-    }
-    catch (err) { return { ok: false, error: err instanceof Error ? err.message : 'Checkout could not start.' }; }
-  });
-  ipcMain.handle('billing:portal', async (_e, workspaceId: string) => {
-    const token = store().token();
-    if (!token) return { ok: false, error: 'Sign in before managing billing.' };
-    try {
-      const url = await startBillingPortal(token, workspaceId);
-      if (!isBillingUrl(url)) return { ok: false, error: 'Billing returned a link Unvibe does not open. Try again from unvibe.site.' };
-      await shell.openExternal(url);
-      return { ok: true };
-    }
-    catch (err) { return { ok: false, error: err instanceof Error ? err.message : 'Billing could not open.' }; }
   });
   ipcMain.handle('account:signIn', async (_e, email: string) => {
     try {

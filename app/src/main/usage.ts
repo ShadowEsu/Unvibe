@@ -100,6 +100,16 @@ export async function resolveAppUsage(): Promise<AppUsage> {
 const USAGE_TTL_MS = 60_000;
 let usageSnapshot: { at: number; account: string; value: AppUsage } | null = null;
 let usageInflight: Promise<AppUsage> | null = null;
+const usageListeners = new Set<(usage: AppUsage) => void>();
+
+/**
+ * Hear every fresh count. The snapshot is the one count every window shows (the companion's rail and Plan page, the
+ * Island, the panel); main sends each new value to them all (0.1.58 RC: Plan said 48 left while the Island said 45).
+ */
+export function onAppUsage(listener: (usage: AppUsage) => void): () => void {
+  usageListeners.add(listener);
+  return () => { usageListeners.delete(listener); };
+}
 
 /** Fetch usage now and remember it; concurrent callers share one request. */
 export function refreshAppUsage(): Promise<AppUsage> {
@@ -107,6 +117,7 @@ export function refreshAppUsage(): Promise<AppUsage> {
   usageInflight ??= resolveAppUsage()
     .then((value) => {
       usageSnapshot = { at: Date.now(), account, value };
+      for (const listener of usageListeners) listener(value);
       return value;
     })
     .finally(() => {

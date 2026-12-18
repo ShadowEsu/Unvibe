@@ -80,7 +80,7 @@ for (const caller of ['study', 'Chat'] as const) {
       const result = await (caller === 'study'
         ? askStudyAssistant({ eventId: 'refused-lesson', question: 'Why add them?' })
         : askChat({ question: 'What does addition do?' }));
-      assert.equal(result.ok ? '' : result.error, "You have used this plan's explanations for now. Open Plan & usage to see when they reset or to upgrade.", name);
+      assert.equal(result.ok ? '' : result.error, "You have used this plan's explanations for now. Open Plan & usage to see when they refill.", name);
     }
     assert.equal(store().studyAskUsage().used, before);
     assert.equal(store().events().length, 1, 'no Chat lesson was saved from a refusal');

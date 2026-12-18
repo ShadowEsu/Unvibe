@@ -3,12 +3,13 @@ import assert from 'node:assert/strict';
 import { renderToStaticMarkup } from 'react-dom/server';
 import { createElement } from 'react';
 import { QuizActions, QuizCard, quizCount, quizKind, type Quiz } from '../src/renderer/widget/panelQuiz';
+import { plainSyntax } from './plainSyntax';
 
 const noop = () => undefined;
 const base: Quiz = {
   phase: 'answering', question: 'When does fn run?', options: ['On the first call', 'Every 300 ms', 'Once, 300 ms after the last call', 'Never'], index: 1, total: 3, mode: 'scenario',
 };
-const card = (quiz: Quiz, pick: number | null = null) => renderToStaticMarkup(createElement(QuizCard, { quiz, depth: 'Advanced', pick, onPick: noop }));
+const card = (quiz: Quiz, pick: number | null = null) => plainSyntax(renderToStaticMarkup(createElement(QuizCard, { quiz, depth: 'Advanced', pick, onPick: noop })));
 const graded = (over: Partial<Quiz>): Quiz => ({ ...base, phase: 'graded', choice: 2, answerIndex: 2, correct: true, rationale: 'Every call clears the old timer.', ...over });
 const verdict = (html: string) => /<p class="ob-verdict__line"[^>]*>(.*?)<\/p>/.exec(html)?.[1] ?? '';
 const actions = (quiz: Quiz, pick: number | null = null) => [...renderToStaticMarkup(createElement(QuizActions, { quiz, pick, onCheck: noop, onAnother: noop, onRetry: noop, onClose: noop }))

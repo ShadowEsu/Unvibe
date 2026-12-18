@@ -165,6 +165,25 @@ function wantsPoints(payload: ReviewRequestPayload): boolean {
   return payload.points === true && payload.detail === 'short' && payload.scope === 'selection' && !payload.question;
 }
 
+/**
+ * As the server's `wantsGrouped`: a dot-points answer that also sends `grouped: true` (v8, ledger 691) gets the grouped
+ * format instead of plain points. Older servers ignore the flag and keep sending "- " points; the panel draws both.
+ */
+function wantsGrouped(payload: ReviewRequestPayload): boolean {
+  return wantsPoints(payload) && payload.grouped === true;
+}
+
+/** v8 grouped format (ledger 691): a summary line, a "Risk:" line, then ## groups of "- LNN" bullets. Stands in for the points rules. */
+const GROUPED_RULES = [
+  'First line: 1 plain sentence that sums up what the code does (no heading, no bullet).',
+  'Second line: "Risk: Low risk, nothing to watch." or "Risk: Medium risk, 2 things to watch." (Low, Medium or High; the count is the Watch out bullets).',
+  'Then these sections, each a ## heading followed by "- " bullet lines, in this order: ## What it does (always), ## Watch out (only for real risks or gotchas), ## Fix (only for a concrete fix), ## Concepts (only for an idea worth naming).',
+  'Every bullet starts with L and the line number, or L and a range like L16-17, counting the first line of the code block as L1; then a space and about 10 plain words. No full stop at the end.',
+  'Put names from the code (functions, variables, types, values) in single backticks, like `total`.',
+  'No bold, no code blocks, no tables, no em dashes, no cite markers, nothing before the summary. Sentence case, digits for numbers.',
+  'Only say what the code plainly shows. If part of it depends on code you cannot see, end the last section with a bullet that starts with the line, then "Not sure:", and names what is uncertain.',
+];
+
 /** The server's dot-points rules (web/src/ai/prompt.ts), worded the same for the person's own key: they stand in for the 3 paragraph rules. */
 const POINTS_RULES = [
   'Answer with 3 to 5 points, each on its own line starting with "- ", in this order: what the code does; the key line; the risk or gotcha; what to check; a fifth point only if it adds something. For a selection of 1 to 3 lines, 3 points are enough.',
@@ -192,14 +211,16 @@ export function buildLocalSystemPrompt(payload: ReviewRequestPayload): string {
     'Never claim you changed, saved, ran, or applied anything; you only explain.',
     ...(short
       ? [
-        ...(wantsPoints(payload)
+        ...(wantsGrouped(payload)
+          ? GROUPED_RULES
+          : wantsPoints(payload)
           ? POINTS_RULES
           : [
             'Answer in 2 to 4 short, plain sentences (each under about 25 words, 75 words at most in all) that say what the selected code does. However long the selection is, never more than 4 sentences.',
             'No headings, no bullets, no lists, no bold, no code blocks. One paragraph. Put names from the code (functions, variables, files) in single backticks, like `total`.',
             'If part of it depends on code you cannot see, or you are inferring, add one last short sentence that starts with "Not sure:" and names what is uncertain.',
           ]),
-        ...(wantsSuggestedFixes(payload) ? SUGGESTED_FIXES_RULES : []),
+        ...(wantsSuggestedFixes(payload) && !wantsGrouped(payload) ? SUGGESTED_FIXES_RULES : []),
       ]
       : [
         'Separate what the code SHOWS, what you INFER, and what is UNCERTAIN.',
@@ -262,8 +283,10 @@ export function buildLocalUserPrompt(payload: ReviewRequestPayload): string {
   const shown = payload.detail === 'full' && !payload.question ? (payload.shortAnswer ?? '').trim().slice(0, 1_500) : '';
   if (payload.question) parts.push(`\n## Task\n${payload.question}`);
   else if (payload.detail === 'short') {
-    const task = wantsPoints(payload) ? 'Say what this code does in 3 to 5 short points' : 'Say what this code does in 2 to 4 plain sentences';
-    parts.push(`\n## Task\n${task}${wantsSuggestedFixes(payload) ? ', then end with the Suggested fixes section.' : '.'}`);
+    const task = wantsGrouped(payload)
+      ? 'Say what this code does in the grouped format: the summary line, the Risk line, then the ## sections of L-numbered bullets'
+      : wantsPoints(payload) ? 'Say what this code does in 3 to 5 short points' : 'Say what this code does in 2 to 4 plain sentences';
+    parts.push(`\n## Task\n${task}${wantsSuggestedFixes(payload) && !wantsGrouped(payload) ? ', then end with the Suggested fixes section.' : '.'}`);
   } else if (payload.scope === 'diff') {
     parts.push('\n## Task\nExplain what changed and why, how data flows, and what would break if reverted.');
   } else {

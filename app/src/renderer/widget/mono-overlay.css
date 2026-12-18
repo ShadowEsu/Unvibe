@@ -42,7 +42,7 @@
 :root .ob .ob-head { cursor: grab; touch-action: none; user-select: none; }
 :root .ob .ob-head:active { cursor: grabbing; }
 :root .ob .ob-head:focus-visible { outline: 2px solid var(--u-focus); outline-offset: -2px; }
-:root .ob .ob-head__close { cursor: pointer; }
+:root .ob .ob-head__close { cursor: default; }
 
 /* Tabs, 36 px under the header: four equal columns, icon 14 + label 12 semibold. Active: text colour with a 2 px
    underline 12 px in from each side; others grey; not available yet at 35 %. A hairline under the row. */
@@ -101,7 +101,7 @@
   color: var(--u-ink-2);
   font: 400 13px/18px var(--u-font);
   white-space: nowrap;
-  cursor: pointer;
+  cursor: default;
 }
 :root .ob .ob-level__value { color: var(--u-accent-tint); font-weight: 600; }
 :root .ob .ob-level__chev { width: 6px; height: 6px; margin: -3px 0 0 4px; border-right: 1.5px solid currentColor; border-bottom: 1.5px solid currentColor; color: var(--u-accent-tint); transform: rotate(45deg); }
@@ -137,7 +137,7 @@
   font: 400 13px/18px var(--u-font);
   text-align: left;
   white-space: nowrap;
-  cursor: pointer;
+  cursor: default;
 }
 :root .ob .ob-level__item:hover:not(.is-on):not([aria-disabled="true"]) { background: var(--u-sunken); }
 :root .ob .ob-level__item.is-on { background: var(--u-mist); color: var(--u-accent-tint); font-weight: 600; }
@@ -152,7 +152,8 @@
 :root .ob .ob-level + .ob-code { margin-top: -4px; }
 :root .ob .ob-code__row { height: 36px; gap: 8px; padding: 0 10px 0 12px; }
 :root .ob .ob-code__line { padding: 0; border-radius: 0; background: transparent; color: var(--u-ink); font: 400 12px/18px var(--u-font-mono); }
-:root .ob .ob-code__all { padding: 8px 12px 10px; border-top: 1px solid var(--u-border); background: transparent; font: 400 12px/18px var(--u-font-mono); }
+/* Show code wraps long lines in the 320 pane instead of hiding them past the right edge (0.1.58 follow-ups). */
+:root .ob .ob-code__all { padding: 8px 12px 10px; border-top: 1px solid var(--u-border); background: transparent; font: 400 12px/18px var(--u-font-mono); white-space: pre-wrap; overflow-wrap: anywhere; }
 /* 658: 6 px of padding above and below that the negative margin takes back: a 28 CSS px box (24.5 drawn), same layout.
    659: purple and underlined; on the code row's grey the darker tint (#6f52f2 is 4.42:1 there, the tint 5.72:1). */
 :root .ob .ob-link { display: inline-flex; align-items: center; gap: 2px; margin-block: -6px; padding-block: 6px; color: var(--u-accent-text); font-size: 12px; line-height: 16px; font-weight: 600; text-decoration: underline; text-underline-offset: 3px; }
@@ -160,14 +161,13 @@
 :root .ob .ob-link__chev { transition: transform 120ms var(--u-ease); }
 :root .ob .ob-code.is-open .ob-link__chev { transform: rotate(-90deg); }
 
-/* The answer (658, Preston ledger 666): the reading face, Source Serif 4, at 16/25.14 CSS px (14/22 on screen at the
-   7/8 zoom); headings 600 a step up; inline code on the mist (radius 5) at 0.85em of the words around it; tables, the
-   table cue and code-block chrome stay in the interface face. Emphasis upright 600, code in the text colour with
-   comments grey. */
-:root .ob .ob-answer { gap: 8px; font-family: var(--u-font-read); font-size: 16px; line-height: 25.14px; }
-:root .ob .ob-answer .rich-heading { margin: 8px 0 0; font-size: 17.14px; line-height: 25.14px; font-weight: 600; }
+/* The answer (v8, ledger 691): Inter at 16/22.86 CSS px (v8's 14/20 on screen at the 7/8 zoom); headings 600 a step
+   up; Newsreader only on a grouped answer's summary (shared/shortAnswer.css). Inline code a fill step in the code face
+   and the syntax colours; tables, the table cue and code-block chrome stay in the interface face. Emphasis upright 600. */
+:root .ob .ob-answer { gap: 8px; font-family: var(--u-font); font-size: 16px; line-height: 22.86px; }
+:root .ob .ob-answer .rich-heading { margin: 8px 0 0; font-size: 17.14px; line-height: 22.86px; font-weight: 600; }
 :root .ob .ob-answer .rich-heading:first-child { margin-top: 0; }
-:root .ob .ob-answer code.inline { padding: 1px 4px; border: 0; border-radius: 5px; background: var(--u-accent-soft); color: var(--u-ink); font: 400 0.85em/1 var(--u-font-mono); }
+:root .ob .ob-answer code.inline { padding: 0 4px; border: 0; border-radius: 4px; background: var(--bg-3); color: var(--sx-plain); font: 400 0.93em/1 var(--u-font-mono); -webkit-box-decoration-break: clone; box-decoration-break: clone; }
 :root .ob .ob-answer :is(.rich-table, .rich-table__cue, .codeblock .cb-head) { font-family: var(--u-font); }
 /* The same chip in Test me's question, options and reasoning, at 0.88em of the text around it (Explain's 12 in 14);
    never under 11 px, so the 12 px reasoning's chips stay legible (Design SHOULD on #377). The colour follows the row,
@@ -197,10 +197,14 @@
 :root .ob .codeblock .cb-head { border-bottom-color: var(--u-border); color: var(--u-ink-2); font-size: 12px; font-weight: 400; }
 /* 658: Copy's box reaches 28 CSS px (24.5 drawn) through padding the negative margin takes back, so the head keeps its size. */
 :root .ob .codeblock .cb-head button { margin: -6px -8px; padding: 6px 8px; color: var(--u-ink); font-size: 12px; line-height: 16px; font-weight: 600; }
-:root .ob .codeblock pre { font: 400 12px/18px var(--u-font-mono); }
-:root .ob :is(.tk-k, .tk-s, .tk-n) { color: var(--u-ink); }
-:root .ob .tk-c { color: var(--u-ink-2); }
+:root .ob .codeblock pre { color: var(--sx-plain); font: 400 12px/18px var(--u-font-mono); }
 :root .ob .short-answer__unsure { color: var(--u-ink-2); }
+/* RC 0.1.58 round 2: in the narrow panel the summary sits one step above the 16 px body (v8 select-hover), not at the
+   lesson's 20, so one sentence takes two lines; groups 14 px apart so three What it does rows show on a 768 px screen. */
+:root .ob .short-answer .t-summary { font-size: 18px; line-height: 24px; font-variation-settings: "opsz" 18; }
+:root .ob .short-answer .t-label { margin-top: 14px; }
+/* The Ask row's wrapper only tracks focus for the Question it chips (widget.tsx chipsOpen); it adds no box. */
+:root .ob .ob-askrow { display: contents; }
 
 /* Loading: Vibe 28 thinking and one line; the three steps 26 px apart (done = a disc in the text colour with the tick
    in the ground colour, now = a ring with a dot and semibold, next = an empty ring in grey); three 12 px bars on the
@@ -264,7 +268,7 @@
 :root .ob .ob-question {
   display: flex; flex: 0 0 auto; align-items: center; height: 32px; padding: 0 8px; border: 0; border-radius: 999px;
   background: transparent; color: var(--u-ink); font: 400 13px/18px var(--u-font); text-align: left;
-  box-shadow: inset 0 0 0 1px var(--u-action); cursor: pointer;
+  box-shadow: inset 0 0 0 1px var(--u-action); cursor: default;
 }
 :root .ob .ob-question:hover:not(:disabled),
 :root .ob .ob-question:is(:active:not(:disabled), [aria-pressed="true"]) { background: var(--u-accent-soft); }

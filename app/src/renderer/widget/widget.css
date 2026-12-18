@@ -1,55 +1,47 @@
 /*
- * Overlay B, refined (Design b-refined SPEC), in round 2 glass (ledger 574, resumed 584; Design
- * requests/unvibe-app/20261107-1939-design-r2-options-glass.md): a glass pane beside your code. The aurora sits behind
- * the header; the body is a solid reading plate; tabs and chips are glass; violet is every action; lime marks only
- * the selected code line. Inter for titles and reading, JetBrains Mono for code and keycaps. Every rule reads the
- * shared token names (shared/tokens.css gives the light and dark values); this block adds the pane's own. Motion is
- * transform and opacity only, and none with reduced motion.
+ * The explanation panel (v8, ledger 691): a flat pane beside your code. No shadows, no gradients, no glass.
+ * Surfaces are solid fills, edges are 1 px hairlines. One accent #6E56F7. Inter UI + Newsreader summary +
+ * JetBrains Mono code. Reads shared tokens from tokens.css; this block adds the pane's own overrides.
  */
 :root {
-  --u-edge: var(--u-hair); /* outlined chips: the hairline */
-  --u-shadow: 0 24px 60px -18px rgb(40 24 110 / 0.45), 0 0 0 1px var(--u-hair);
-  --p-sky: #1d6fd1; /* code tokens on the light code well */
-  --p-sun: #a35a00;
-  --p-lilac: #5a3fe0;
-  --p-string: #1f7a4c;
-  /* Shared components (paste box, shortcut guide, consent form, Vibe) read these names. */
-  --font-sans: var(--u-font);
-  --font-mono: var(--u-font-mono);
-  --font-display: var(--u-font-display);
-  --fg: var(--u-ink);
-  --muted: var(--u-ink-2);
-  --line: var(--u-line);
-  --panel-tint: var(--u-chip);
+  /* syntax tokens (Unvibe One Light, v8) */
+  --p-sky: var(--sx-fn);
+  --p-sun: var(--sx-num);
+  --p-lilac: var(--sx-kw);
+  --p-string: var(--sx-str);
+  /* shared component aliases */
+  --font-sans: var(--sans);
+  --font-mono: var(--mono);
+  --font-display: var(--sans);
+  --fg: var(--ink);
+  --muted: var(--ink-2);
+  --panel-tint: var(--bg);
 }
 :root[data-theme="dark"] {
-  --u-shadow: 0 24px 60px -18px rgb(0 0 0 / 0.7), 0 0 0 1px var(--u-hair);
-  --p-sky: #9fd8ff;
-  --p-sun: #ffd84d;
-  --p-lilac: #b8a6ff;
-  --p-string: #a3e09a;
+  --p-sky: var(--sx-fn);
+  --p-sun: var(--sx-num);
+  --p-lilac: var(--sx-kw);
+  --p-string: var(--sx-str);
 }
 
 * { box-sizing: border-box; margin: 0; }
 html, body, #root { height: 100%; overflow: hidden; background: transparent; }
 body {
-  font: var(--u-w-body) 13px/20px var(--u-font);
-  font-style: normal;
-  color: var(--u-ink);
+  font: 400 14px/20px var(--sans);
+  color: var(--ink);
   -webkit-font-smoothing: antialiased;
   font-synthesis: none;
+  cursor: default;
 }
-code, pre, kbd { font-family: var(--u-font-mono); }
-::selection { background: var(--u-mist); color: var(--u-ink); }
-button, input, textarea, select { font: inherit; color: inherit; }
-button { cursor: pointer; }
+code, pre, kbd { font-family: var(--mono); }
+::selection { background: var(--accent-soft); color: var(--ink); }
+button, input, textarea, select { font: inherit; color: inherit; cursor: default; }
 button:disabled, [aria-disabled="true"] { cursor: default; }
-:focus-visible { outline: 2px solid var(--u-accent); outline-offset: 2px; }
+:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
 .sr-only { position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; border: 0; }
 .ob-icon { flex: none; display: block; }
 
-/* ── The pane: 320 wide (0.1.54), the aurora under its veil behind a glass-1 header and tabs, the body on a solid plate; a 1 px
-   rim, the hairline and the floating shadow; header and tabs pinned, the body scrolls ── */
+/* ── The pane: flat, border radius 12, 1 px hairline edge, no shadow ── */
 .ob {
   position: relative;
   display: flex;
@@ -57,38 +49,30 @@ button:disabled, [aria-disabled="true"] { cursor: default; }
   width: 100%;
   height: 100%;
   overflow: hidden;
-  border-radius: var(--u-radius-pane);
-  background: linear-gradient(var(--u-veil), var(--u-veil)), url("./aurora.webp") center top / cover no-repeat, var(--u-paper);
-  box-shadow: inset 0 0 0 1px var(--u-rim-line), var(--u-shadow);
+  border-radius: var(--r-xl);
+  background: var(--bg);
+  border: 1px solid var(--edge);
   isolation: isolate;
-  animation: panelIn 250ms var(--u-ease) both;
+  animation: panelIn var(--dur-pop) var(--ease-out) both;
 }
-@media (prefers-reduced-transparency: reduce), (prefers-contrast: more) {
-  .ob { background: var(--u-paper); }
-  :root { --u-glass-1: var(--u-paper); --u-glass: var(--u-sheet); --u-solid: var(--u-sheet); --u-blur: none; }
-}
-.ob.u-rim::before { z-index: 3; }
-.ob.is-leaving { animation: panelOut 160ms var(--u-ease) both; }
+.ob.is-leaving { animation: panelOut var(--dur-exit) var(--ease-out) both; }
 @keyframes panelIn { from { opacity: 0; transform: translateX(12px); } }
 @keyframes panelOut { to { opacity: 0; transform: translateX(8px); } }
-/* Header, 50 pt, glass-1 over the aurora: Vibe, the first symbol at 13/640, meta at 10.5, × with a 28 pt target.
-   Moves the window by hand (shared/windowDrag.ts): an OS drag region would swallow the double-click that puts it back. */
+/* Header: 48 px, bg, hairline below. */
 .ob-head {
   flex: none;
   display: flex;
   align-items: center;
-  gap: 10px;
-  height: 50px;
-  padding: 0 12px 0 14px;
-  background: var(--u-sheen), var(--u-glass-1);
-  -webkit-backdrop-filter: var(--u-blur);
-  backdrop-filter: var(--u-blur);
-  box-shadow: 0 1px 0 var(--u-hair);
+  gap: 8px;
+  height: 48px;
+  padding: 0 12px 0 16px;
+  background: var(--bg);
+  border-bottom: 1px solid var(--line);
 }
 .ob-head__vibe { flex: none; display: grid; place-items: center; width: 20px; height: 20px; }
 .ob-head__text { flex: 1; min-width: 0; display: grid; gap: 2px; }
-.ob-head__title { overflow: hidden; font: 700 14px/18px var(--u-font); letter-spacing: -0.015em; white-space: nowrap; text-overflow: ellipsis; }
-.ob-meta { display: block; overflow: hidden; color: var(--u-ink-2); font-size: var(--u-text-xs); line-height: 14px; font-weight: var(--u-w-label); white-space: nowrap; text-overflow: ellipsis; }
+.ob-head__title { overflow: hidden; font: 500 13px/16px var(--sans); letter-spacing: -0.04px; white-space: nowrap; text-overflow: ellipsis; }
+.ob-meta { display: block; overflow: hidden; color: var(--ink-2); font: 400 12px/16px var(--sans); white-space: nowrap; text-overflow: ellipsis; }
 .ob-head__close {
   flex: none;
   display: grid;
@@ -96,35 +80,28 @@ button:disabled, [aria-disabled="true"] { cursor: default; }
   width: 28px;
   height: 28px;
   border: 0;
-  border-radius: 50%;
+  border-radius: var(--r-md);
   background: transparent;
-  color: var(--u-ink-2);
+  color: var(--ink-2);
+  transition: background-color var(--dur-fast) var(--ease-out), color var(--dur-fast) var(--ease-out);
 }
-.ob-head__close:hover { background: var(--u-fill); color: var(--u-ink); }
+.ob-head__close:hover { background: var(--bg-3); color: var(--ink); }
 
-/* The reading plate: solid (≥ .88 alpha) under everything you read; the footer sits on it too. */
-.ob-scroll { flex: 1; min-height: 0; overflow-y: auto; overscroll-behavior: contain; background: var(--u-solid); }
-/* The scrollbar (Design M1): an 8 px rounded thumb on a transparent track, no arrow buttons. No `scrollbar-width`:
-   set, it turns the ::-webkit styling off in Chromium. */
+/* Scroll area: flat bg. */
+.ob-scroll { flex: 1; min-height: 0; overflow-y: auto; overscroll-behavior: contain; background: var(--bg); }
 .ob-scroll::-webkit-scrollbar, .ob-code__all::-webkit-scrollbar, .rich-table::-webkit-scrollbar { width: 8px; height: 8px; }
 .ob-scroll::-webkit-scrollbar-button, .ob-code__all::-webkit-scrollbar-button, .rich-table::-webkit-scrollbar-button { display: none; width: 0; height: 0; }
 .ob-scroll::-webkit-scrollbar-track, .ob-code__all::-webkit-scrollbar-track, .rich-table::-webkit-scrollbar-track { background: transparent; }
-.ob-scroll::-webkit-scrollbar-thumb, .ob-code__all::-webkit-scrollbar-thumb, .rich-table::-webkit-scrollbar-thumb { border: 0; border-radius: 999px; background: rgb(90 63 224 / 0.18); }
-.ob-scroll:hover::-webkit-scrollbar-thumb { background: rgb(90 63 224 / 0.32); }
-:root[data-theme="dark"] .ob-scroll::-webkit-scrollbar-thumb, :root[data-theme="dark"] .ob-code__all::-webkit-scrollbar-thumb, :root[data-theme="dark"] .rich-table::-webkit-scrollbar-thumb { background: rgb(184 166 255 / 0.22); }
-:root[data-theme="dark"] .ob-scroll:hover::-webkit-scrollbar-thumb { background: rgb(184 166 255 / 0.4); }
+.ob-scroll::-webkit-scrollbar-thumb, .ob-code__all::-webkit-scrollbar-thumb, .rich-table::-webkit-scrollbar-thumb { border: 0; border-radius: 999px; background: var(--bg-4); }
+.ob-scroll:hover::-webkit-scrollbar-thumb { background: var(--line-2); }
 .ob-scroll:focus { outline: none; }
-.ob-scroll:focus-visible { outline: 2px solid var(--u-accent); outline-offset: -2px; border-radius: 6px; }
-/* 20 px at the bottom: the last chip and its focus ring sit above the 16 px fade. */
-.ob-body { display: flex; flex-direction: column; gap: 12px; padding: 12px 16px 20px; animation: viewIn 150ms var(--u-ease) both; }
-/* A new tab's body comes in from 55 %, not 0: no blank frames between the old tab and the new one (Design motion
-   review 07 Nov SHOULD 2). */
+.ob-scroll:focus-visible { outline: 2px solid var(--accent); outline-offset: -2px; border-radius: var(--r-md); }
+.ob-body { display: flex; flex-direction: column; gap: 12px; padding: 12px 16px 20px; animation: viewIn var(--dur-fast) var(--ease-out) both; }
 @keyframes viewIn { from { opacity: 0.55; } }
-.ob-foot { flex: none; display: flex; flex-direction: column; gap: 10px; padding: 0 16px 12px; background: var(--u-solid); }
+.ob-foot { flex: none; display: flex; flex-direction: column; gap: 10px; padding: 0 16px 12px; background: var(--bg); border-top: 1px solid var(--line); }
 .ob-toast-region:empty { display: none; }
 
-/* Tabs, 54 pt, pinned on glass-1: a 16 pt icon over a 10.5 label, 80 × 42 targets; the active one on the violet tint
-   in violet. */
+/* Tabs: flat bg-2 rail, active tab accent-soft + accent-ink (v8 §3.3). */
 .ob-tabs {
   position: relative;
   flex: none;
@@ -134,10 +111,7 @@ button:disabled, [aria-disabled="true"] { cursor: default; }
   justify-items: center;
   height: 54px;
   padding: 0 8px;
-  background: var(--u-glass-1);
-  -webkit-backdrop-filter: var(--u-blur);
-  backdrop-filter: var(--u-blur);
-  box-shadow: 0 -1px 0 var(--u-hair);
+  background: var(--bg-2);
 }
 .ob-tab {
   display: grid;
@@ -147,47 +121,41 @@ button:disabled, [aria-disabled="true"] { cursor: default; }
   width: 80px;
   height: 42px;
   border: 0;
-  border-radius: var(--u-radius-field);
+  border-radius: var(--r-md);
   background: transparent;
-  color: var(--u-ink-2);
-  font-size: var(--u-text-xs);
-  line-height: 13px;
-  font-weight: var(--u-w-label);
-  transition: background 120ms ease, color 120ms ease;
+  color: var(--ink-2);
+  font: 500 12px/16px var(--sans);
+  transition: background-color var(--dur-fast) var(--ease-out), color var(--dur-fast) var(--ease-out);
 }
-.ob-tab:hover:not([aria-disabled="true"]) { background: var(--u-fill); color: var(--u-ink); }
-.ob-tab.is-on { background: var(--u-mist); color: var(--u-accent-text); font-weight: 700; }
-.ob-tab[aria-disabled="true"] { opacity: 0.45; }
+.ob-tab:hover:not([aria-disabled="true"]) { background: var(--bg-3); color: var(--ink); }
+.ob-tab.is-on { background: var(--accent-soft); color: var(--accent-ink); font-weight: 600; }
+.ob-tab[aria-disabled="true"] { color: var(--ink-3); }
 
-/* Expert's "Pro" marker (the level menu, levelChip.tsx). */
+/* Pro badge (levelChip.tsx). */
 .ob-pro {
   display: inline-flex;
   align-items: center;
   gap: 2px;
   padding: 1px 5px;
-  border-radius: var(--u-radius-chip);
-  background: var(--u-mist);
-  color: var(--u-accent-text);
-  font-size: var(--u-text-xs);
-  line-height: 12px;
-  font-weight: 620;
+  border-radius: 999px;
+  background: var(--accent-soft);
+  color: var(--accent-ink);
+  font: 600 11px/12px var(--sans);
 }
 
-/* ── The code row: one 32 pt line, the lime tick, "Show code"; open, the whole selection pushes content down ── */
-/* The selected-code card: the code well, the lime band on the selected line (the only lime), "Show code". */
-.ob-code { border: 0; border-radius: var(--u-radius-field); background: var(--u-code-bg); box-shadow: 0 0 0 1px var(--u-hair); overflow: hidden; }
+/* Code card: flat bg-2, 1 px line border, no shadow. */
+.ob-code { border: 1px solid var(--line); border-radius: var(--r-lg); background: var(--bg-2); overflow: hidden; }
 .ob-code__row { display: flex; align-items: center; gap: 8px; height: 32px; padding: 0 12px 0 10px; }
-.ob-code__line { flex: 1; min-width: 0; overflow: hidden; padding: 0 6px; border-radius: 4px; background: rgb(214 244 90 / 0.45); color: var(--u-ink); font: 500 12px/18px var(--u-font-mono); white-space: nowrap; text-overflow: ellipsis; }
-:root[data-theme="dark"] .ob-code__line { background: rgb(214 244 90 / 0.22); }
+.ob-code__line { flex: 1; min-width: 0; overflow: hidden; padding: 0 6px; border-radius: var(--r-sm); background: var(--accent-soft); color: var(--ink); font: 500 12px/18px var(--mono); white-space: nowrap; text-overflow: ellipsis; }
 .ob-code__all {
   display: none;
   max-height: 240px;
   overflow: auto;
   margin: 0;
   padding: 8px 12px 10px;
-  border-top: 1px solid var(--u-line);
-  background: var(--u-code-bg);
-  font: var(--u-w-body) 12px/18px var(--u-font-mono);
+  border-top: 1px solid var(--line);
+  background: var(--bg-2);
+  font: 400 12px/18px var(--mono);
   white-space: pre;
 }
 .ob-code.is-open .ob-code__all { display: block; }
@@ -197,101 +165,80 @@ button:disabled, [aria-disabled="true"] { cursor: default; }
   padding: 0;
   border: 0;
   background: none;
-  color: var(--u-accent-text);
-  font-size: var(--u-text-s);
-  font-weight: var(--u-w-label);
+  color: var(--accent-ink);
+  font: 600 12px/16px var(--sans);
 }
 .ob-link:hover { text-decoration: underline; text-underline-offset: 3px; }
 
-/* ── The answer: Inter 13/20 on the plate; code words are violet-tint chips in violet mono; emphasis is 620 with a
-   violet underline ── */
-.ob-answer { display: grid; gap: 8px; font-size: 13px; line-height: 20px; overflow-wrap: anywhere; }
-.ob-answer p { margin: 0; color: var(--u-ink); }
+/* ── The answer: v8 type scale, inline code uses syntax tokens, headings are group labels ── */
+.ob-answer { display: grid; gap: 8px; font: 400 14px/20px var(--sans); letter-spacing: -0.09px; overflow-wrap: anywhere; }
+.ob-answer p { margin: 0; color: var(--ink); }
 .ob-answer code.inline {
-  padding: 1px 5px;
-  border-radius: 6px;
-  background: var(--u-mist);
-  color: var(--u-accent-text);
-  font: 500 12px/1 var(--u-font-mono);
+  padding: 0 4px;
+  border-radius: var(--r-sm);
+  background: var(--bg-3);
+  color: var(--sx-plain);
+  font: 400 13px/20px var(--mono);
+  font-variant-ligatures: none;
 }
-.ob-answer strong { color: var(--u-ink); font-weight: 620; text-decoration: underline; text-decoration-color: var(--u-accent); text-decoration-thickness: 2px; text-underline-offset: 3px; }
-.ob-answer .rich-heading { margin: 6px 0 0; font-size: 13px; line-height: 20px; font-weight: 640; }
+.ob-answer strong { color: var(--ink); font-weight: 600; }
+.ob-answer .rich-heading { margin: 20px 0 6px; font: 600 12px/16px var(--sans); color: var(--ink-2); }
 .ob-answer .rich-heading:first-child { margin-top: 0; }
 .ob-answer .rich-list { display: grid; gap: 4px; margin: 0; padding-left: 18px; }
-/* Answer tables (richText.tsx, Design S-1 00:35): mono 12 on hairlines, header on the code tint; a table wider than
-   the 320 pane scrolls sideways inside its own frame (focusable, so the keyboard can scroll it). */
-.ob-answer .rich-table { max-width: 100%; overflow-x: auto; border: 1px solid var(--u-line); border-radius: var(--u-radius-field); overflow-wrap: normal; }
-.ob-answer .rich-table:focus-visible { outline: 2px solid var(--u-accent); outline-offset: 2px; }
+.ob-answer .rich-table { max-width: 100%; overflow-x: auto; border: 1px solid var(--line); border-radius: var(--r-lg); overflow-wrap: normal; }
+.ob-answer .rich-table:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
 .ob-answer table { width: 100%; table-layout: auto; border-collapse: collapse; font-size: 12px; line-height: 17px; }
 .ob-answer th, .ob-answer td { padding: 5px 8px; text-align: left; vertical-align: top; overflow-wrap: break-word; }
-.ob-answer td { border-top: 1px solid var(--u-line); }
-.ob-answer th { background: var(--u-code-bg); font-weight: 620; }
+.ob-answer td { border-top: 1px solid var(--line); }
+.ob-answer th { background: var(--bg-2); font-weight: 600; }
 .ob-answer .rich-table .is-center { text-align: center; }
 .ob-answer .rich-table .is-right { text-align: right; }
-.ob-answer .cite { color: var(--u-ink-3); font-size: var(--u-text-s); }
-.codeblock { border: 1px solid var(--u-line); border-radius: var(--u-radius-field); background: var(--u-code-bg); overflow: hidden; }
-.codeblock .cb-head { display: flex; justify-content: space-between; padding: 4px 10px; border-bottom: 1px solid var(--u-line); color: var(--u-ink-3); font-size: var(--u-text-xs); font-weight: var(--u-w-label); }
-.codeblock .cb-head button { padding: 0; border: 0; background: none; color: var(--u-accent-tint); font-size: var(--u-text-xs); }
-.codeblock pre { margin: 0; padding: 8px 10px; overflow-x: auto; font: var(--u-w-body) 12px/18px var(--u-font-mono); }
-.tk-k { color: var(--p-lilac); }
-.tk-s { color: var(--p-string); }
-.tk-c { color: var(--u-ink-3); }
-.tk-n { color: var(--p-sun); }
-.cursor { display: inline-block; width: 7px; height: 15px; margin-left: 2px; vertical-align: -2px; background: var(--u-ink); animation: blink 1s steps(1) infinite; }
+.ob-answer .cite { color: var(--ink-3); font: 400 12px/16px var(--sans); }
+.codeblock { border: 1px solid var(--line); border-radius: var(--r-md); background: var(--bg-2); overflow: hidden; }
+.codeblock .cb-head { display: flex; justify-content: space-between; padding: 4px 10px; border-bottom: 1px solid var(--line); color: var(--ink-3); font: 600 11px/16px var(--sans); }
+.codeblock .cb-head button { padding: 0; border: 0; background: none; color: var(--accent-ink); font: 500 11px/16px var(--sans); }
+.codeblock pre { margin: 0; padding: 8px 10px; overflow-x: auto; color: var(--sx-plain); font: 400 13px/20px var(--mono); font-variant-ligatures: none; }
 @keyframes blink { 50% { opacity: 0; } }
 .rich-w { animation: richWordIn 120ms linear; }
 @keyframes richWordIn { from { opacity: 0; } }
-.short-answer { display: grid; gap: 8px; }
-.short-answer__unsure { color: var(--u-ink-2); }
-.short-answer__unsure p { margin: 0; }
-/* Dot points (ledger 655): a real list without browser bullets. Each point's marker is a 5 px dot in the accent text
-   colour, centred on the first line's x-height (vertical-align: middle is the baseline plus half the x-height); a 16 px
-   hanging indent; 6 px between points; the answer's font and line-height carry through. A point is never clipped
-   (MUST-655a), and code in it wraps, the chip keeping its padding and corners on each line, never an ellipsis (MUST-655c). */
-.short-answer__points { display: grid; gap: 6px; margin: 0; padding: 0; list-style: none; }
-.short-answer__points li { padding-left: 16px; text-indent: -16px; color: var(--u-ink); }
-.short-answer__points li::before { content: ''; display: inline-block; width: 5px; height: 5px; margin-right: 11px; border-radius: 50%; background: var(--u-accent-text); vertical-align: middle; }
-.short-answer__points code.inline { overflow-wrap: anywhere; -webkit-box-decoration-break: clone; box-decoration-break: clone; }
 .more-detail { display: grid; gap: 8px; justify-items: start; }
-.more-detail__body { justify-self: stretch; animation: viewIn 150ms var(--u-ease) both; }
+.more-detail__body { justify-self: stretch; animation: viewIn var(--dur-fast) var(--ease-out) both; }
 
-/* Thinking: Vibe and three real steps (done = accent check, now = accent ring, next = empty ring). */
+/* Thinking steps. */
 .ob-thinking { display: grid; grid-template-columns: auto 1fr; gap: 12px; align-items: start; }
-.ob-thinking__note { color: var(--u-ink-2); }
-.ob-steps { display: grid; gap: 8px; margin: 0; padding: 0; list-style: none; color: var(--u-ink-3); }
+.ob-thinking__note { color: var(--ink-2); }
+.ob-steps { display: grid; gap: 8px; margin: 0; padding: 0; list-style: none; color: var(--ink-3); }
 .ob-steps li { display: flex; align-items: center; gap: 10px; }
-.ob-steps i { flex: none; display: grid; place-items: center; width: 18px; height: 18px; border: 1.5px solid var(--u-ink-3); border-radius: 50%; }
-.ob-steps .is-done { color: var(--u-ink-2); }
-.ob-steps .is-done i { border-color: var(--u-accent); background: var(--u-accent); color: var(--u-accent-on); }
-.ob-steps .is-now { color: var(--u-ink); font-weight: 620; }
-.ob-steps .is-now i { border-color: var(--u-accent); box-shadow: inset 0 0 0 3px var(--u-glass), inset 0 0 0 9px var(--u-accent); }
+.ob-steps i { flex: none; display: grid; place-items: center; width: 18px; height: 18px; border: 1.5px solid var(--ink-3); border-radius: 50%; }
+.ob-steps .is-done { color: var(--ink-2); }
+.ob-steps .is-done i { border-color: var(--accent); background: var(--accent); color: var(--on-accent); }
+.ob-steps .is-now { color: var(--ink); font-weight: 600; }
+.ob-steps .is-now i { border-color: var(--accent); background: var(--accent); color: var(--on-accent); }
 
-/* ── Chips and buttons: glass pills with the hairline; the primary of a state (Explain my clipboard, Retry, Continue,
-   Cancel on a secret, Understand) a violet fill. Hover marks the hairline violet; press scales to 97 %. ── */
+/* ── Chips and buttons: flat, no glass, no shadow, no scale on press ── */
 .ob-chips { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
 .ob-chip, .ob-btn, .pmf-card .btn {
   display: inline-flex;
   align-items: center;
-  gap: 6px;
+  gap: 8px;
   height: 28px;
-  padding: 0 11px;
-  border: 0;
-  border-radius: 999px;
-  background: var(--u-glass);
-  color: var(--u-ink);
-  font-size: 12px;
-  font-weight: 600;
+  padding: 0 8px;
+  border: 1px solid var(--line-2);
+  border-radius: var(--r-md);
+  background: var(--bg);
+  color: var(--ink-2);
+  font: 500 13px/16px var(--sans);
+  letter-spacing: -0.04px;
   white-space: nowrap;
-  box-shadow: inset 0 0 0 1px var(--u-rim-line), 0 0 0 1px var(--u-hair);
-  transition: transform 160ms var(--u-press), box-shadow 160ms var(--u-press);
+  transition: background-color var(--dur-fast) var(--ease-out), color var(--dur-fast) var(--ease-out);
 }
-.ob-chip:hover:not(:disabled), .ob-btn:hover:not(:disabled), .pmf-card .btn:hover:not(:disabled) { box-shadow: inset 0 0 0 1px var(--u-rim-line), 0 0 0 1px var(--u-accent); }
-.ob-chip:active:not(:disabled), .ob-btn:active:not(:disabled), .pmf-card .btn:active:not(:disabled) { transform: scale(0.97); }
-.ob-chip.is-on { background: var(--u-mist); color: var(--u-accent-text); }
-.ob-chip:disabled, .ob-btn:disabled, .pmf-card .btn:disabled { opacity: 0.5; }
-.ob-btn:not(.ghost), .pmf-card .btn:not(.ghost) { background: var(--u-accent); color: var(--u-accent-on); box-shadow: var(--u-shadow-sm); }
-.ob-btn:not(.ghost):hover:not(:disabled), .pmf-card .btn:not(.ghost):hover:not(:disabled) { box-shadow: var(--u-shadow-sm); filter: brightness(1.08); }
-.ob-btn { height: 30px; padding: 0 14px; }
+.ob-chip:hover:not(:disabled), .ob-btn:hover:not(:disabled), .pmf-card .btn:hover:not(:disabled) { background: var(--bg-3); color: var(--ink); }
+.ob-chip:active:not(:disabled), .ob-btn:active:not(:disabled), .pmf-card .btn:active:not(:disabled) { background: var(--bg-4); }
+.ob-chip.is-on { background: var(--accent-soft); color: var(--accent-ink); border-color: transparent; }
+.ob-chip:disabled, .ob-btn:disabled, .pmf-card .btn:disabled { color: var(--ink-3); background: none; }
+.ob-btn:not(.ghost), .pmf-card .btn:not(.ghost) { background: var(--accent); color: var(--on-accent); border-color: transparent; font-weight: 600; }
+.ob-btn:not(.ghost):hover:not(:disabled), .pmf-card .btn:not(.ghost):hover:not(:disabled) { background: var(--accent-ink); }
+.ob-btn { height: 28px; padding: 0 12px; }
 .ob-actions { display: flex; flex-wrap: wrap; gap: 8px; }
 
 .ob-ask {
@@ -300,14 +247,13 @@ button:disabled, [aria-disabled="true"] { cursor: default; }
   gap: 6px;
   height: 32px;
   padding: 0 3px 0 12px;
-  border: 0;
-  border-radius: 999px;
-  background: var(--u-glass);
-  box-shadow: inset 0 0 0 1px var(--u-rim-line), 0 0 0 1px var(--u-hair);
+  border: 1px solid var(--line-2);
+  border-radius: var(--r-md);
+  background: var(--bg);
 }
-.ob-ask:focus-within { box-shadow: inset 0 0 0 1px var(--u-rim-line), 0 0 0 2px var(--u-accent); }
-.ob-ask__input { flex: 1; min-width: 0; height: 100%; border: 0; outline: none; background: transparent; font-size: 12px; }
-.ob-ask__input::placeholder { color: var(--u-ink-3); }
+.ob-ask:focus-within { border-color: var(--accent); outline: 1px solid var(--accent); }
+.ob-ask__input { flex: 1; min-width: 0; height: 100%; border: 0; outline: none; background: transparent; font: 400 13px/16px var(--sans); }
+.ob-ask__input::placeholder { color: var(--ink-3); }
 .ob-ask .ob-chip { height: 24px; padding: 0 8px; }
 .ob-ask__send {
   flex: none;
@@ -316,30 +262,30 @@ button:disabled, [aria-disabled="true"] { cursor: default; }
   width: 26px;
   height: 26px;
   border: 0;
-  border-radius: 50%;
-  background: var(--u-accent);
-  color: var(--u-accent-on);
+  border-radius: var(--r-md);
+  background: var(--accent);
+  color: var(--on-accent);
 }
-.ob-ask__send:disabled { opacity: 0.45; }
+.ob-ask__send:disabled { color: var(--ink-3); background: none; }
 
-/* The toast: a small glass pill. */
+/* Toast: flat bg, border, no glass. */
 .ob-toast {
-  display: flex; width: fit-content; align-items: center; gap: 8px; padding: 6px 12px 6px 10px; border: 0; border-radius: 999px;
-  background: var(--u-glass); box-shadow: inset 0 0 0 1px var(--u-rim-line), 0 0 0 1px var(--u-hair), var(--u-shadow-sm);
-  color: var(--u-ink-2); font-size: 12px; animation: toastIn 200ms var(--u-ease) both;
+  display: flex; width: fit-content; align-items: center; gap: 8px; padding: 6px 12px 6px 10px; border: 1px solid var(--line);
+  border-radius: var(--r-md); background: var(--bg); color: var(--ink-2); font: 400 12px/16px var(--sans);
+  animation: toastIn 200ms var(--ease-out) both;
 }
-.ob-toast.is-leaving { animation: toastOut 160ms var(--u-ease) both; }
-.ob-toast__tick { color: var(--u-accent-text); }
+.ob-toast.is-leaving { animation: toastOut var(--dur-exit) var(--ease-out) both; }
+.ob-toast__tick { color: var(--accent-ink); }
 @keyframes toastIn { from { opacity: 0; transform: translateY(8px); } }
 @keyframes toastOut { to { opacity: 0; transform: translateY(4px); } }
 
-/* ── States (picker, consent, confirm, secret, blocked, error): main's strings, Spectral look ── */
+/* ── States (picker, consent, confirm, secret, blocked, error) ── */
 .ob-state { display: grid; gap: 12px; justify-items: start; }
 .ob-state > * { max-width: 100%; }
 .ob-state__head { display: flex; align-items: center; gap: 12px; }
-.ob-title { font-size: 14px; line-height: 20px; font-weight: 640; }
-.ob-sub { color: var(--u-ink-2); font-size: 12.5px; line-height: 19px; }
-.ob-label { color: var(--u-ink-2); font-size: var(--u-text-s); line-height: 14px; font-weight: 620; }
+.ob-title { font: 500 14px/20px var(--sans); }
+.ob-sub { color: var(--ink-2); font: 400 12px/16px var(--sans); }
+.ob-label { color: var(--ink-2); font: 600 12px/16px var(--sans); }
 .ob-badge {
   flex: none;
   display: grid;
@@ -347,8 +293,8 @@ button:disabled, [aria-disabled="true"] { cursor: default; }
   width: 30px;
   height: 30px;
   border-radius: 50%;
-  background: var(--u-amber-tint);
-  color: var(--u-amber);
+  background: var(--amber-tint);
+  color: var(--amber);
   font-size: 15px;
   font-weight: 700;
 }
@@ -357,28 +303,26 @@ button:disabled, [aria-disabled="true"] { cursor: default; }
   display: grid;
   gap: 6px;
   padding: 10px 12px;
-  border: 1px solid var(--u-line);
-  border-radius: var(--u-radius-field);
-  background: var(--u-chip);
-  color: var(--u-ink-2);
-  font-size: 12px;
-  line-height: 18px;
+  border: 1px solid var(--line);
+  border-radius: var(--r-lg);
+  background: var(--bg-2);
+  color: var(--ink-2);
+  font: 400 12px/18px var(--sans);
   overflow-wrap: anywhere;
 }
-.ob-note { justify-self: stretch; display: grid; gap: 8px; padding: 10px 12px; border: 1px solid var(--u-line); border-radius: var(--u-radius-field); background: var(--u-chip); font-size: 12px; line-height: 18px; }
+.ob-note { justify-self: stretch; display: grid; gap: 8px; padding: 10px 12px; border: 1px solid var(--line); border-radius: var(--r-lg); background: var(--bg-2); font: 400 12px/18px var(--sans); }
 .ob-keys { display: inline-flex; gap: 4px; vertical-align: 1px; }
 .ob-keys kbd {
   display: inline-grid;
   place-items: center;
-  min-width: 22px;
-  height: 22px;
-  padding: 0 6px;
-  border: 1px solid var(--u-line);
-  border-radius: 6px;
-  background: var(--u-chip);
-  box-shadow: 0 1px 0 var(--u-line);
-  color: var(--u-ink);
-  font: 700 var(--u-text-s)/1 var(--u-font-mono);
+  min-width: 20px;
+  height: 16px;
+  padding: 0 4px;
+  border: 1px solid var(--line-2);
+  border-radius: var(--r-sm);
+  color: var(--ink-2);
+  font: 500 11px/16px var(--mono);
+  letter-spacing: 0.05px;
 }
 .ob-picker { gap: 14px; }
 .ob-picker__pro { justify-self: stretch; display: grid; gap: 8px; padding-top: 12px; border-top: 1px solid var(--u-line); }
@@ -495,7 +439,7 @@ button:disabled, [aria-disabled="true"] { cursor: default; }
 .pmf-card__q { display: grid; gap: 6px; min-width: 0; padding: 0; border: 0; font-weight: 620; }
 .pmf-card__q legend { padding: 0; margin-bottom: 8px; }
 .pmf-card__options { display: grid; gap: 6px; }
-.pmf-card .opt { display: flex; align-items: flex-start; gap: 8px; padding: 8px 10px; border: 1px solid var(--u-line); border-radius: var(--u-radius-field); font-weight: var(--u-w-body); cursor: pointer; }
+.pmf-card .opt { display: flex; align-items: flex-start; gap: 8px; padding: 8px 10px; border: 1px solid var(--u-line); border-radius: var(--u-radius-field); font-weight: var(--u-w-body); cursor: default; }
 .pmf-card .opt.sel { border-color: var(--u-accent); background: var(--u-mist); }
 .pmf-card .opt input { margin: 3px 0 0; accent-color: var(--u-accent); }
 .pmf-card__field { display: block; width: 100%; padding: 8px 10px; border: 1px solid var(--u-line); border-radius: var(--u-radius-field); background: var(--u-chip); font-weight: var(--u-w-body); }
@@ -508,55 +452,25 @@ button:disabled, [aria-disabled="true"] { cursor: default; }
 .pmf-card__id { font: inherit; overflow-wrap: anywhere; user-select: all; -webkit-user-select: all; cursor: text; }
 .pmf-card .btn.pmf-card__copy { height: 24px; padding: 0 9px; font-size: var(--u-text-s); }
 
-/* Loops pause while the panel is away (Design 0.1.51 motion ruling); reduced motion runs none of it. */
+/* Pause animations when panel is away. */
 :root[data-away] .cursor, :root[data-away] .ob-quiz--wait i { animation-play-state: paused; }
-@media (prefers-reduced-motion: reduce) {
-  .ob, .ob.is-leaving, .ob-body, .ob-quiz, .ob-toast, .ob-toast.is-leaving, .more-detail__body, .rich-w, .cursor, .ob-quiz--wait i { animation: none; }
-  /* Keys still show pressed and lifted states, without moving. */
-  .ob-chip, .ob-btn, .pmf-card .btn, .ob-tab { transition: none; }
-  .ob-chip:is(:hover, :active), .ob-btn:is(:hover, :active), .pmf-card .btn:is(:hover, :active), .ob-tab.is-on { transform: none; }
-}
 
-/* ── Motion (Design agents/design/r2-motion/SPEC.md §1, §3; ledger 601). Transform and opacity only. The pinned
-   behaviour (heldFollowUp, askFollowUp, consent) is untouched; these rules change timing and nothing else. ── */
-html[data-r2] {
-  --m-instant: 80ms; --m-fast: 180ms; --m-exit: 150ms; --m-normal: 350ms; --m-slow: 600ms; --m-stagger: 70ms;
-  --m-ease-smooth: cubic-bezier(.22, 1, .36, 1); --m-ease-sharp: cubic-bezier(.4, 0, .2, 1); --m-ease-pop: cubic-bezier(.34, 1.56, .64, 1);
-  --m-dist-sm: 8px; --m-dist-md: 16px; --m-scale-press: .95; --m-scale-card: .98; --m-scale-pop: 1.04;
-}
-/* Row 10: open over --m-fast (opacity, scale .98, 8 px up); close by click over --m-exit. */
-html[data-r2] .ob { animation: obIn var(--m-fast) var(--m-ease-smooth) both; }
-html[data-r2] .ob.is-leaving { animation: obOut var(--m-exit) var(--m-ease-sharp) both; }
-@keyframes obIn { from { opacity: 0; transform: translateY(var(--m-dist-sm)) scale(var(--m-scale-card)); } }
-@keyframes obOut { to { opacity: 0; } }
-html[data-r2] .ob-body { animation-duration: var(--m-fast); animation-timing-function: var(--m-ease-smooth); }
-/* Row 9: the tabs sit over their own underline. */
-html[data-r2] .ob-tabs { position: relative; }
-html[data-r2] .ob-tab { position: relative; z-index: 1; transition: color var(--m-instant) linear, transform var(--m-fast) var(--m-ease-sharp); }
-/* Row 5: press to .95 in --m-instant, back over --m-fast. */
-html[data-r2] :is(.ob-chip, .ob-btn, .pmf-card .btn, .ob-tab, .ob-link, .ob-ask__send) { transition-duration: var(--m-fast); transition-timing-function: var(--m-ease-sharp); }
-html[data-r2] :is(.ob-chip, .ob-btn, .pmf-card .btn, .ob-tab, .ob-ask__send):active:not(:disabled) { transform: scale(var(--m-scale-press)); transition-duration: var(--m-instant); }
-/* Rows 12 and 13: a right answer fills over --m-fast and its check pops once; a wrong one shakes once over
-   --m-normal while its outline fades in over --m-fast. */
-html[data-r2] .ob-opt { transition: border-color var(--m-fast) var(--m-ease-sharp), background var(--m-fast) var(--m-ease-sharp); }
-html[data-r2] .ob-opt.is-right { animation: obPop var(--m-fast) var(--m-ease-pop) both; }
-@keyframes obPop { 50% { transform: scale(var(--m-scale-pop)); } to { transform: scale(1); } }
-html[data-r2] .ob-opt__mark--right svg { stroke-dasharray: 24; animation: obDraw var(--m-fast) var(--m-ease-sharp) both; }
+/* ── v8 motion (§3.8): explicit properties, ≤ 220 ms, ease-out only, no scale on press ── */
+.ob-opt { transition: border-color var(--dur-fast) var(--ease-out), background-color var(--dur-fast) var(--ease-out); }
+.ob-opt.is-right { animation: obPop var(--dur-fast) var(--ease-out) both; }
+@keyframes obPop { 50% { transform: scale(1.02); } to { transform: scale(1); } }
+.ob-opt__mark--right svg { stroke-dasharray: 24; animation: obDraw var(--dur-fast) var(--ease-out) both; }
 @keyframes obDraw { from { stroke-dashoffset: 24; } to { stroke-dashoffset: 0; } }
-html[data-r2] .ob-opt.is-wrong { animation: obShake var(--m-normal) var(--m-ease-sharp) both; }
+.ob-opt.is-wrong { animation: obShake 200ms var(--ease-out) both; }
 @keyframes obShake { 0% { transform: translateX(0); } 25% { transform: translateX(-4px); } 50% { transform: translateX(4px); } 75% { transform: translateX(-2px); } 100% { transform: translateX(0); } }
-html[data-r2] .ob-quiz { animation-duration: var(--m-fast); animation-timing-function: var(--m-ease-smooth); }
-/* Row 15: toasts in from the bottom over --m-normal, out over --m-exit. */
-html[data-r2] .ob-toast { animation: obToastIn var(--m-normal) var(--m-ease-smooth) both; }
-html[data-r2] .ob-toast.is-leaving { animation: obToastOut var(--m-exit) var(--m-ease-sharp) both; }
-@keyframes obToastIn { from { opacity: 0; transform: translateY(var(--m-dist-md)); } }
-@keyframes obToastOut { to { opacity: 0; transform: translateY(var(--m-dist-sm)); } }
-/* Row 11: blocks shaped like the answer under the thinking card once loading has lasted 200 ms; one highlight sweeps
-   left to right over 1.4 s linear (transform only) for as long as the answer is pending; the card fades in --m-fast. */
-.ob-skeleton { grid-column: 1 / -1; display: grid; gap: 10px; margin-top: 4px; animation: obFade var(--m-fast) var(--m-ease-smooth) both; }
-.ob-skeleton i { display: block; position: relative; height: 12px; border-radius: 6px; background: var(--u-fill); overflow: hidden; }
+.ob-skeleton { grid-column: 1 / -1; display: grid; gap: 10px; margin-top: 4px; animation: obFade var(--dur-fast) var(--ease-out) both; }
+.ob-skeleton i { display: block; position: relative; height: 12px; border-radius: var(--r-md); background: var(--bg-3); overflow: hidden; }
 @keyframes obFade { from { opacity: 0; } }
+/* Keyboard-opened UI: no animation (§3.8). */
+[data-opened-by="keyboard"] { animation: none; }
 @media (prefers-reduced-motion: reduce) {
-  html[data-r2] :is(.ob, .ob.is-leaving, .ob-opt.is-right, .ob-opt.is-wrong, .ob-opt__mark--right svg, .ob-toast, .ob-toast.is-leaving, .ob-skeleton, .ob-skeleton i::after) { animation: none; }
-  html[data-r2] :is(.ob-tab, .ob-opt) { transition: none; }
+  .ob, .ob.is-leaving, .ob-body, .ob-quiz, .ob-toast, .ob-toast.is-leaving, .more-detail__body, .rich-w,
+  .cursor, .ob-quiz--wait i, .ob-opt.is-right, .ob-opt.is-wrong, .ob-opt__mark--right svg,
+  .ob-skeleton { animation: none; }
+  .ob-chip, .ob-btn, .pmf-card .btn, .ob-tab, .ob-opt { transition: none; }
 }

@@ -82,6 +82,26 @@ export function postPmfAnswer(body: unknown, headers: Record<string, string>): P
   return postForStatus('/api/v1/feedback/pmf', body, headers);
 }
 
+/**
+ * 692: one PMF answer from a signed-in person: the session Bearer and the install ID (the server dedups answers by
+ * install either way) and grants Pro to the account. Returns the HTTP status (null when nothing came back) and the
+ * server's `proGranted`, which a 201 and a 409 both carry. Never retried automatically.
+ */
+export async function submitPmfFeedback(
+  installId: string,
+  token: string,
+  body: unknown,
+): Promise<{ code: number | null; proGranted: boolean }> {
+  const res = await request(`${BACKEND}/api/v1/feedback/pmf`, {
+    method: 'POST',
+    headers: { 'content-type': 'application/json', authorization: `Bearer ${token}`, 'x-unvibe-install-id': installId },
+    body: JSON.stringify(body),
+  }).catch(() => null);
+  if (!res) return { code: null, proGranted: false };
+  const data = (await res.json().catch(() => ({}))) as { proGranted?: unknown };
+  return { code: res.status, proGranted: data.proGranted === true };
+}
+
 async function postForStatus(route: string, body: unknown, headers: Record<string, string>): Promise<number | null> {
   if (!headers.authorization) return null;
   const res = await request(`${BACKEND}${route}`, {
@@ -182,7 +202,8 @@ export interface BillingOverview {
   hasBillingAccount: boolean;
 }
 
-export async function billingOverview(token: string): Promise<{ overview: BillingOverview; checkoutAvailable: boolean; teamsAvailable?: boolean; paymentsOpen?: boolean }> {
+/** The signed-in plan and usage. `feedbackProGranted` (692): the account's Pro comes from the feedback it gave. */
+export async function billingOverview(token: string): Promise<{ overview: BillingOverview; feedbackProGranted?: boolean }> {
   return json(await request(`${BACKEND}/api/v1/billing/overview`, { headers: { authorization: `Bearer ${token}` } }));
 }
 
@@ -199,35 +220,6 @@ export async function claimGiftCode(token: string, code: string): Promise<{ mont
     throw new Error(serviceMessage(await res.json().catch(() => null)) || 'That gift code could not be used.');
   }
   return json(res);
-}
-
-/**
- * Whether Pro checkout works right now (public GET /api/v1/billing/status, no sign-in, one boolean).
- * Unknown (offline, older server) counts as closed, so the app never promises an upgrade it can't sell.
- */
-export async function billingStatus(): Promise<{ paymentsOpen: boolean }> {
-  try {
-    const res = await request(`${BACKEND}/api/v1/billing/status`, { method: 'GET' });
-    if (!res.ok) return { paymentsOpen: false };
-    const body = (await res.json().catch(() => ({}))) as { paymentsOpen?: unknown };
-    return { paymentsOpen: body.paymentsOpen === true };
-  } catch {
-    return { paymentsOpen: false };
-  }
-}
-
-export async function startBillingCheckout(token: string, input: { plan: 'pro' | 'teams'; interval: 'monthly' | 'annual'; seats: number; workspaceId?: string; workspaceName?: string }): Promise<string> {
-  const result = await json<{ url: string }>(await request(`${BACKEND}/api/v1/billing/checkout`, {
-    method: 'POST', headers: { 'content-type': 'application/json', authorization: `Bearer ${token}` }, body: JSON.stringify(input),
-  }));
-  return result.url;
-}
-
-export async function startBillingPortal(token: string, workspaceId: string): Promise<string> {
-  const result = await json<{ url: string }>(await request(`${BACKEND}/api/v1/billing/portal`, {
-    method: 'POST', headers: { 'content-type': 'application/json', authorization: `Bearer ${token}` }, body: JSON.stringify({ workspaceId }),
-  }));
-  return result.url;
 }
 
 export interface Account {

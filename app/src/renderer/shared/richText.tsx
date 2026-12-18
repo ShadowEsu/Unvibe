@@ -3,18 +3,36 @@ import { useEffect, useRef, useState, type ReactNode } from 'react';
 const KEYWORDS =
   /\b(const|let|var|function|return|if|else|for|while|class|import|export|from|def|fn|pub|async|await|new|try|catch|throw|interface|type|extends|implements|switch|case|break|continue|struct|impl|match|use|package|func|select|where|in|of|not|and|or|None|null|undefined|true|false|self|this)\b/;
 
-function highlight(code: string): ReactNode[] {
-  const re = new RegExp(
-    `(//.*|#.*|/\\*[\\s\\S]*?\\*/)|("(?:[^"\\\\]|\\\\.)*"|'(?:[^'\\\\]|\\\\.)*'|\`(?:[^\`\\\\]|\\\\.)*\`)|(\\b\\d+(?:\\.\\d+)?\\b)|${KEYWORDS.source}`,
-    'g',
-  );
+/**
+ * One pass of the "Unvibe One" syntax colours (v8, ledger 691; --sx-* in tokens.css): comments, strings, numbers,
+ * properties (after a single `.`), keywords, calls, Types and operators, each as a `tk-*` span. It reads one line or
+ * one snippet at a time, so a comment or template string that spans lines is only coloured where it starts.
+ */
+const TOKENS = new RegExp(
+  [
+    String.raw`(\/\/.*|#.*|\/\*[\s\S]*?\*\/)`,
+    String.raw`("(?:[^"\\]|\\.)*"|'(?:[^'\\]|\\.)*'|` + '`(?:[^`\\\\]|\\\\.)*`)',
+    String.raw`(\b\d[\d_]*(?:\.\d+)?\b)`,
+    String.raw`((?<=[^.]\.|^\.)[A-Za-z_$][\w$]*(?!\s*\())`,
+    KEYWORDS.source,
+    // Calls start lower-case; a capitalised call (`new HttpError(404)`) is a constructor and takes the type colour (v8).
+    String.raw`((?<![\w$])[a-z_$][\w$]*(?=\s*\())`,
+    String.raw`((?<![\w$])[A-Z][\w$]*)`,
+    String.raw`(=>|[=+\-*/%!<>&|^~]+)`,
+  ].join('|'),
+  'g',
+);
+const TOKEN_CLASS = ['tk-c', 'tk-s', 'tk-n', 'tk-p', 'tk-k', 'tk-f', 'tk-t', 'tk-o'];
+
+export function highlight(code: string): ReactNode[] {
+  const re = new RegExp(TOKENS);
   const out: ReactNode[] = [];
   let last = 0;
   let m: RegExpExecArray | null;
   let k = 0;
   while ((m = re.exec(code)) !== null) {
     if (m.index > last) out.push(code.slice(last, m.index));
-    const cls = m[1] ? 'tk-c' : m[2] ? 'tk-s' : m[3] ? 'tk-n' : 'tk-k';
+    const cls = TOKEN_CLASS[m.slice(1).findIndex((group) => group !== undefined)];
     out.push(
       <span key={k++} className={cls}>
         {m[0]}
@@ -164,7 +182,7 @@ export function renderInline(text: string, words?: WordCounter, seams = false): 
     } else if (m[3]) {
       out.push(
         <code key={k++} className={words ? 'inline rich-w' : 'inline'}>
-          {seams ? codeSeams(m[3]) : m[3]}
+          {seams ? codeSeams(m[3]) : highlight(m[3])}
         </code>,
       );
     } else if (m[4]) {

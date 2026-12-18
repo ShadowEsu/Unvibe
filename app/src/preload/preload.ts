@@ -109,7 +109,7 @@ const api = {
   pmfState: (): Promise<{ show: boolean; draft: PmfDraft }> => ipcRenderer.invoke('pmf:state'),
   pmfSaveDraft: (draft: PmfDraft) => ipcRenderer.send('pmf:draft', draft),
   pmfDismiss: (): Promise<{ ok: boolean; error?: string }> => ipcRenderer.invoke('pmf:dismiss'),
-  pmfSend: (draft: PmfDraft): Promise<{ ok: true; installId: string } | { ok: false; error: string; field?: PmfTextKey; retry?: true }> => ipcRenderer.invoke('pmf:send', draft),
+  pmfSend: (draft: PmfDraft): Promise<{ ok: true; installId: string; proGranted?: boolean; signInAgain?: true } | { ok: false; error: string; field?: PmfTextKey; retry?: true }> => ipcRenderer.invoke('pmf:send', draft),
   onShowPage: (cb: (page: string) => void) => {
     const listener = (_event: Electron.IpcRendererEvent, page: string) => cb(page);
     ipcRenderer.on('companion:showPage', listener);
@@ -182,6 +182,16 @@ const api = {
   ghostOpenFull: () => ipcRenderer.send('ghost:openFull'),
   ghostHeight: (height: number) => ipcRenderer.send('ghost:height', height),
   ghostWidth: (width: number) => ipcRenderer.send('ghost:width', width),
+
+  // hover card (691)
+  hoverCardReady: () => ipcRenderer.send('hoverCard:ready'),
+  hoverCardDismiss: () => ipcRenderer.send('hoverCard:dismiss'),
+  hoverCardOpen: () => ipcRenderer.send('hoverCard:open'),
+  // Save pins the lesson main already recorded from the card's run; the renderer sends no text (Security S-2 M2).
+  hoverCardSave: () => ipcRenderer.send('hoverCard:save'),
+  hoverCardFitHeight: (height: number) => ipcRenderer.send('hoverCard:fitHeight', height),
+  hoverCardPointerEnter: () => ipcRenderer.send('hoverCard:pointerEnter'),
+  hoverCardPointerLeave: () => ipcRenderer.send('hoverCard:pointerLeave'),
 
   // permissions
   accessibility: () => ipcRenderer.invoke('perms:accessibility'),
@@ -272,9 +282,19 @@ const api = {
 
   // plans + usage (network stays in the main process)
   billingOverview: () => ipcRenderer.invoke('billing:overview'),
-  /** Public: whether Pro checkout is open right now. */
-  billingStatus: (): Promise<{ paymentsOpen: boolean }> => ipcRenderer.invoke('billing:status'),
+  /** 692: a signed-in survey answer reached the server; read the plan again. */
+  onBillingRefreshed: (cb: () => void) => {
+    const listener = () => cb();
+    ipcRenderer.on('billing:refreshed', listener);
+    return () => { ipcRenderer.removeListener('billing:refreshed', listener); };
+  },
   usageGet: () => ipcRenderer.invoke('usage:get'),
+  /** Main's explanation count changed (any window spent one, or a refresh read the server): every count shows this. */
+  onUsageChanged: (cb: (usage: unknown) => void) => {
+    const listener = (_e: unknown, usage: unknown) => cb(usage);
+    ipcRenderer.on('usage:changed', listener);
+    return () => { ipcRenderer.removeListener('usage:changed', listener); };
+  },
   giftStatus: () => ipcRenderer.invoke('gift:status'),
   giftClaim: (codeOrLink: string) => ipcRenderer.invoke('gift:claim', codeOrLink) as Promise<{ ok: boolean; monthAdded?: boolean; error?: string }>,
   updateCheck: () => ipcRenderer.invoke('update:check'),
@@ -294,8 +314,6 @@ const api = {
   aiClearKey: () => ipcRenderer.invoke('ai:clearKey'),
   aiModels: () => ipcRenderer.invoke('ai:models'),
   aiCostOverview: (model?: string) => ipcRenderer.invoke('ai:costOverview', model),
-  startBillingCheckout: (input: unknown) => ipcRenderer.invoke('billing:checkout', input),
-  openBillingPortal: (workspaceId: string) => ipcRenderer.invoke('billing:portal', workspaceId),
 };
 
 contextBridge.exposeInMainWorld('unvibe', api);

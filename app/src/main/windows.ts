@@ -46,7 +46,7 @@ export function setGrantFlowOpen(open: boolean): void {
   grantFlowOpen = open;
 }
 
-const secureWebPrefs = () => ({
+export const secureWebPrefs = () => ({
   preload: preload(),
   contextIsolation: true,
   nodeIntegration: false,
@@ -58,14 +58,14 @@ const secureWebPrefs = () => ({
  * Every window draws its page at UI_ZOOM (658). The web preference sets it for the first page; a reload or a new
  * page in the same window starts again at 1, so each finished load sets it once more.
  */
-function applyUiZoom(win: BrowserWindow): void {
+export function applyUiZoom(win: BrowserWindow): void {
   win.webContents.on('did-finish-load', () => {
     if (!win.isDestroyed() && win.webContents.getZoomFactor() !== UI_ZOOM) win.webContents.setZoomFactor(UI_ZOOM);
   });
 }
 
 /** Renderers are local files; deny any attempt to open new windows or navigate away. Every window passes here once. */
-function lockNavigation(win: BrowserWindow): void {
+export function lockNavigation(win: BrowserWindow): void {
   win.webContents.setWindowOpenHandler(({ url }) => {
     if (isSafeExternalUrl(url)) void shell.openExternal(url);
     return { action: 'deny' };

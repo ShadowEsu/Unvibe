@@ -1,4 +1,4 @@
-import { useEffect, useId, useMemo, useReducer, useRef, useState, type ReactNode } from 'react';
+import { createContext, useContext, useEffect, useId, useMemo, useReducer, useRef, useState, type ReactNode } from 'react';
 import { UpdateCard } from './update';
 import { createRoot } from 'react-dom/client';
 import { LogoMark } from '../shared/logo';
@@ -9,7 +9,10 @@ import { Chat } from './chat';
 import { Gift } from './gift';
 import { configureTones, playTone, playUiTone } from '../shared/tones';
 import { defaultShortcut, prettyShortcut, shortcutCaps } from '../shared/prettyShortcut';
-import { giftStatusLine, paidStatusLine, proCard, resetLabel } from '../shared/planStatus';
+import { giftStatusLine, resetLabel } from '../shared/planStatus';
+import { collectUsageMeters, type AppUsageLine } from '../shared/usageMeters';
+import { isProPlan } from '../../core/plan';
+import { PlanFeedback } from './planFeedback';
 import { deviceName, isMac, isWindows, modKey, platformAttr, reviewKeyHint } from '../shared/platform';
 import { SearchPalette, type SearchPaletteGroup } from './searchPalette';
 import { GoogleMark } from '../shared/googleMark';
@@ -39,7 +42,6 @@ import { PasteTarget } from '../shared/pasteTarget';
 import { ShortcutGuide, turnOnShortcut, watchGrant } from '../shared/shortcutGuide';
 import { SettingsIcon } from './settingsIcons';
 import { SharksIntro, type IntroPhase } from '../shared/sharks/SharksIntro';
-import { SharksBackdrop } from '../shared/sharks/SharksBand';
 import { CountUp } from '../shared/countUp';
 import { SlidingPill } from '../shared/slidingThumb';
 import { signalFirstScreen } from './firstScreen';
@@ -131,22 +133,12 @@ interface BillingOverview {
   hasBillingAccount: boolean;
 }
 
-interface AppUsageLine {
-  used: number;
-  limit: number;
-  remaining: number;
-  resetsAt: string;
-  plan?: string;
-  selections?: { used: number; limit: number; remaining: number; resetsAt: string };
-}
-
 type PlanId = 'free' | 'pro' | 'teams' | 'local' | 'trial' | 'full';
 
-/** The free plan has one name everywhere, "Free": signed in, the public-beta trial, or counted locally. */
+/** The free plan has one name everywhere, "Free": signed in, the public-beta trial, or counted locally. 692: no team plan is offered. */
 function planLabel(plan: string | undefined): string {
   switch (plan) {
     case 'pro': return 'Pro';
-    case 'teams': return 'Teams';
     case 'full': return 'Full access';
     default: return 'Free';
   }
@@ -157,13 +149,6 @@ function asPlanId(value: string | undefined): PlanId {
   return 'free';
 }
 
-/** Shown after the plan name; the free plan has none. */
-function planPriceLabel(plan: PlanId, interval: 'monthly' | 'annual' | null): string | null {
-  if (plan === 'full') return 'Included';
-  if (plan === 'pro') return interval === 'annual' ? '$81/yr' : '$9/mo';
-  if (plan === 'teams') return interval === 'annual' ? '$72/seat/yr' : '$8/seat';
-  return null;
-}
 
 function percentLeft(remaining: number, limit: number): number {
   if (limit <= 0) return 100;
@@ -181,33 +166,6 @@ function usageKindLabel(kind: string): string {
   if (kind === 'indexed_project') return 'Active projects';
   if (kind === 'selected_code') return 'Selected code';
   return kind.replaceAll('_', ' ');
-}
-
-type UsageMeter = { kind: string; used: number; limit: number; remaining: number; resetsAt: string };
-
-function collectUsageMeters(
-  overview: BillingOverview | null,
-  local: AppUsageLine | null,
-): UsageMeter[] {
-  const meters: UsageMeter[] = [];
-  const fromOverview = overview?.usage.filter((line) =>
-    line.kind === 'ai_explanation' || line.kind === 'project_question',
-  ) ?? [];
-  if (fromOverview.length) {
-    meters.push(...fromOverview);
-  } else if (local) {
-    meters.push({
-      kind: 'ai_explanation',
-      used: local.used,
-      limit: local.limit,
-      remaining: local.remaining,
-      resetsAt: local.resetsAt,
-    });
-  }
-  if (local?.selections) {
-    meters.push({ kind: 'selected_code', ...local.selections });
-  }
-  return meters;
 }
 
 const PAGES: Record<Exclude<PageId, 'Home' | 'Progress' | 'Plan' | 'Gift' | 'Learn' | 'Study' | 'History' | 'Quiz' | 'Chat'>, PageDef> = {
@@ -977,127 +935,61 @@ function LoginScreen({ onSignedIn, onSkip, shortcut, notice = '' }: { onSignedIn
   );
 }
 
+/** Main's count (usage:get, then every usage:changed), held once by the companion's root for the rail, Ask Vibe and
+ * the Plan board (its page and Settings' Account tab), so none of them keeps a count of its own. */
+const UsageContext = createContext<AppUsageLine | null>(null);
+
 function PlanUsageBoard({ compact = false, signedIn, onSignedIn }: {
   compact?: boolean;
   signedIn: boolean;
   onSignedIn?: () => void;
 }) {
+  const usage = useContext(UsageContext);
   const [overview, setOverview] = useState<BillingOverview | null>(null);
-  const [localUsage, setLocalUsage] = useState<AppUsageLine | null>(null);
-  const [available, setAvailable] = useState(false);
-  const [teamsAvailable, setTeamsAvailable] = useState(false);
-  const [seats, setSeats] = useState(3);
-  const [teamName, setTeamName] = useState('');
-  const [interval, setInterval] = useState<'monthly' | 'annual'>('monthly');
-  // Signed out there is no cloud plan to load, so nothing says "Loading plan…" (only the local usage line fills in).
   const [message, setMessage] = useState(compact || !signedIn ? '' : 'Loading plan…');
-  const [busy, setBusy] = useState(false);
-  const [paymentsOpen, setPaymentsOpen] = useState(true);
-  // Public checkout status (GET /api/v1/billing/status). Until it says open, Pro reads "opens soon".
-  const [proOpen, setProOpen] = useState(false);
+  // 692: Pro unlocked with feedback, from the overview or (welcome-trial accounts, whose overview still says the
+  // trial) from this session's survey reply. Display only: the entitlement is the server's.
+  const [feedbackPro, setFeedbackPro] = useState(false);
+  const [feedbackOpen, setFeedbackOpen] = useState(false);
 
   const load = async () => {
-    void window.unvibe.billingStatus().then((status) => setProOpen(status.paymentsOpen));
     if (!signedIn) {
       setOverview(null);
-      setAvailable(false);
+      setFeedbackPro(false);
       setMessage('');
     }
-    const usage = await window.unvibe.usageGet() as { ok: boolean; data?: AppUsageLine };
-    if (usage.ok && usage.data) setLocalUsage(usage.data);
+    // Main reads the count again and sends it to every window (usage:changed), this board through UsageContext.
+    void window.unvibe.usageGet();
     if (!signedIn) return;
-    const result = await window.unvibe.billingOverview() as { ok: boolean; data?: { overview: BillingOverview; checkoutAvailable: boolean; teamsAvailable?: boolean; paymentsOpen?: boolean }; error?: string };
+    const result = await window.unvibe.billingOverview() as { ok: boolean; data?: { overview: BillingOverview; feedbackProGranted?: boolean }; error?: string };
     if (!result.ok || !result.data) {
       setOverview(null);
       setMessage(result.error ?? 'Could not load cloud plan. Local limits still apply.');
       return;
     }
     setOverview(result.data.overview);
-    setAvailable(result.data.checkoutAvailable);
-    setPaymentsOpen(result.data.paymentsOpen !== false);
-    setTeamsAvailable(Boolean(result.data.teamsAvailable));
-    if (result.data.overview.subscription.interval) setInterval(result.data.overview.subscription.interval);
+    // The overview decides: off Pro, the "unlocked with your feedback" line goes (Security S-2 I2); a Pro overview keeps
+    // a grant this session's survey reply showed (welcome-trial accounts).
+    if (!isProPlan(result.data.overview.subscription.plan)) setFeedbackPro(false);
+    else if (result.data.feedbackProGranted === true) setFeedbackPro(true);
     setMessage('');
   };
   useEffect(() => {
     void load();
     const onFocus = () => void load();
     window.addEventListener('focus', onFocus);
-    return () => window.removeEventListener('focus', onFocus);
+    // A signed-in survey answer reached the server (201 or 409): read the plan again.
+    const offRefreshed = window.unvibe.onBillingRefreshed(() => void load());
+    return () => { window.removeEventListener('focus', onFocus); offRefreshed(); };
   }, [signedIn]);
 
-  const checkout = async () => {
-    if (!signedIn) {
-      setMessage('Sign in to upgrade. Google approval happens in the browser.');
-      return;
-    }
-    setBusy(true); setMessage('');
-    const result = await window.unvibe.startBillingCheckout({ plan: 'pro', interval, seats: 1 }) as { ok: boolean; error?: string };
-    if (!result.ok) setMessage(result.error ?? 'Checkout could not start.');
-    setBusy(false);
-  };
-
-  const teamsCheckout = async () => {
-    if (!signedIn) {
-      setMessage('Sign in to start a team. Google approval happens in the browser.');
-      return;
-    }
-    setBusy(true); setMessage('');
-    const result = await window.unvibe.startBillingCheckout({ plan: 'teams', interval, seats, workspaceName: teamName.trim() || 'My team' }) as { ok: boolean; error?: string };
-    if (!result.ok) setMessage(result.error ?? 'Teams checkout could not start.');
-    setBusy(false);
-  };
-  const teamsTotal = interval === 'annual' ? seats * 72 : seats * 8;
-  const teamsCard = proOpen ? (
-    <article className="plan-pick__card plan-pick__card--teams">
-      <span>For clubs, classes and small teams</span>
-      <h2>Teams $8/seat{interval === 'annual' ? ' · $72/yr' : '/mo'}</h2>
-      <p>One shared workspace, invites, and who reviewed what. 2 to 20 seats. Each person keeps their explanations on their own computer.</p>
-      <div className="teams-form">
-        <label>Team name<input value={teamName} maxLength={60} placeholder="My team" onChange={(e) => setTeamName(e.target.value)} /></label>
-        <label>Seats
-          <span className="seat-step">
-            <button type="button" aria-label="Fewer seats" onClick={() => setSeats((n) => Math.max(2, n - 1))} disabled={seats <= 2}>−</button>
-            <b aria-live="polite">{seats}</b>
-            <button type="button" aria-label="More seats" onClick={() => setSeats((n) => Math.min(20, n + 1))} disabled={seats >= 20}>+</button>
-          </span>
-        </label>
-      </div>
-      <p className="plan-pick__terms">${teamsTotal} {interval === 'annual' ? 'per year' : 'per month'} for {seats} seats, until canceled. Change seats later from this page.</p>
-      {teamsAvailable ? (
-        <button type="button" className="primary-btn" onClick={() => void teamsCheckout()} disabled={busy}>{signedIn ? 'Start Teams' : 'Sign in to start Teams'}</button>
-      ) : (
-        <button type="button" className="soft-btn" onClick={() => void window.unvibe.openUrl(`https://unvibe.site/pricing#teams`)}>Request Teams seats</button>
-      )}
-    </article>
-  ) : (
-    <article className="plan-pick__card plan-pick__card--teams">
-      <span>Teams opens soon</span>
-      <h2>Teams</h2>
-      <p>One shared workspace, invites, and who reviewed what. 2 to 20 seats. Each person keeps their explanations on their own computer.</p>
-      <button type="button" className="soft-btn" onClick={() => void window.unvibe.openUrl(`https://unvibe.site/pricing#teams`)}>Request Teams seats</button>
-    </article>
-  );
-
-  const portal = async () => {
-    if (!overview) return;
-    setBusy(true);
-    const result = await window.unvibe.openBillingPortal(overview.workspace.id) as { ok: boolean; error?: string };
-    if (!result.ok) setMessage(result.error ?? 'Billing could not open.');
-    setBusy(false);
-  };
-
-  const currentPlan = asPlanId(overview?.subscription.plan ?? localUsage?.plan);
-  const currentInterval = overview?.subscription.interval ?? null;
-  const gifted = currentPlan === 'pro' && overview && !overview.hasBillingAccount;
-  const paid = Boolean(overview?.hasBillingAccount && (currentPlan === 'pro' || currentPlan === 'teams'));
-  const canPortal = Boolean(overview?.canManageBilling && overview.hasBillingAccount);
-  const showUpgrade = currentPlan !== 'teams';
-  const upgradeIsPro = currentPlan === 'free' || currentPlan === 'local' || currentPlan === 'trial';
-  const meters = collectUsageMeters(overview, localUsage);
-  const resetIso = meters[0]?.resetsAt ?? localUsage?.resetsAt;
+  const currentPlan = asPlanId(overview?.subscription.plan ?? usage?.plan);
+  const gifted = currentPlan === 'pro' && overview && !feedbackPro;
+  const meters = collectUsageMeters(overview, usage);
+  const resetIso = meters[0]?.resetsAt ?? usage?.resetsAt;
   const unlimited = currentPlan === 'full';
-  const pro = proCard(proOpen, interval, localUsage);
+  // 692: no paid plans. Pro unlocks free with feedback; Teams and Full are not offered.
+  const offerPro = !feedbackPro && !isProPlan(currentPlan);
 
   return (
     <section className={`plan-board${compact ? ' plan-board--compact' : ''}`} aria-label="Plan and usage">
@@ -1105,74 +997,47 @@ function PlanUsageBoard({ compact = false, signedIn, onSignedIn }: {
         <div className="page-head">
           <div>
             <div className="eyebrow">Plan & usage</div>
-            <h1><InkTitle text="Start free. Grow when your projects do." /></h1>
-            <p>Your AI model access is included. You never need to paste in your own provider API key.</p>
+            <h1><InkTitle text="Unvibe is free for everyone." /></h1>
+            <p>Pro unlocks free when you sign in and share feedback.</p>
           </div>
         </div>
       )}
       {compact && <div className="settings-section-label">Plan & usage</div>}
-      {message && <div className={`plan-message${message.startsWith('Sign in') || message.includes('Local limits') || message.includes('Checkout is disabled') ? ' quiet' : ''}`} role="status">{message}</div>}
+      {message && <div className={`plan-message${message.startsWith('Sign in') || message.includes('Local limits') ? ' quiet' : ''}`} role="status">{message}</div>}
 
       <div className="plan-pick">
         <article className="plan-pick__card is-current">
           <span>Current plan</span>
-          <h2>{[planLabel(currentPlan), planPriceLabel(currentPlan, currentInterval)].filter(Boolean).join(' ')}</h2>
+          <h2>{feedbackPro ? 'Pro (unlocked with your feedback)' : currentPlan === 'pro' ? 'Pro' : unlimited ? planLabel(currentPlan) : 'Free'}</h2>
           <p>
-            {gifted && overview ? giftStatusLine(overview.subscription.currentPeriodEnd)
-              : unlimited ? 'This build is not metered locally.'
-                : (paid && overview && paidStatusLine(overview.subscription, planLabel(currentPlan)))
-                  || (resetIso ? resetLabel(resetIso, currentPlan)
-                    : `Monthly explanation limits apply to this ${deviceName}.`)}
+            {feedbackPro ? 'Thank you. Pro stays on this account.'
+              : gifted && overview ? giftStatusLine(overview.subscription.currentPeriodEnd)
+                : unlimited ? 'This build is not metered locally.'
+                  : resetIso ? resetLabel(resetIso, currentPlan)
+                    : `Monthly explanation limits apply to this ${deviceName}.`}
           </p>
-          {canPortal
-            ? <button type="button" className="soft-btn" onClick={() => void portal()} disabled={busy}>Manage billing</button>
-            : <button type="button" className="soft-btn" disabled>{gifted ? 'Included with a gift' : paid ? 'Active' : 'Included'}</button>}
         </article>
 
-        {showUpgrade && upgradeIsPro && (
+        {offerPro && (
           <article className="plan-pick__card is-upgrade">
-            <span>{pro.open ? 'Upgrade available' : 'Pro opens soon'}</span>
-            {pro.open ? (
-              <>
-                <h2>Pro {pro.price}</h2>
-                <p>Unlock git diffs, nearby files, and 100 explanations each month.</p>
-                <div className="plan-toggle" aria-label="Billing interval">
-                  <button type="button" className={interval === 'monthly' ? 'on' : ''} onClick={() => setInterval('monthly')} aria-pressed={interval === 'monthly'}>Monthly</button>
-                  <button type="button" className={interval === 'annual' ? 'on' : ''} onClick={() => setInterval('annual')} aria-pressed={interval === 'annual'}>Annual<span>Save 25%</span></button>
-                </div>
-                <p className="plan-pick__terms" id="pro-renewal-terms">
-                  {pro.terms}
-                  {' '}Review today’s total and any promotion in Stripe Checkout. Manage or cancel later from this page.
-                </p>
-                <button
-                  type="button"
-                  className="primary-btn"
-                  onClick={() => void checkout()}
-                  disabled={busy || (signedIn && !available)}
-                  aria-describedby="pro-renewal-terms"
-                >
-                  {signedIn ? 'Upgrade to Pro' : 'Sign in to upgrade'}
-                </button>
-              </>
-            ) : (
-              <>
-                <h2>Pro</h2>
-                <p>Unlock git diffs, nearby files, and 100 explanations each month.</p>
-                <p>{pro.line}</p>
-              </>
-            )}
+            <span>Pro, free with feedback</span>
+            <h2>Pro</h2>
+            <p>200 explanations a month, git diffs and nearby files.</p>
+            {signedIn
+              ? feedbackOpen
+                ? <PlanFeedback onSent={(granted, signInAgain) => { setFeedbackOpen(false); if (granted) setFeedbackPro(true); void load().then(() => { if (signInAgain) setMessage('Your sign-in has expired, so your answers were sent without your account. Sign in again to unlock Pro.'); }); }} />
+                : <button type="button" className="m-btn m-btn--filled primary-btn" onClick={() => setFeedbackOpen(true)}>Share feedback</button>
+              : <p>Feedback unlocks Pro after you sign in.</p>}
           </article>
         )}
-        {currentPlan !== 'teams' && !compact ? teamsCard : null}
       </div>
 
       {!signedIn && (
         <div className="plan-board__signin">
-          <p>Sign in to sync this {deviceName} with your cloud plan{proOpen ? ' and Stripe billing' : ''}.</p>
+          <p>Sign in to sync this {deviceName} with your plan.</p>
           <SignInForm onDone={onSignedIn ?? (() => undefined)} />
         </div>
       )}
-      {proOpen && signedIn && !available && upgradeIsPro && <div className="plan-message quiet">{paymentsOpen ? 'Checkout is disabled until billing is configured on the server.' : 'Payments open soon. Your Free plan keeps working until then.'}</div>}
 
       <div className="plan-usage-block">
         <h3>Usage this month</h3>
@@ -1227,6 +1092,38 @@ function Explainer({ page, shortcut }: { page: PageDef; shortcut: string }) {
         <button className="stub__cta" onClick={() => window.unvibe.companionReview()}>Review some code</button>
       </div>
     </>
+  );
+}
+
+const WHATS_NEW_KEY = 'unvibe.whatsNew.0.1.58';
+
+/** 0.1.58 (692 + 691): what's new on Home until "Got it", once per install. */
+function WhatsNewBanner({ onPlan }: { onPlan: () => void }) {
+  const [dismissed, setDismissed] = useState(() => {
+    try { return window.localStorage.getItem(WHATS_NEW_KEY) === 'seen'; } catch { return false; }
+  });
+  if (dismissed) return null;
+  const close = () => {
+    try { window.localStorage.setItem(WHATS_NEW_KEY, 'seen'); } catch { /* private mode */ }
+    setDismissed(true);
+  };
+  return (
+    <div className="whats-new" role="region" aria-label="What's new in 0.1.58">
+      <div className="whats-new__content">
+        <strong>Unvibe is free for everyone</strong>
+        <p>Pro unlocks free when you sign in and share feedback.</p>
+        <ul>
+          <li>A cleaner look: flat surfaces, one purple, and code in full colour.</li>
+          <li>Answers start with a one-line summary and a risk level, then short points grouped as What it does, Watch out, Fix and Concepts.</li>
+          <li>Each point shows the line it talks about.</li>
+          <li>With Explain automatically when I select code on, the explanation opens as a small card by your pointer.</li>
+        </ul>
+      </div>
+      <div className="whats-new__actions">
+        <button type="button" className="primary-btn" onClick={onPlan}>See your plan</button>
+        <button type="button" className="soft-btn" onClick={close}>Got it</button>
+      </div>
+    </div>
   );
 }
 
@@ -1658,7 +1555,7 @@ function Settings({ info, account, settings, onAccountChange, onSettings, onClos
               <div className="settings-section-label" id="settings-group-device">This {deviceName}</div>
               <div className="settings-group" role="group" aria-labelledby="settings-group-device">
               <div className="setrow"><div><div className="sl">Launch at login</div><div className="sd">Start Unvibe automatically when you log in to your {deviceName}.</div></div><Toggle label="Launch at login" on={settings.launchAtLogin} onClick={() => onSettings({ launchAtLogin: !settings.launchAtLogin })} /></div>
-              <div className="setrow"><div><div className="sl">Sharks</div><div className="sd">The sharks on the launch screen and behind every page of the main window. Drawn on this {deviceName}, nothing is downloaded.</div></div><Toggle label="Sharks" on={settings.startAnimation !== false} onClick={() => onSettings({ startAnimation: settings.startAnimation === false })} /></div>
+              <div className="setrow"><div><div className="sl">Sharks</div><div className="sd">The sharks on the launch screen. Drawn on this {deviceName}, nothing is downloaded.</div></div><Toggle label="Sharks" on={settings.startAnimation !== false} onClick={() => onSettings({ startAnimation: settings.startAnimation === false })} /></div>
               <div className="setrow settings-location"><div><div className="sl">Density</div><div className="sd">Compact uses smaller text and tighter rows.</div></div>
                 <div className="location-grid" role="group" aria-label="Density">
                   {([['comfortable', 'Comfortable'], ['compact', 'Compact']] as const).map(([density, label]) => <button key={density} type="button" className={settings.density === density ? 'on' : ''} aria-pressed={settings.density === density} onClick={() => void onSettings({ density })}>{label}</button>)}
@@ -1740,7 +1637,7 @@ function Settings({ info, account, settings, onAccountChange, onSettings, onClos
           )}
 
           {tab === 'Account & Plan' && <AccountPanel account={account} onChange={onAccountChange} onDeleted={onAccountDeleted} onNotice={onNotice} />}
-          {tab === 'About' && <><div className="settings-about-mark"><Buddy mood="happy" size={48} label="Vibe" /></div><div className="setrow"><div><div className="sl">Unvibe for {isWindows ? 'Windows' : 'macOS'}</div><div className="sd">Version {info.version}. A private learning layer for understanding AI-generated code.</div></div></div><div className="setrow"><div><div className="sl">Need help?</div><div className="sd">{SUPPORT_EMAIL}</div></div><button className="act" onClick={() => void window.open(`mailto:${SUPPORT_EMAIL}`)}>Email →</button></div><div className="setrow"><div><div className="sl">Credits</div><div className="sd">Inter, © 2016 The Inter Project Authors; Instrument Serif, © 2022 The Instrument Serif Project Authors; Bricolage Grotesque, © 2022 The Bricolage Grotesque Project Authors; JetBrains Mono, © 2020 The JetBrains Mono Project Authors; Source Serif 4, © 2014-2023 Adobe, with Reserved Font Name Source: all SIL Open Font License 1.1. ascii-sharks, © 2026 drewdi, MIT License. Background photo: Tim Marshall (Unsplash), CC0, recoloured.</div></div></div></>}
+          {tab === 'About' && <><div className="settings-about-mark"><Buddy mood="happy" size={48} label="Vibe" /></div><div className="setrow"><div><div className="sl">Unvibe for {isWindows ? 'Windows' : 'macOS'}</div><div className="sd">Version {info.version}. A private learning layer for understanding AI-generated code.</div></div></div><div className="setrow"><div><div className="sl">Need help?</div><div className="sd">{SUPPORT_EMAIL}</div></div><button className="act" onClick={() => void window.open(`mailto:${SUPPORT_EMAIL}`)}>Email →</button></div><div className="setrow"><div><div className="sl">Credits</div><div className="sd">Inter, © 2016 The Inter Project Authors; Newsreader, © 2020 The Newsreader Project Authors; JetBrains Mono, © 2020 The JetBrains Mono Project Authors: all SIL Open Font License 1.1. ascii-sharks, © 2026 drewdi, MIT License. Background photo: Tim Marshall (Unsplash), CC0, recoloured.</div></div></div></>}
         </div>
       </div>
     </div>
@@ -1823,6 +1720,10 @@ function App() {
       return { acct: null, st, usage };
     }
   };
+
+  // Main's count, whichever window spent it (the panel, the hover card, the shortcut): the rail, Ask Vibe and the Plan
+  // board all read usageLine, the Island the same value.
+  useEffect(() => window.unvibe.onUsageChanged((line) => setUsageLine(line as AppUsageLine)), []);
 
   useEffect(() => {
     void window.unvibe.appInfo().then((i) => setInfo(i as typeof info));
@@ -1947,9 +1848,6 @@ function App() {
     return signalFirstScreen(() => window.unvibe.companionPainted());
   }, [gate]);
   const introOn = intro === 'swim' || intro === 'leaving';
-  // The sharks behind everything (Design r3-flat OPTIONS.md, Mono) follow the same switch as the stage: one
-  // window-sized canvas under every page of the main window, mounted as the layout's first child below.
-  const sharks = startAnimation !== false;
   // Ask for a rating once, after the third explanation, when it means something: only once an explanation has
   // finished or a lesson was marked understood in this session (the counts moved past what they were when the app
   // opened), never at launch and never while the start stage is up (Design S-1 whole-app MUST 15).
@@ -2166,14 +2064,13 @@ function App() {
 
   // The stage starts with the first real screen: the window is still hidden before it (#208).
   return (
-    <ShellContext.Provider value={shellApi}>
+    <ShellContext.Provider value={shellApi}><UsageContext.Provider value={usageLine}>
       {introOn ? <SharksIntro onPhase={setIntro} /> : null}
       <ConsentDialog buttonClass="field-btn" />
       {/* Drag strip only. Clickable controls live in the topbar: macOS drag regions swallow
           clicks on anything layered over them, whatever the z-index. */}
       <div className="titlebar" />
       <div className={`layout${navOpen ? ' layout--nav-open' : ''}${rail ? ' layout--rail' : ''}${intro === 'leaving' || intro === 'gone' ? ' layout--arrive' : ''}`} inert={intro === 'swim'}>
-        {sharks ? <SharksBackdrop /> : null}
         {navOpen ? <button type="button" className="nav-scrim" aria-label="Close menu" onClick={() => setNavOpen(false)} /> : null}
         <aside
           id="companion-sidebar"
@@ -2293,7 +2190,7 @@ function App() {
           <div className="content__main">
           <div className={`page${fillPage ? ' page--learn' : ''}${page === 'Home' ? ' page--home' : ''}`} tabIndex={0} role="region" aria-labelledby={topBar ? undefined : 'companion-page-title'} aria-label={topBar ? pageLabel(page === 'Study' || page === 'History' ? 'Learn' : page) : undefined}>
             <FadeIn animKey={page} stagger={!fillPage}>
-              {page === 'Home' ? <Home shortcut={shortcutLabel} shortcutKeys={shortcutKeys} userName={info.user} reviews={profile?.reviews ?? 0} understood={profile?.understood ?? 0} stats={{ reviews: profile?.reviews ?? 0, linesReviewed: profile?.linesReviewed ?? 0, linesUnderstood: profile?.linesUnderstood ?? 0 }} history={history} usage={usageLine} onPlan={() => setPage('Plan')} onLibrary={() => setPage('Learn')} onBriefs={() => setPage('Briefings')} onQuiz={() => setPage('Quiz')} onAsk={() => { setAskSeed(''); setPage('Chat'); }} />
+              {page === 'Home' ? <><WhatsNewBanner onPlan={() => setPage('Plan')} /><Home shortcut={shortcutLabel} shortcutKeys={shortcutKeys} userName={info.user} reviews={profile?.reviews ?? 0} understood={profile?.understood ?? 0} stats={{ reviews: profile?.reviews ?? 0, linesReviewed: profile?.linesReviewed ?? 0, linesUnderstood: profile?.linesUnderstood ?? 0 }} history={history} usage={usageLine} onPlan={() => setPage('Plan')} onLibrary={() => setPage('Learn')} onBriefs={() => setPage('Briefings')} onQuiz={() => setPage('Quiz')} onAsk={() => { setAskSeed(''); setPage('Chat'); }} /></>
                 : isLearnPage ? <Learn
                   key={`${page}:${lessonSeedId ?? ''}:${lessonSeedRevision}`}
                   history={history}
@@ -2358,7 +2255,7 @@ function App() {
       <UpdateCard />
       {feedbackOpen ? <FeedbackCard onClose={() => setFeedbackOpen(false)} /> : null}
       {toast && <div className={`toast${toastLeaving ? ' is-leaving' : ''}`} role="status">{toast}</div>}
-    </ShellContext.Provider>
+    </UsageContext.Provider></ShellContext.Provider>
   );
 }
 
