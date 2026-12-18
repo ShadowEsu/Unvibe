@@ -30,6 +30,20 @@ export const milestones: Milestone[] = [
     links: [{ href: "/pricing", label: "Pricing" }],
   },
   {
+    date: "17 DEC 2026",
+    category: "PRODUCT",
+    title: "Unvibe 0.1.58: a new look, answers you can scan, and Pro for your feedback",
+    summary: "In the app, Pro unlocks free when you sign in and share feedback: on the Free plan, open Plan, press Share feedback and answer the short survey, and your plan then shows Pro. The app has a new look, with flat, solid surfaces, one purple, code in colour and text in Inter. A short answer starts with one sentence on what the code does and a risk level, then short points grouped as What it does, Watch out, Fix and Concepts, each with the line it is about. With Explain automatically when I select code turned on in Settings (it is off until you turn it on), the explanation opens as a small card next to your pointer; Esc closes it, and Open and Save reuse the same answer. Long lines of code wrap, and the explanations-left count updates in every Unvibe window.",
+    figure: "v0.1.58",
+    links: [
+      { href: "https://github.com/ShadowEsu/Unvibe/releases/tag/v0.1.58", label: "Release v0.1.58" },
+      { href: "https://github.com/ShadowEsu/Unvibe/pull/460", label: "PR #460" },
+      { href: "https://github.com/ShadowEsu/Unvibe/pull/461", label: "PR #461" },
+      { href: "https://github.com/ShadowEsu/Unvibe/pull/462", label: "PR #462" },
+      { href: "https://github.com/ShadowEsu/Unvibe/pull/458", label: "PR #458" },
+    ],
+  },
+  {
     date: "29 NOV 2026",
     category: "DISTRIBUTION",
     title: "Listed on Dang.ai and FounderTools.ai",
@@ -1584,7 +1598,7 @@ export const milestones: Milestone[] = [
     date: "18 AUG 2026",
     category: "PRODUCT",
     title: "Pricing checkout",
-    summary: "Pro and Team started checkout from /pricing. Free goes to the beta install. Enterprise still starts by email. Changed 22 Oct 2026: checkout closed, and /pricing said so. Changed 17 Dec 2026: there are no paid plans; /pricing shows Free, and Pro that unlocks free when you sign in and share feedback in Unvibe 0.1.58 or later.",
+    summary: "Pro and Team started checkout from /pricing. Free goes to the beta install. Enterprise still starts by email. Changed 22 Oct 2026: checkout closed, and /pricing said so. Changed 17 Dec 2026: there are no paid plans; /pricing shows Free, and Pro that unlocks free when you sign in and share feedback.",
   },
   {
     date: "18 AUG 2026",
