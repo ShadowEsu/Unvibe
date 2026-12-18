@@ -71,17 +71,31 @@ export function takeQueuedDownload(): DownloadKey | null {
   }
 }
 
+/** The page's utm_source and ?notrack=1 (only those), as query pairs for the /beta address a button opens. */
+function keptQuery(search: string): string[] {
+  const params = new URLSearchParams(search);
+  const source = params.get("utm_source");
+  return [
+    ...(source ? [`utm_source=${encodeURIComponent(source)}`] : []),
+    ...(params.get("notrack") === "1" ? ["notrack=1"] : []),
+  ];
+}
+
 /**
  * The thank-you state: /beta with the first-open steps for the file that just started. It keeps the page's
  * utm_source and ?notrack=1 (only those), so the file's counted link (/download/<file>, downloadCounter.ts)
  * still knows which link brought the visitor, and still skips our own visits: the browser sends this address
  * as the Referer when the download starts.
  */
-export const thanksHref = (key: DownloadKey, search = "") => {
-  const params = new URLSearchParams(search);
-  const source = params.get("utm_source");
-  const notrack = params.get("notrack") === "1" ? "&notrack=1" : "";
-  return `/beta?dl=${key}${source ? `&utm_source=${encodeURIComponent(source)}` : ""}${notrack}#thanks`;
+export const thanksHref = (key: DownloadKey, search = "") => `/beta?${[`dl=${key}`, ...keptQuery(search)].join("&")}#thanks`;
+
+/**
+ * A phone's emailed-link form on /beta. It keeps the same two values as thanksHref, so the signup (EmailMeLink reads
+ * the address's utm_source) still knows which link brought the visitor, e.g. a printed QR that opens / (ledger 699).
+ */
+export const phoneHref = (search = "") => {
+  const kept = keptQuery(search);
+  return `/beta${kept.length ? `?${kept.join("&")}` : ""}#email-link`;
 };
 
 /** This visitor's file, or null on a phone; `platform` pins Mac or Windows on a computer. */
@@ -127,7 +141,7 @@ export function DownloadCta({ surface, platform, children, className = "d-cta d-
         if (!key) {
           // A phone or tablet can't run the app: the emailed link, on the download page.
           trackDownloadPageClick(surface);
-          go("/beta#email-link");
+          go(phoneHref(window.location.search));
           return;
         }
         trackDownloadClick(surface, DOWNLOAD_FILES[key].os);
