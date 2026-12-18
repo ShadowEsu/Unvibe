@@ -6,6 +6,7 @@ import { SearchField } from "glisse";
 import { track } from "@/lib/analytics";
 import { BETA_INSTALL_COMMAND } from "@/lib/betaOffer";
 import { trackDownloadPageClick } from "@/lib/downloadTracking";
+import { SUPPORT_EMAIL, supportMailto } from "@/lib/contact";
 
 interface Command {
   id: string;
@@ -46,7 +47,7 @@ export function siteCommands(push: (href: string) => void): Command[] {
     { id: "growth", label: "Growth", hint: "Building in public", run: go("/build") },
     { id: "privacy", label: "Privacy", hint: "What leaves your machine", keywords: "data security secrets policy", run: go("/privacy") },
     { id: "terms", label: "Terms", hint: "Plain language", run: go("/terms") },
-    { id: "email", label: "Email support", hint: "support@unvibe.site", run: () => { window.location.href = "mailto:support@unvibe.site"; } },
+    { id: "email", label: "Email support", hint: SUPPORT_EMAIL, run: () => { window.location.href = supportMailto; } },
   ];
 }
 

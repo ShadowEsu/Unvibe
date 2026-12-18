@@ -11,7 +11,7 @@ import {
   BETA_WINDOWS_DIRECT_DOWNLOAD,
   BETA_WINDOWS_INSTALL_COMMAND,
 } from "@/lib/betaOffer";
-import { GITHUB_URL } from "@/lib/contact";
+import { GITHUB_URL, SUPPORT_EMAIL } from "@/lib/contact";
 import { MAC_SHA256_URL, WINDOWS_SHA256_URL } from "@/lib/downloadMeta";
 
 export type InstallOs = "mac" | "windows";
@@ -86,7 +86,7 @@ export const INSTALL_COPY: Record<InstallOs, {
       { src: "/unvibe/install/windows-smartscreen-run-anyway.webp", width: 532, height: 498, alt: "Windows dialog after More info: App Unvibe-0.1.49-win-x64-portable.exe, Publisher Unknown publisher, with Run anyway and Don't run", caption: "Real screen, Windows, Unvibe 0.1.49" },
       { src: "/unvibe/install/windows-unvibe-opened.webp", width: 420, height: 204, alt: "Unvibe's first window on Windows: Vibe says Hey! I'm Vibe. I explain your AI's code, over the title Understand the code AI writes", caption: "Real screen, Unvibe 0.1.54 on Windows" },
     ],
-    note: "No Run anyway button? Work and school PCs can remove it, and Smart App Control (Windows 11) blocks apps that aren't signed and can't make an exception for one app. Email support@unvibe.site and we'll help.",
+    note: `No Run anyway button? Work and school PCs can remove it, and Smart App Control (Windows 11) blocks apps that aren't signed and can't make an exception for one app. Email ${SUPPORT_EMAIL} and we'll help.`,
   },
 };
 

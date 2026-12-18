@@ -1,6 +1,7 @@
 import { describe, it } from "node:test";
 import assert from "node:assert/strict";
 import { notifyFounder, type FounderNotificationInput } from "./notifyWaitlist";
+import { SUPPORT_EMAIL } from "./contact";
 
 const entry: FounderNotificationInput = {
   firstName: "Ada",
@@ -33,7 +34,7 @@ describe("notifyFounder", () => {
         "unvibe-waitlist-abc12345",
       );
       const body = JSON.parse(String(request?.options?.body)) as { to: string[] };
-      assert.deepEqual(body.to, ["support@unvibe.site"]);
+      assert.deepEqual(body.to, [SUPPORT_EMAIL]);
     } finally {
       global.fetch = originalFetch;
       if (previousKey === undefined) delete process.env.RESEND_API_KEY;

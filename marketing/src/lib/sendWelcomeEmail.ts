@@ -2,6 +2,7 @@ import { WELCOME_SUBJECT, welcomeHtml, welcomeText } from "@/emails/welcome";
 import { siteOrigin } from "@/lib/rewardLink";
 import { unsubscribeHeaders, unsubscribeUrl } from "@/lib/unsubscribe";
 import { isEmailUnsubscribed } from "@/lib/waitlistStore";
+import { SUPPORT_EMAIL } from "@/lib/contact";
 
 /**
  * Sends the welcome email through Resend. Never throws; the caller records the outcome.
@@ -43,7 +44,7 @@ export async function sendWelcomeEmail(input: {
       body: JSON.stringify({
         from,
         to: [input.email],
-        reply_to: "support@unvibe.site",
+        reply_to: SUPPORT_EMAIL,
         subject: WELCOME_SUBJECT,
         html: welcomeHtml(content),
         text: welcomeText(content),

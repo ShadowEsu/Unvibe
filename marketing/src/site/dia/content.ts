@@ -9,6 +9,7 @@ import { KEPT } from "@/components/paper/WhatLeaves";
 import { CAPTURE_DIR, KEY_CHECK_SHOT, SHOT_CAPTION } from "@/data/homeGallery";
 import { BETA_INSTALL_VERSION } from "@/lib/betaOffer";
 import { PRO_SENTENCE } from "@/lib/proOffer";
+import { supportMailto } from "@/lib/contact";
 
 export type Title = { before: string; em: string; after?: string };
 export type OsText = string | { readonly mac: string; readonly windows: string };
@@ -186,7 +187,7 @@ export const D_THANKS = {
 export const D_FOOT = [
   { h: "Product", links: [["Download", "/beta"], ["Pricing", "/pricing"], ["Changelog", "/releases"], ["Explain code", "/explain"], ["Code explainer for Mac", "/code-explainer-mac"], ["Code explainer for Windows", "/code-explainer-windows"], ["Use cases", "/use-cases"]] },
   { h: "Resources", links: [["Help", "/help"], ["Install help", "/install-help"], ["FAQ", "/faq"], ["Resources", "/resources"], ["Privacy", "/privacy"], ["Terms", "/terms"], ["Open-source notices", "/licenses"]] },
-  { h: "Company", links: [["Investors", "/investors"], ["About", "/about"], ["Why we built it", "/why"], ["Building Unvibe", "/build"], ["Listed on", "/listed-on"], ["Contact", "mailto:support@unvibe.site"]] },
+  { h: "Company", links: [["Investors", "/investors"], ["About", "/about"], ["Why we built it", "/why"], ["Building Unvibe", "/build"], ["Listed on", "/listed-on"], ["Contact", supportMailto]] },
 ] as const;
 
 export const D_ART_CREDITS = "Photo: Tim Marshall (Unsplash), CC0, recoloured · Paintings, public domain: Claude Monet, Lilacs in the Sun, 1873 · Claude Monet, Wisteria, c. 1925 · Vincent van Gogh, Irises, 1889";

@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import { LegalLayout, LegalSection } from "@/components/LegalLayout";
 import { pageMetadata } from "@/lib/pageMeta";
+import { SUPPORT_EMAIL, supportMailto } from "@/lib/contact";
 
 export const metadata: Metadata = pageMetadata({
   path: "/data-controls",
@@ -65,7 +66,7 @@ export default function DataControlsPage() {
       <LegalSection heading="Access, copies, and deletion">
         <p>
           The app has no export button yet. For a copy of your data, email{" "}
-          <a href="mailto:support@unvibe.site">support@unvibe.site</a>. You can{" "}
+          <a href={supportMailto}>{SUPPORT_EMAIL}</a>. You can{" "}
           <a href="/account-deletion">delete your account</a> to remove it from your
           device and our servers. If you never created an account, your lessons stay on
           your computer, and our server keeps only a random install ID with a few dates and

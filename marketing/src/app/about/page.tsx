@@ -7,6 +7,7 @@ import { changelogEntries } from "@/data/milestones";
 import { AboutBacking } from "@/components/paper/AboutBacking";
 import { FREE_MONTHLY_ALLOWANCE, SIGNED_OUT_ALLOWANCE } from "@/lib/allowance";
 import { pageMetadata } from "@/lib/pageMeta";
+import { supportMailto } from "@/lib/contact";
 
 export const metadata: Metadata = pageMetadata({
   path: "/about",
@@ -33,7 +34,7 @@ export default function AboutPage() {
           <div className="about-page__actions">
             <Link className="about-page__btn about-page__btn--lime" href="/beta">Try Unvibe free</Link>
             <Link className="about-page__btn" href="/investors">Investors</Link>
-            <a className="about-page__btn" href="mailto:support@unvibe.site">Email us</a>
+            <a className="about-page__btn" href={supportMailto}>Email us</a>
           </div>
         </div>
       </div>
@@ -78,7 +79,7 @@ export default function AboutPage() {
       <section className="paper-wrap about-page__contact">
         <h2>Say hi.</h2>
         <p>Feedback, bugs, partnerships or investing: we read every email.</p>
-        <a className="about-page__btn about-page__btn--lime" href="mailto:support@unvibe.site">Email us</a>
+        <a className="about-page__btn about-page__btn--lime" href={supportMailto}>Email us</a>
       </section>
     </article>
   );

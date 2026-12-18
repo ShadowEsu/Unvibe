@@ -13,6 +13,7 @@ import { DownloadCta } from "@/site/dia/DownloadCta";
 import { explainMono } from "../../explain/mono";
 import "../../explain/explain.css";
 import "../../code-explainer.css";
+import { SUPPORT_EMAIL, supportMailto } from "@/lib/contact";
 import "../vs.css";
 
 const PATH = "/vs/chatgpt";
@@ -361,7 +362,7 @@ export default function VsChatGptPage() {
         </ul>
         <p>
           Products change; if something here is out of date, tell us at{" "}
-          <a className="paper-text-link" href="mailto:support@unvibe.site">support@unvibe.site</a> and we&apos;ll review it.
+          <a className="paper-text-link" href={supportMailto}>{SUPPORT_EMAIL}</a> and we&apos;ll review it.
           ChatGPT is a trademark of its owner. Unvibe is not affiliated with, sponsored by or endorsed by OpenAI or ChatGPT.
         </p>
       </section>

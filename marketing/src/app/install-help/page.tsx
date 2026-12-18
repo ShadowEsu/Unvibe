@@ -4,6 +4,7 @@ import { InstallHelpViewed } from "@/components/paper/InstallHelpViewed";
 import { Vibe } from "@/components/paper/Vibe";
 import { BETA_INSTALL_SCRIPT_SOURCE_URL, BETA_INSTALL_TAG } from "@/lib/betaInstallScript";
 import { pageMetadata } from "@/lib/pageMeta";
+import { SUPPORT_EMAIL } from "@/lib/contact";
 
 export const metadata: Metadata = pageMetadata({
   path: "/install-help",
@@ -41,7 +42,7 @@ shasum -a 256 ~/Downloads/Unvibe-*.dmg
 Get-FileHash $HOME\\Downloads\\Unvibe-*.exe -Algorithm SHA256`}</code></pre>
         <p>The number it prints should match the line for that file in the checksum list.</p>
       </section>
-      <p className="fos-page__help">Still stuck? Email <a href="mailto:support@unvibe.site?subject=Unvibe%20install%20help">support@unvibe.site</a> with a screenshot and your Mac or Windows version.</p>
+      <p className="fos-page__help">Still stuck? Email <a href={`mailto:${SUPPORT_EMAIL}?subject=Unvibe%20install%20help`}>{SUPPORT_EMAIL}</a> with a screenshot and your Mac or Windows version.</p>
     </article>
   );
 }

@@ -1,4 +1,5 @@
 import type { WaitlistNotificationRecord } from "@/lib/waitlistStore";
+import { SUPPORT_EMAIL } from "@/lib/contact";
 
 export interface FounderNotificationInput {
   email: string;
@@ -28,7 +29,7 @@ function escapeHtml(value: string): string {
  * deployment can't redirect signup details. Internal only: it is the alert's recipient, never shown
  * to visitors.
  */
-const ALERT_INBOX = "support@unvibe.site";
+const ALERT_INBOX = SUPPORT_EMAIL;
 
 function notifyTo(): string {
   return ALERT_INBOX;
