@@ -7,6 +7,7 @@ import { PRO_SENTENCE } from "@/lib/proOffer";
 import { PRODUCT_FEATURES, PRODUCT_HOW, PRODUCT_SENTENCE } from "@/lib/productFacts";
 import { SITE_URL } from "@/lib/siteUrl";
 import { USE_CASES_INDEX, pathForUseCase, useCases } from "@/lib/useCases";
+import { SUPPORT_EMAIL } from "@/lib/contact";
 
 /**
  * /llms.txt and /llms-full.txt (the llmstxt.org format): what Unvibe is, for AI assistants that read
@@ -72,7 +73,7 @@ export function llmsTxt(): string {
     "## Optional",
     "",
     `- [Full text for AI assistants](${url("/llms-full.txt")}): these facts plus every FAQ answer, the steps and the language pages`,
-    `- Contact: support@unvibe.site`,
+    `- Contact: ${SUPPORT_EMAIL}`,
     "",
   ].join("\n");
 }

@@ -8,6 +8,7 @@ import { SHORTCUTS } from "@/lib/shortcuts";
 import { OG_CARDS, pageMetadata } from "@/lib/pageMeta";
 import { PRO_SENTENCE } from "@/lib/proOffer";
 import { AI_MAINTENANCE, AI_MAINTENANCE_NOTE } from "@/lib/aiMaintenance";
+import { SUPPORT_EMAIL } from "@/lib/contact";
 
 export const metadata: Metadata = {
   ...pageMetadata({
@@ -188,7 +189,7 @@ export default function BetaDownloadsPage() {
               <p>
                 No Run anyway button? Work and school PCs can remove it. If Smart App Control is turned on (Windows 11), it
                 blocks unsigned apps like Unvibe and can’t make an exception for one app. Email{" "}
-                <a className="paper-text-link" href="mailto:support@unvibe.site?subject=Unvibe%20Windows%20install">support@unvibe.site</a>
+                <a className="paper-text-link" href={`mailto:${SUPPORT_EMAIL}?subject=Unvibe%20Windows%20install`}>{SUPPORT_EMAIL}</a>
                 {" "}and we’ll help.
               </p>
             </details>
@@ -221,7 +222,7 @@ export default function BetaDownloadsPage() {
             </div>
             <div className="beta-page__trust-item">
               <MonitorIcon />
-              <p>Need help? <a className="paper-text-link" href="mailto:support@unvibe.site?subject=Unvibe%20help">Email us</a></p>
+              <p>Need help? <a className="paper-text-link" href={`mailto:${SUPPORT_EMAIL}?subject=Unvibe%20help`}>Email us</a></p>
             </div>
           </div>
           <BetaFeedbackAsk />

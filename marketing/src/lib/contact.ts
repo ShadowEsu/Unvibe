@@ -1,5 +1,9 @@
-/** Official Unvibe inboxes. Keep website + product copy pointed here. */
-export const SUPPORT_EMAIL = "support@unvibe.site";
+/**
+ * The Unvibe contact inbox. Every page, email reply-to and alert reads this one constant.
+ * Temporarily Preston's Gmail (ledger 695): the unvibe.site Google Workspace is suspended, so mail to
+ * support@unvibe.site goes nowhere. Switch back to "support@unvibe.site" once the Workspace card is back (22 Jan).
+ */
+export const SUPPORT_EMAIL = "prestonjaysusanto@gmail.com";
 export const LINKEDIN_URL = "https://www.linkedin.com/company/unvibeapp/";
 export const INSTAGRAM_URL = "https://www.instagram.com/unvibe_app/";
 export const X_URL = "https://x.com/unvibe_app";

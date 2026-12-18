@@ -7,6 +7,7 @@ import React, { createElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 import LicensesPage from "@/app/licenses/page";
 import { THIRD_PARTY_NOTICES } from "./thirdPartyNotices";
+import { SUPPORT_EMAIL } from "./contact";
 
 Object.assign(globalThis, { React });
 
@@ -28,6 +29,6 @@ describe("open-source notices (/licenses)", () => {
     for (const notice of THIRD_PARTY_NOTICES) assert.ok(text.includes(words(notice.license)), notice.name);
     assert.match(text, /Copyright \(c\) 2026 Kelvin Zhang/);
     assert.doesNotMatch(text, /summarizes/);
-    assert.match(text, /Questions\? Email support@unvibe\.site/);
+    assert.ok(text.includes(`Questions? Email ${SUPPORT_EMAIL}`), "the contact line names the support inbox");
   });
 });

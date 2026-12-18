@@ -13,6 +13,7 @@ import { DownloadCta } from "@/site/dia/DownloadCta";
 import { explainMono } from "../../explain/mono";
 import "../../explain/explain.css";
 import "../../code-explainer.css";
+import { SUPPORT_EMAIL, supportMailto } from "@/lib/contact";
 import "../alternatives.css";
 
 const PATH = "/alternatives/ai-code-explainers";
@@ -493,7 +494,7 @@ export default function AlternativesAiCodeExplainersPage() {
         </ul>
         <p>
           Products change; if something here is out of date, tell us at{" "}
-          <a className="paper-text-link" href="mailto:support@unvibe.site">support@unvibe.site</a> and we&apos;ll review it.
+          <a className="paper-text-link" href={supportMailto}>{SUPPORT_EMAIL}</a> and we&apos;ll review it.
           Product names are trademarks of their respective owners. Unvibe is not affiliated with, sponsored by or
           endorsed by any of them.
         </p>

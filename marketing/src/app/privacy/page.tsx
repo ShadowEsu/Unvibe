@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import { LegalLayout, LegalSection } from "@/components/LegalLayout";
 import { pageMetadata } from "@/lib/pageMeta";
+import { SUPPORT_EMAIL, supportMailto } from "@/lib/contact";
 
 export const metadata: Metadata = pageMetadata({
   path: "/privacy",
@@ -75,7 +76,7 @@ export default function PrivacyPage() {
             never at your code. You can unsubscribe any time with the link in each email.
             If you start a Google or email sign-in but never approve the app, our sign-in provider
             (Supabase) still keeps that email and name as a sign-in record, with no Unvibe account
-            and no app access. Email support@unvibe.site to have it deleted.
+            and no app access. Email {SUPPORT_EMAIL} to have it deleted.
           </li>
           <li>
             <strong>Feedback you send:</strong> your star rating and message, where it
@@ -87,7 +88,7 @@ export default function PrivacyPage() {
             <strong>Survey answers:</strong> if you answer the short in-app survey and press Send,
             your answers, the app version and your random install ID. Kept 12 months. The team reads
             them and may use AI tools that don&apos;t train on your data to summarise them. To have
-            them deleted, email support@unvibe.site with the install ID the app shows after Send.
+            them deleted, email {SUPPORT_EMAIL} with the install ID the app shows after Send.
           </li>
           <li>
             <strong>Survey answers on the web:</strong> if you answer the one-question survey at
@@ -256,7 +257,7 @@ export default function PrivacyPage() {
           newsletter form, the version of the box&apos;s wording, and when you agreed. We use it only
           for Unvibe product emails, and none have been sent yet. You can unsubscribe any time with
           the link in each email or by emailing{" "}
-          <a href="mailto:support@unvibe.site">support@unvibe.site</a>. We don&apos;t sell it.
+          <a href={supportMailto}>{SUPPORT_EMAIL}</a>. We don&apos;t sell it.
         </p>
         <p>
           The footer shows badges from product directories, served from unvibe.site. Only if you
@@ -317,7 +318,7 @@ export default function PrivacyPage() {
         <p>
           We will update this page when the product changes how it handles data, and note
           the date at the top. Questions or requests go to{" "}
-          <a href="mailto:support@unvibe.site">support@unvibe.site</a>.
+          <a href={supportMailto}>{SUPPORT_EMAIL}</a>.
         </p>
       </LegalSection>
 

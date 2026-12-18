@@ -4,6 +4,7 @@ import { siteOrigin } from "@/lib/rewardLink";
 import { SHORTCUTS } from "@/lib/shortcuts";
 import { unsubscribeHeaders, unsubscribeUrl } from "@/lib/unsubscribe";
 import { isEmailUnsubscribed } from "@/lib/waitlistStore";
+import { SUPPORT_EMAIL } from "@/lib/contact";
 
 export interface SetupTipInput {
   /** Signed unsubscribe link for the footer, see lib/unsubscribe. */
@@ -91,7 +92,7 @@ export async function scheduleSetupReminder(email: string, referralCode: string)
     body: JSON.stringify({
       from,
       to: [email],
-      reply_to: "support@unvibe.site",
+      reply_to: SUPPORT_EMAIL,
       subject: SETUP_TIP_SUBJECT,
       html: setupTipHtml(content),
       text: setupTipText(content),

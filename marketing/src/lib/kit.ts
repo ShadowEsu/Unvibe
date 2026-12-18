@@ -15,6 +15,7 @@ import { BETA_INSTALL_VERSION, BETA_MAC_DIRECT_DOWNLOAD, BETA_WINDOWS_DIRECT_DOW
 import { OG_CARDS } from "@/lib/pageMeta";
 import { PRO_SENTENCE } from "@/lib/proOffer";
 import { GIFT_LINK_NOTE, GIFT_OFFER } from "@/lib/giftOffer";
+import { SUPPORT_EMAIL } from "@/lib/contact";
 
 /**
  * The Unvibe resource kit: everything an AI agent (or a person) needs to talk about Unvibe
@@ -161,7 +162,7 @@ export function kitSections(): KitSection[] {
         `About: ${SITE}/about`,
         `Changelog: ${SITE}/releases`,
         `Gift link format, from app 0.1.44: ${SITE}/?ref=CODE (CODE = the 16 character gift code from the Share page in the app; the friend enters it in the app after signing in). App 0.1.43 and older show an 8 character invite link code instead, which counts who joined and grants no Pro.`,
-        "Email: support@unvibe.site",
+        `Email: ${SUPPORT_EMAIL}`,
       ],
     },
   ];

@@ -3,6 +3,7 @@ import { LegalLayout, LegalSection } from "@/components/LegalLayout";
 import { PRO_MONTHLY_ALLOWANCE } from "@/lib/allowance";
 import { pageMetadata } from "@/lib/pageMeta";
 import { PRO_SENTENCE } from "@/lib/proOffer";
+import { SUPPORT_EMAIL, supportMailto } from "@/lib/contact";
 
 export const metadata: Metadata = pageMetadata({
   path: "/terms",
@@ -94,7 +95,7 @@ export default function TermsPage() {
         <p>
           We may update these terms as the product grows and will change the date above
           when we do. Questions go to{" "}
-          <a href="mailto:support@unvibe.site">support@unvibe.site</a>.
+          <a href={supportMailto}>{SUPPORT_EMAIL}</a>.
         </p>
       </LegalSection>
     </LegalLayout>
