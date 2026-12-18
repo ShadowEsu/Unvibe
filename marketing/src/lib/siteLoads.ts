@@ -138,6 +138,9 @@ export const SITE_LOAD_SOURCES = [
   // Migration 0017: the first-open panel after a download click (/beta?dl=…) links its step-by-step help pages with
   // this label, so growth's "saw install help" step can tell those loads from search ones (ledger 662).
   "thanks",
+  // Migration 0018: Fydemy's coffee collab link (unvibe.site/beta?utm_source=fydemy…), so its loads and download
+  // clicks are counted by name for the partner's 18 Jan report (ledger 699).
+  "fydemy",
 ] as const;
 
 type KnownSource = (typeof SITE_LOAD_SOURCES)[number];
