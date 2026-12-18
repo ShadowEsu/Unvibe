@@ -25,7 +25,7 @@ import {
   type DownloadRequest,
 } from "@/lib/downloadCounter";
 import { DOWNLOAD_FILE_NAMES } from "@/lib/downloadFiles";
-import { thanksHref } from "@/site/dia/DownloadCta";
+import { phoneHref, thanksHref } from "@/site/dia/DownloadCta";
 
 const CHROME = "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/141.0 Safari/537.36";
 const SITE = "https://unvibe.site";
@@ -137,6 +137,15 @@ describe("download source (utm_source only, closed list)", () => {
     const own = new URL(thanksHref("mac-arm", "?notrack=1&utm_source=x"), SITE).toString();
     assert.equal(own, `${SITE}/beta?dl=mac-arm&utm_source=x&notrack=1#thanks`);
     assert.equal(isCountedDownload(req({ headers: { referer: own } })), false);
+  });
+
+  it("keeps utm_source and notrack only when a phone's button opens the emailed-link form", () => {
+    const phone = phoneHref("?utm_source=pantry&utm_medium=partner&ref=abc");
+    assert.equal(phone, "/beta?utm_source=pantry#email-link");
+    assert.equal(new URL(phone, SITE).searchParams.get("utm_source"), "pantry");
+    assert.equal(phoneHref(""), "/beta#email-link");
+    assert.equal(phoneHref("?notrack=1&utm_source=x"), "/beta?utm_source=x&notrack=1#email-link");
+    assert.equal(phoneHref("?notrack=1"), "/beta?notrack=1#email-link");
   });
 });
 

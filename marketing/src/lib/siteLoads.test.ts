@@ -55,8 +55,8 @@ describe("site load source (Security E1-2: utm_source only, closed list)", () =>
     }
   });
 
-  it("matches the allowlist migrations 0013, 0014, 0015, 0017 and 0018 seed, so no counted source is refused by the foreign key", () => {
-    const seeded = ["0013_site_load_days.sql", "0014_download_days.sql", "0015_counters_hourly_typed_links.sql", "0017_site_load_source_thanks.sql", "0018_site_load_source_fydemy.sql"].flatMap((file) => {
+  it("matches the allowlist migrations 0013, 0014, 0015, 0017, 0018 and 0019 seed, so no counted source is refused by the foreign key", () => {
+    const seeded = ["0013_site_load_days.sql", "0014_download_days.sql", "0015_counters_hourly_typed_links.sql", "0017_site_load_source_thanks.sql", "0018_site_load_source_fydemy.sql", "0019_site_load_source_pantry.sql"].flatMap((file) => {
       const sql = readFileSync(path.join(process.cwd(), "supabase/migrations", file), "utf8");
       const insert = sql.slice(sql.indexOf("insert into public.site_load_sources"), sql.indexOf("on conflict (source)"));
       return Array.from(insert.matchAll(/\('([a-z0-9]+)'\)/g), (m) => m[1]);
