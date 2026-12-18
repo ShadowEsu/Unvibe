@@ -3,7 +3,7 @@ import { PRO_SENTENCE } from "@/lib/proOffer";
 
 /**
  * Pricing copy (692: "Unvibe is free for everyone"). There are no paid plans and no payments.
- * Two plans: Free, and Pro, which unlocks free on PRO_SENTENCE's terms (sign in, feedback, Unvibe 0.1.58 or later).
+ * Two plans: Free, and Pro, which unlocks free on PRO_SENTENCE's terms (sign in, share feedback).
  * No prices, no Teams. Allowance numbers come only from lib/allowance.
  */
 

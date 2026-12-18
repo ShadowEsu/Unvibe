@@ -58,8 +58,8 @@ const rendered = surfaces();
 const names = Object.keys(rendered) as Surface[];
 
 describe("the Pro sentence (a public claim; Security S-2 on #459)", () => {
-  it("is pinned word for word: sign in, feedback, Unvibe 0.1.58 or later", () => {
-    assert.equal(PRO_SENTENCE, "Pro unlocks free when you sign in and share feedback in Unvibe 0.1.58 or later.");
+  it("is pinned word for word: sign in, feedback", () => {
+    assert.equal(PRO_SENTENCE, "Pro unlocks free when you sign in and share feedback.");
   });
 
   it("is the JSON-LD offer description, and the root layout uses that offer", () => {

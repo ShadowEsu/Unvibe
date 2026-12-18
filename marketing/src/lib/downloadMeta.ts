@@ -2,16 +2,16 @@ import { BETA_INSTALL_TAG } from "@/lib/betaInstallScript";
 
 /**
  * What each download is, in words, for the download card and the pages that describe a download
- * (Design W10, W11, W14). Byte sizes are the v0.1.56 release assets (release 461991589, `gh api
- * repos/ShadowEsu/Unvibe/releases/461991589`, published 29 Nov 01:45Z). The Windows file the site links is the
- * portable .exe (Unvibe-0.1.56-win-x64-portable.exe): one file that runs from wherever it is saved, no installer.
+ * (Design W10, W11, W14). Byte sizes are the v0.1.58 release assets (release 487206658, `gh api
+ * repos/ShadowEsu/Unvibe/releases/487206658`). The Windows file the site links is the
+ * portable .exe (Unvibe-0.1.58-win-x64-portable.exe): one file that runs from wherever it is saved, no installer.
  * Update the sizes with the tag; downloadMeta.test.ts fails if the tag moves without them.
  */
 export const DOWNLOAD_SIZES = {
-  tag: "v0.1.56",
-  macArm64DmgBytes: 110_178_443,
-  macX64DmgBytes: 117_320_848,
-  windowsPortableExeBytes: 88_526_846,
+  tag: "v0.1.58",
+  macArm64DmgBytes: 110_310_420,
+  macX64DmgBytes: 117_465_197,
+  windowsPortableExeBytes: 88_466_870,
 } as const;
 
 const VERSION = BETA_INSTALL_TAG.replace(/^v/, "");

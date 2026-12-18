@@ -26,7 +26,7 @@ export const D_NAV_CTA = "Download free";
 
 export const D_HERO = {
   /** 692 (BRIEF-692 §2): the main hero banner says Unvibe is free for everyone, with the one Pro line under it
-   *  (PRO_SENTENCE: sign in, Unvibe 0.1.58 or later; Security S-2 on #459). */
+   *  (PRO_SENTENCE: sign in and share feedback; Security S-2 on #459). */
   h1: "Unvibe is free. For everyone.",
   sub: PRO_SENTENCE,
   wordmark: "Unvibe",
