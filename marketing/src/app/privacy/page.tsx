@@ -13,7 +13,7 @@ export default function PrivacyPage() {
   return (
     <LegalLayout
       title="Privacy"
-      updated="17 December 2026"
+      updated="18 December 2026"
       intro="Unvibe is a desktop app that helps you understand code. This page describes what it processes and why, in plain language. It reflects how the product actually behaves. It is a summary, not a substitute for the full policy."
     >
       <LegalSection heading="What Unvibe processes">
@@ -240,7 +240,10 @@ export default function PrivacyPage() {
           exporting it. We
           use this to fix confusing pages, not to sell or share your data. The desktop
           app does not send this kind of analytics. If you join a list or request a
-          download email, we store your name and email to contact you about Unvibe. The
+          download email, we store your name and email to contact you about Unvibe. If you use Email
+          me the link, we keep your email, the campaign labels (utm_source, utm_medium and
+          utm_campaign) in the address of the page you sent it from, the invite code of the link that
+          brought you, if there was one, and the invite code we make for you to share. The
           install scripts send nothing back to unvibe.site. Older versions of the scripts sent one
           &apos;installed&apos; count when they finished, with no ID, code or personal data. A saved
           copy of one may still send it, but unvibe.site no longer records it; the totals counted
