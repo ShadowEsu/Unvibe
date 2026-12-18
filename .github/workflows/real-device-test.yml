@@ -23,7 +23,7 @@ on:
         required: false
         default: ""
       ai:
-        description: "Explain for real (hosted AI: 4 explanations per system, plus the Mac website media; needs Unvibe 0.1.53+, an older build is refused before sending). Off: walk only, no hosted-AI call"
+        description: "Explain for real (hosted AI: 4 explanations per system, plus 2 hover-card explanations on Windows and the Mac website media; needs Unvibe 0.1.53+, an older build is refused before sending). Off: walk only, no hosted-AI call"
         type: boolean
         required: false
         default: false
